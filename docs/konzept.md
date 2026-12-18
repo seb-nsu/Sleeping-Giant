@@ -1,201 +1,474 @@
-# Sleeping Giant – Spielkonzept (Riese für einen Spieler)
+# Sleeping Giant – Entwicklungskonzept
 
-Stand: 18.12.2026. Ausgearbeitet mit Claude, geprüft von Fable 5.2 und einem OpenAI-Modell (Prüfung 1). Die gepflegte Fassung liegt als Claude-Doc: https://claude.ai/artifact/ViKg8ZA3kZQB4woWWmnHh4. Alle Noten sind Schätzungen ohne Prototyp.
+Gepflegte Fassung als Claude-Doc: https://claude.ai/artifact/6GiHsDBveLFuzfThVmYkMY
 
-## Don’t Wake the Giant (Arbeitstitel, Name muss neu)
+Dec 18, 2026 · @Sebastian
 
-Don’t Wake the Giant ist ein Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und das Gold zählt erst, wenn es von ihm herunter ist. Geschätzter Gesamtwert 7,95 von 10. Das Konzept enthält bereits den Umbau, den ein Rechenmodell nötig gemacht hat.
+## 1. Pitch und Leitplanken
 
-### Pitch und Hook
+**Baue eine Mine auf einem schlafenden Riesen. Lerne seinen Atem, manipuliere seine Träume und bring dein Gold in Sicherheit, bevor er die Augen öffnet.** Sleeping Giant ist ein aktives Incremental mit Risiko und Extraktion für einen Spieler. Gold zählt erst, wenn es vom Riesen herunter ist, und je unruhiger er schläft, desto reicher wird der Abbau.
 
-- **Ein Satz:** „Baue eine Mine auf einem schlafenden Riesen. Lerne seinen Atem, manipuliere seine Träume und bring dein Gold in Sicherheit, bevor er die Augen öffnet.“
-- **Motiv:** Ein halb geöffnetes Auge über einer winzigen Mine. Das Bild funktioniert als Kapsel, als GIF und im Trailer.
-- **Kernmoment:** Das Lid zuckt, die Wagen sind noch voll, und du musst entscheiden, was du rettest.
-- **Zielgruppe:** Spieler aktiver Incrementals mit Risiko und Extraktion. Klassische Idle-Spieler, die nebenbei Fortschritt beobachten wollen, sind nicht die Zielgruppe.
-
-### Kernschleife eines Laufs (6 bis 10 Minuten)
-
-1. **Graben:** Bohrer sind schnell und laut, Hacken langsam und leise. Gold landet zuerst ungesichert auf dem Körper.
-2. **Abtransport:** Wagen und Seilbahn bringen das Gold ins Lager. Erst dort ist es sicher.
-3. **Schlafphasen lesen:** Es gibt keine Gefahrenleiste. Der Riese zeigt seinen Schlaf durch Atem, Herzschlag und Lid. Je näher er am Aufwachen ist, desto mehr bringt der Abbau: Im Tiefschlaf gibt es sicheres Standardgold, im unruhigen Schlaf werden zusätzliche Adern frei, in der Traumphase entstehen wertvolle Ressourcen, und kurz vor dem Erwachen sind seltene Materialien erreichbar.
-4. **Zucken und Umdrehen:** Bewegungen schütteln Maschinen ab, legen aber reiche Adern frei. Was abfällt, ist Beute. Gefahr wird so zur Ressource.
-5. **Evakuieren:** Der Rückzug braucht Zeit, weil Wagen erst fahren müssen. Du entscheidest unter Druck, welche Ladung du rettest.
-6. **Aufwachen:** Das kostet nur das ungesicherte Gold und die Zeit des Laufs. Maschinen bleiben erhalten. Die Strafe tut weh, beendet aber keinen Fortschritt.
-7. **Zwischen den Läufen:** Werkstatt-Upgrades, neue Zonen am Körper, neue Werkzeuge.
-
-### Warum der Umbau nötig war (Rechenmodell)
-
-In einer Bot-Simulation mit dem ursprünglichen Entwurf wurde Vorsicht belohnt. Mit sichtbarer Gefahrenleiste wachte der Riese bei bestem Spiel nie auf. Kosteten Maschinen beim Aufwachen etwas, endeten nur 3 bis 13 % der Läufe mit dem Aufwachen. Waren Maschinen billig oder brachte das Aufwachen Beute, waren es 18 bis 77 %. Daraus folgen die Regeln oben: keine Leiste, keine Maschinenverluste, und Bewegungen bringen Beute. Ob das trägt, zeigt kein Zielwert für Aufwach-Läufe. Ein guter Spieler darf den Riesen selten wecken. Gemessen wird, ob Spieler freiwillig zusätzliches Risiko eingehen (siehe Test).
-
-### Struktur und Umfang
-
-- **Drei Riesen**, jeder schläft anders: einer ruhig mit langen Phasen, einer unruhig mit vielen Zuckungen, einer träumt und dreht sich oft.
-- **Spielzeit** 3 bis 5 Stunden bis zum Abspann, danach Herausforderungen und Bestzeiten.
-- **Finale:** Den letzten Riesen weckt man absichtlich, um an das Herz zu kommen.
-- **Maschinen** im Release: 8 bis 10 statt der 16 aus dem ursprünglichen Chat. Dazu 6 Module. Abbau, Transport und Reparatur lassen sich nach und nach automatisieren. Die Wahl des Risikos und die Evakuierung bleiben immer beim Spieler.
-
-### Technik
-
-- Deterministische Simulation ohne Engine: Befehle gehen hinein, Ereignisse kommen heraus. Dazu xUnit-Tests und ein Bot-Simulator, der jede Balancing-Änderung gegen sichere Kurzläufe prüft.
-- **Ein Bildschirm**, seitliche Ansicht. Der Riese ist ein einziges großes Objekt mit wenigen Zuständen: Atmen, Herzschlag, Lid, Zucken, Umdrehen, Aufwachen.
-- **Offene Entscheidung zum Riesen:** 2D in Ebenen, das Atmen als Verformung im Shader, oder ein Blockbench-Modell mit wenigen Knochen. Beides vermeidet echte Figurenanimation, die Bewegung des Riesen bleibt aber der teuerste Posten.
-
-### Grafik und Ton
-
-- Ein einheitlicher, von Hand nachbearbeiteter Stil soll gegen das KI-Etikett vieler Idle-Spiele abgrenzen.
-- Der Ton ist zentral und kommt schon an Tag 2 des Prototyps: Herzschlag, Atem, das Knarzen des Lids.
-
-### Umfang und Zeitplan (Schätzung)
-
-| Phase | Inhalt | Dauer |
-| --- | --- | --- |
-| Graubox | 2 Zonen, 1 Bohrer, Wagen, Herzschlag, Zucken mit Vorzeichen, Evakuierung, Aufwachen | 3 Tage |
-| Demo | 1 Riese, 3 Körperzonen, 4 Maschinen, 2 Transportwege, 3 Schlafzustände, 2 Manipulationen, 20 bis 30 Minuten Spielzeit, Steam-Seite | 6 bis 8 Wochen |
-| Release | 3 Riesen, 8 bis 10 Maschinen, Finale | 4 bis 6 Monate (Prüfer) |
-
-### Markt
-
-- **Nachfrage:** 2025 erreichten 2,79 % der Incrementals 1.000 Rezensionen, gegenüber 2,99 % im Gesamtmarkt und 0,34 % bei Puzzlespielen. Das Genre liegt also nicht über dem Schnitt, aber weit vor Puzzle.
-- **Flut:** Laut PC Gamer erschienen 2026 bis Anfang September 1.811 Idle-Spiele, in einer Woche allein 54, viele mit KI-Kennzeichnung.
-- **Nächster Konkurrent:** [Dwarf Eats Mountain](https://store.steampowered.com/app/4078200) (Mai 2026, 9,99 $, 1.444 Rezensionen, 82 % positiv). Dort ruft Schaden am Berg Katastrophen hervor, und Läufer tragen das Gold heim. Dieser Kern ist besetzt. Frei sind der sichtbar lebende Riese, die Schlafphasen und die Evakuierung.
-- **Weitere Nachbarn:** Incredig (geplant für das 2. Quartal 2027). SCRAP THE GIANT (Februar 2027) belegt das Wort „Giant“, dort zerlegt man aber einen gefallenen, leblosen Roboter. In The Wandering Village lebt eine Siedlung auf einem wandernden Riesenwesen.
-- **Erfolgreiche Spiele im Umfeld:** No Asteroids, Keep on Mining! und Bills Must Be Paid, letzteres laut How To Market A Game mit 330.000 verkauften Exemplaren in 20 Tagen.
-- **Preis:** 6,99 €. **Vermarktung:** Demo vor allem anderen, Clip des sich öffnenden Auges, Kapsel mit dem Auge.
-
-### Bewertung
-
-| Kriterium | Note | Begründung |
-| --- | --- | --- |
-| Spaß | 8–8,5 | Spannung von Sekunde zu Sekunde, echte Entscheidungen bei der Evakuierung. Darauf liegt die ehrliche Decke. |
-| Potenzial | 8,5 | Drei Riesen und ein Finale. Mehr gibt es nur als Koop-Fassung, siehe das zweite Dokument. |
-| Markt | 7,5 | Größte Nachfrage, aber Flut und ein naher Konkurrent |
-| Machbarkeit | 6 | Code und Simulation sind günstig, der Riese ist teuer |
-| **Gesamt** | **7,95** |  |
-
-### Risiken und Gegenmaßnahmen
-
-| Risiko | Gegenmaßnahme |
+| Eckdaten | Festlegung |
 | --- | --- |
-| Wird als Klon von Dwarf Eats Mountain gelesen | Riese und Evakuierung in den Mittelpunkt von Kapsel und Trailer. Vor dem Start Dwarf Eats Mountain selbst spielen. |
-| Vorsicht gewinnt, und das Aufwachen kommt nie | Bot-Simulator als Abbruchtest: Frühes Evakuieren darf pro Minute nicht mehr bringen als mutiges Spielen. |
-| Passives Zuschauen wie bei vielen Incrementals | Automatisiert wird nur Arbeit. Risiko und Evakuierung bleiben Entscheidungen des Spielers. |
-| Die Bewegung des Riesen wirkt billig | Graubox mit Ton testen, bevor Grafik entsteht |
+| Titel | Arbeitstitel „Sleeping Giant“, endgültiger Name offen \[Offen E-01\] |
+| Genre | aktives Incremental, Risiko und Extraktion |
+| Spieler | 1 |
+| Plattform | PC über Steam, Steam Deck |
+| Lauf | 6 bis 10 Minuten |
+| Spielzeit | 3 bis 5 Stunden bis zum Abspann, 25 bis 35 Läufe |
+| Technik | Godot 4.7.2 .NET, C#, Kern ohne Engine |
+| Sprachen | Deutsch und Englisch |
+| Preis | 6,99 € |
+| Laufende Kosten | keine: keine Server, kein Sprachmodell im Spiel |
 
-### Erster Test und Abbruchkriterien
+**Leitplanken für jede Entscheidung**
 
-- **Test:** Graubox in drei Tagen, 8 Fremde aus Incremental-Foren.
-- **Bestanden, wenn:** die Hälfte nach dem ersten Aufwachen freiwillig neu startet, Tester geplante Evakuierungen verschieben, um noch eine Ladung zu holen, und erklären können, wodurch der Riese aufwachte. Der wichtigste Satz eines Testers: „Eigentlich sollte ich jetzt aufhören, aber eine Wagenladung geht noch.“
-- **Abbruch, wenn:** die Tester den Riesen ignorieren und nur Zahlen optimieren, hauptsächlich auf Fortschrittsbalken warten oder wenn sichere Kurzläufe dominieren.
+1. **Gier vor Geduld.** Mutiges Spiel muss pro Minute mehr bringen als vorsichtiges. Jede Regel wird daran gemessen.
+2. **Der Riese ist das System.** Er hat Zonen, Phasen und Gewohnheiten, die man lernen und ausnutzen kann. Er ist keine Gefahrenleiste mit Kulisse.
+3. **Keine Leiste, nur Zeichen.** Der Schlaf ist nur an Atem, Herzschlag, Lid und Ton ablesbar.
+4. **Verlust tut weh, beendet aber nichts.** Beim Aufwachen geht nur ungesichertes Gold verloren, nie Maschinen oder Fortschritt.
+5. **Automatisiert wird Arbeit, nie Entscheidung.** Risiko und Evakuierung bleiben immer beim Spieler.
+6. **Erst testen, dann malen.** Graubox mit Ton vor jeder Grafik.
 
-### Überarbeitung nach Prüfung 1
+**Kennzeichnung:** **\[Fest\]** gilt verbindlich. **\[Startwert\]** ist eine Zahl zum Ausbalancieren und liegt in Daten, nicht im Code. **\[Offen E-xx\]** entscheidet Sebastian, bis dahin gilt die Empfehlung aus Abschnitt 9. Grundlage sind das Konzept „Drei Spielkonzepte zur externen Prüfung“, das Gutachten von Fable 5.2 mit Rechenmodell und die externe Prüfung 1 vom 18.12.2026.
 
-Der Prüfer empfiehlt den Riesen als Einzelspieler für das vierte Spiel, mit drei Säulen: Gier, Beobachtung und Manipulation. Die Änderungen unten sind übernommen, Pitch, Schlafphasen, Automatisierung, Markt und Test sind oben angepasst.
+## 2. Spielablauf
 
-**Der Körper als lernbares System.** Jede Zone hat eine Eigenheit, die der Spieler für seine Wirtschaft nutzt:
+Eine Partie besteht aus Läufen auf einem Riesen und der Werkstatt dazwischen. Drei Riesen schlafen unterschiedlich. Das Finale ist ein absichtlich geweckter Riese.
 
-| Körperzone | Eigenheit | Entscheidung |
+### Ablauf eines Laufs \[Fest\]
+
+1. **Aufbauen, 0 bis 30 Sekunden:** Die Zeit läuft schon. Der Spieler setzt Maschinen in freigeschaltete Zonen und legt Transportwege zum Lager am Boden.
+2. **Abbauen:** Hacken und Maschinen holen Gold aus Adern. Es liegt zunächst ungesichert in der Zone.
+3. **Abtransport:** Wagen und Seilbahnen bringen Gold ins Lager. Erst dort ist es gesichert.
+4. **Lesen und reizen:** Der Schlaf wandert durch vier Phasen. Je unruhiger, desto mehr bringt jeder Schlag. Der Spieler entscheidet laufend, ob er Lärm macht, dämpft oder Werkzeuge einsetzt.
+5. **Bewegungen:** Zucken und Umdrehen werfen ungesichertes Gold ab und legen neue Adern frei.
+6. **Ende:** Der Spieler evakuiert selbst, der Riese wacht auf, oder der Morgen kommt nach 8 Minuten \[Startwert\]. In allen drei Fällen folgt die Evakuierung (Abschnitt 3).
+7. **Abrechnung:** Gesichertes Gold, verlorenes Gold, Bestwert, neue Funde.
+
+### Die Werkstatt zwischen den Läufen
+
+- Gold kauft Maschinen, Upgrades, Werkzeuge für die Manipulation und neue Zonen.
+- Ein Upgrade-Baum mit etwa 30 Knoten \[Startwert\] in drei Ästen: Abbau, Transport, Schlafkunde.
+- Schlafkunde schaltet Wissen frei, zum Beispiel ein feineres Atemgeräusch oder das Vorzeichen für das Umdrehen. Sie ersetzt nie das Lesen selbst durch eine Anzeige.
+
+### Die drei Riesen und das Finale
+
+| Riese | Schlaf | Besonderheit | Freigeschaltet nach |
+| --- | --- | --- | --- |
+| Brom | ruhig, lange Zyklen (120 s) | Lernriese, wenige Bewegungen | Start |
+| Ilse | unruhig, kurze Zyklen (60 s) | zuckt oft, viele freigelegte Adern | etwa 8 Läufen |
+| Orm | Träumer, Zyklen 90 s | dreht sich oft um, Zonen wechseln | etwa 18 Läufen |
+
+Alle Zykluswerte sind \[Startwert\]. **Finale \[Fest\]:** Orm wird absichtlich geweckt. Während er aufsteht (etwa 60 Sekunden), öffnet sich der Weg zur Herzkammer. Wer dort Gold sichert und rechtzeitig herauskommt, sieht den Abspann. Danach gibt es Herausforderungen (feste Startwerte, Bestenliste) und Bestzeiten.
+
+### Spielzeit
+
+Ein Lauf dauert 6 bis 10 Minuten, eine Partie bis zum Abspann 3 bis 5 Stunden. Der erste Lauf endet nach höchstens 4 Minuten mit dem ersten Erwachen, damit jeder Spieler den Kernmoment früh erlebt \[Fest\].
+
+## 3. Regelwerk
+
+Der Riese hat einen verborgenen Wert „Unruhe“ von 0 bis 100. Lärm treibt sie hoch, der Schlafzyklus zieht sie zurück. Je höher die Unruhe, desto mehr bringt der Abbau. Bei 100 wacht er auf. Die Simulation läuft in festen Schritten von 0,1 Sekunden \[Fest\], die Startwerte unten sind pro Sekunde angegeben.
+
+### Schlafmodell
+
+- **Zyklus:** Der Ruhewert schwingt zwischen 10 und 50 \[Startwert\], bei Brom in 120 Sekunden, bei Ilse in 60 Sekunden mit Obergrenze 60.
+- **Zug zur Ruhe:** Pro Sekunde nähert sich die Unruhe um 10 % des Abstands dem Ruhewert \[Startwert\].
+- **Träume:** Mit 2 % pro Sekunde \[Startwert\] kommt ein Traumstoß von +5 bis +15. Er macht den Schlaf weniger vorhersehbar, ist aber an einem kurzen Seufzer hörbar.
+- **Keine Anzeige \[Fest\]:** Die Unruhe ist nie als Zahl oder Leiste sichtbar.
+
+### Phasen
+
+| Phase | Unruhe | Ertrag | Erkennbar an | Besonderheit |
+| --- | --- | --- | --- | --- |
+| Tiefschlaf | 0–39 | ×1,0 | langsamer Atem, ruhiges Herz | sicherer Standardabbau |
+| Unruhig | 40–64 | ×1,5 | Atem schneller, Finger zucken | zusätzliche Adern sichtbar |
+| Traum | 65–84 | ×2,5 | Augen rollen unter dem Lid, Murmeln | Kristalladern (Wert 5) |
+| Schwelle | 85–99 | ×4,0 | Lid flattert, Herz rast | nur hier Herzsteine, nötig für späte Upgrades |
+
+Grenzen und Faktoren sind \[Startwert\]. Die Schwelle lohnt sich laut Rechnung nicht über den Ertrag, deshalb gibt es dort Herzsteine \[Fest\]. So geht man bewusst und kurz an die Grenze, statt dort zu bleiben.
+
+### Lärm
+
+| Quelle | Lärm pro Sekunde | Ertrag pro Sekunde |
 | --- | --- | --- |
-| Brustkorb | hebt und senkt sich beim Atmen | Transport mit dem Atem takten |
-| Schulter | zuckt regelmäßig | riskante Abkürzungen nutzen |
-| Hand | schließt sich im Schlaf | Maschinen rechtzeitig zurückziehen |
-| Ohr | sehr geräuschempfindlich | leise Werkzeuge einsetzen |
-| Bart | bremst Transporte | eigene Seilbahnen bauen |
-| Augenbereich | sehr wertvolle Adern | hohes Risiko bewusst eingehen |
-| Herzregion | rhythmische Erschütterungen | Maschinen im Takt betreiben |
+| Hacke (Klick oder automatisch) | 0,3 | 1 |
+| Bohrer | 1,2 | 4 |
+| Wagen in Fahrt | 0,3 | – |
+| Seilbahn | 0,1 | – |
+| Maschine fällt herunter | +8 einmalig | – |
 
-**Den Riesen manipulieren.** Erfahrene Spieler beeinflussen den Schlaf: Eine Spieluhr vertieft ihn, eine Feder löst eine gezielte Bewegung aus, ein Schlafmittel verändert den Atem, eine Glocke provoziert ein Zucken, ein Kissen ändert die Haltung und damit die Routen.
+Alle Werte \[Startwert\]. **Zonen verstärken Lärm:** Ohr ×2,5, Augenbereich ×2,0, Hand ×1,2, übrige ×1,0. Ein Dämpfer senkt den Lärm seiner Zone um 40 %.
 
-**Abgrenzung:** Die mechanische Überschneidung mit [Dwarf Eats Mountain](https://store.steampowered.com/app/4078200/) ist groß: Abbau, gefährlicher Rücktransport, wachsende Katastrophen, Maschinen, dauerhafte Verbesserungen. Dazu kommt [The Wandering Village](https://store.steampowered.com/app/1121640/The_Wandering_Village/) mit einem lebenden Riesenwesen als Spielwelt. Eigenständig wird das Spiel erst durch Körperzonen, Schlafphasen mit steigendem Ertrag und Manipulation.
+### Gold und Transport
 
-**Noten:** Der Prüfer gab 8,05 (Spaß 8, Potenzial 8,5, Markt 7,5, Machbarkeit 8) und nach den Änderungen ein Potenzial von 9. Seine Machbarkeit 8 wird nicht übernommen: Die Bewegung des Riesen bleibt der teuerste Posten, die eigene Note bleibt bei 6. **Meisterschaft:** Schlafverhalten lesen, Transportrouten optimieren, Risiken gezielt eingehen.
+- **Ungesichert:** Abgebautes Gold liegt in seiner Zone. Die Menge ist als Haufen sichtbar, aber nicht als Zahl.
+- **Gesichert:** Gold im Lager am Boden. Nur gesichertes Gold zählt \[Fest\].
+- **Wagen:** Fassen 20 Gold, Rundfahrt 8 Sekunden ab Brustkorb \[Startwert\], längere Wege je Zone (Schulter 10 s, Augenbereich 14 s).
+- **Seilbahn:** Fährt dauernd, 1,5 Gold pro Sekunde, leise, teuer.
+- **Der Transport begrenzt das Risiko:** In der Rechnung verschiebt jeder zusätzliche Wagen die beste Strategie tiefer in die Traumphase. Mehr Transport heißt also, man kann mutiger sein. Dieser Zusammenhang ist gewollt \[Fest\].
 
-### Verhältnis zur Koop-Bergung
+### Bewegungen
 
-Der Riese für einen Spieler und die Koop-Bergung werden zwei Spiele, nicht ein Spiel mit zwei Modi. Sie unterscheiden sich in Ansicht, Steuerung, Technik und Steam-Publikum, und eine gemeinsame Shopseite würde keine der beiden Zielgruppen klar ansprechen.
+- **Zucken:** Wenn die Unruhe 60 oder 80 überschreitet. 3 Sekunden Vorzeichen (Muskel spannt sich, Haut kräuselt sich in der Zone). Die Hälfte des ungesicherten Golds der Zone fällt herunter \[Startwert\]. Davon landet die Hälfte im Bergungsfeld und kann vom Sammler geholt werden, der Rest ist verloren. Jedes Zucken legt eine neue Ader frei.
+- **Umdrehen:** Nur Orm, einmal pro Traumphase mit 40 % Wahrscheinlichkeit \[Startwert\], Vorzeichen 5 Sekunden. Zonen wechseln die Seite, Maschinen auf der falschen Seite rutschen ins Bergungsfeld und müssen neu gesetzt werden.
+- **Hand schließt sich:** In jeder Traumphase einmal. Maschinen in der Hand werden eingeklemmt und sind 20 Sekunden blockiert.
 
-- **Gemeinsamer Kern:** Das Schlafverhalten des Riesen (Phasen, Lärm, Zucken, Umdrehen, Träume) und die Regeln für Beute und Risiko entstehen hier als eigenständige C#-Bibliothek ohne Engine. Die Koop-Bergung kann sie später übernehmen, ebenso das Modell des Riesen, Ton und Musik.
-- **Reihenfolge:** zuerst dieses Spiel. Die Koop-Bergung kommt nur als Nachfolger und erst, wenn dieses Spiel im Test und am Markt trägt.
-- **Verworfen:** ein Koop-Modus, in dem zwei Spieler eine Mine teilen. Er wäre günstig, hätte aber nicht die körperliche Komik, die den Koop ausmacht.
+### Aufwachen und Evakuierung
 
-Die Abwägung im Detail steht im Dokument „Zwei Kurzkonzepte“ beim Riesen als Koop-Bergung.
+1. **Auslöser:** Unruhe 100, der Morgen nach 8 Minuten oder der Knopf „Rückzug“.
+2. **Das Auge öffnet sich**, 12 Sekunden \[Startwert\]. Alle Wagen fahren mit dem, was sie tragen, und holen in dieser Zeit noch so viel, wie sie schaffen.
+3. **Entscheidung:** In diesen 12 Sekunden schickt der Spieler Wagen gezielt in Zonen mit Kristallen oder Herzsteinen oder holt sie auf kurzen Wegen. Jeder Rückruf braucht 3 Sekunden, bis der Wagen reagiert.
+4. **Er steht auf:** Was dann noch auf ihm liegt, ist verloren. Maschinen kehren unbeschädigt in die Werkstatt zurück \[Fest\].
 
-### Offene Fragen
+Beim Knopf „Rückzug“ gilt dasselbe ohne Aufstehen. Der Spieler wählt also selbst den Zeitpunkt, verliert aber nichts außer der Restzeit.
 
-- Wie groß ist die Überschneidung mit Dwarf Eats Mountain beim Spielen, nicht nur auf der Shopseite?
-- 2D-Shader oder Blockbench-Modell für den Riesen?
-- Welcher Titel? Der jetzige ist laut Chat schon von einem Browserspiel belegt (nicht geprüft).
+### Manipulation
 
-## Zweck und Bewertungsmaßstab
-
-Drei Kandidaten für Sebastians viertes Spiel, so beschrieben, dass Externe sie unabhängig bewerten können. Alle Noten sind Schätzungen vor jedem Prototyp. Spaß lässt sich nur im Playtest beweisen, nicht auf dem Papier.
-
-| Kriterium | Gewicht | Was gemessen wird |
+| Werkzeug | Wirkung | Pro Lauf |
 | --- | --- | --- |
-| Spaß | 40 % | Tragen die ersten 30 Minuten? Wie oft tritt der Kernmoment ein? Starten Spieler freiwillig neu? |
-| Potenzial | 30 % | Decke bei gutem Handwerk: Tiefe, Wiederspielwert, Clips, Mundpropaganda |
-| Markt | 20 % | Nachfrage im Genre, Dichte der Konkurrenz, Auffindbarkeit auf Steam, Preis |
-| Machbarkeit | 10 % | Aufwand bis Demo und Release für einen Solo-Entwickler mit KI-Werkzeugen |
+| Spieluhr | Unruhe −25 über 10 Sekunden | 1 |
+| Schlafmittel | Ruhewert −15 für 60 Sekunden, Atem wird langsamer | 1 |
+| Glocke | Unruhe +20 sofort, schiebt in den Traum | 2 |
+| Feder | löst nach 3 Sekunden ein Zucken in einer gewählten Zone aus (legt Adern frei) | 2 |
+| Kissen | erzwingt beim nächsten Traum ein Umdrehen (nur Orm) | 1 |
 
-Skala jeweils 1 bis 10. Der Gesamtwert ist das gewichtete Mittel.
+Wirkungen und Anzahl sind \[Startwert\]. Werkzeuge kosten Gold und werden in der Werkstatt freigeschaltet.
 
-### Annahmen über den Entwickler
+### Automatisierung
 
-- Solo, Godot 4.7.2 .NET (C#), Claude Code und Codex. Bilder mit Gemini, Musik mit ACE-Step, 3D mit Blockbench und Blender, 2D mit Aseprite.
-- Drei Spiele in je etwa fünf Wochen gebaut: ein Point-and-Click, ein Koop-Survivors-like und ein Online-Partyspiel. Keines ist bisher mit Fremden getestet.
-- Günstig: Code, Systeme, Simulationen, Lobbys, PS1-Shader, Blockbench-Modelle.
-- Teuer: Figurenanimation, viel geschriebener Text, Balancing, Playtests mit Fremden.
-- Ziel ist ein Bezahlspiel auf Steam.
+Automatisieren lassen sich Hacken, Wagen (fahren, wenn voll), Reparatur und Sammler. Nicht automatisierbar sind Bohrer an und aus, Werkzeuge und Rückzug \[Fest\].
 
-### Was geprüft ist und was nicht
+### Rechenmodell und Balancing-Ziele
 
-- Geprüft: Marktrecherche vom 18.12.2026 über Seitenabrufe, ohne Steam-Schnittstelle. Ein Rechenmodell für Don’t Wake the Giant. Eine Kombinatorik-Rechnung für Sonntag.
-- Nicht geprüft: kein Prototyp, kein Playtest, keine Wunschlistenzahlen der Konkurrenz.
-- Gesamtmarkt: 2025 erschienen auf Steam rund 20.300 Spiele, 2,99 % davon erreichten 1.000 Rezensionen. Für 2026 werden fast 30.000 Neuerscheinungen gemeldet. Das Steam Next Fest im Februar 2027 fällt aus, Valve hat das auf seiner Partnerseite bestätigt. Das nächste Next Fest findet im Juni 2027 statt.
+Ein vereinfachtes Modell (300 Läufe je Einstellung, Werte oben, 60 Sekunden Rüstzeit pro Lauf, Wahrnehmung mit ±6 Unruhe-Fehler) liefert:
 
-## Erkenntnisse aus Prüfung 1 für alle Konzepte
+| Einstellung | Beste Bohrgrenze | Vorsichtig (bis 40) | Blinde Gier | Gier: Erwachen |
+| --- | --- | --- | --- | --- |
+| Brom, 3 Wagen | 65 | 67 % des Besten | 76 % | 95 % |
+| Brom, 4 Wagen | 70 | 49 % | 73 % | 99 % |
+| Brom, 5 Wagen | 75 | 38 % | 66 % | 100 % |
+| Ilse, 3 Wagen | 70 | 64 % | 60 % | 100 % |
 
-- **Die übrigen 90 % der Spielzeit:** Alle Konzepte haben starke Trailer-Momente. Jeder Test muss zusätzlich prüfen, ob die normale Tätigkeit dazwischen trägt: Rampen ausrichten, auf Wagen warten, Bekanntes erneut lesen, Bilder absuchen, Strecken zurücklaufen.
-- **Validierung ist der Engpass:** Keines der drei bisherigen Spiele ist mit Fremden getestet. Ein Test eines bestehenden Spiels mit Fremden kommt deshalb vor jedem neuen Prototyp.
-- **Meisterschaft:** Jedes Konzept muss beantworten, was ein Spieler nach fünf Stunden besser kann als nach fünf Minuten. Mehr Teile, Maschinen oder Orte allein schaffen keine Tiefe.
-- **Mindestzahl der Spieler statt voller Lobbys:** Je mehr Menschen gleichzeitig nötig sind, desto höher ist die Hürde. Ein Koop für Freunde braucht keine öffentliche Spielersuche. Ein Spiel für 2 hat es also deutlich leichter als eines für 4 bis 6.
-- **Freiwilliges Weiterspielen messen:** Nach dem ersten Durchlauf wird der Tester verabschiedet, darf aber weiterspielen. Was er dann tut, zählt mehr als ein höfliches Lob.
-- **Kleine Testzahlen:** Quoten wie „Saboteur gewinnt 35–65 %“ sind bei fünf Partien Zufall. Bei echter 50-%-Chance fällt das Ergebnis in 37,5 % der Fälle aus dem Korridor. Frühe Tests prüfen das Spielgefühl, Quoten kommen später.
-- **Gewichtung:** Der Prüfer schlägt Spaß 30 %, Potenzial 20 %, Markt 20 %, Machbarkeit 20 % und Testbarkeit 10 % vor, dazu technische Ausschlusskriterien. Dieses Dokument bleibt bei der vom Entwickler gewählten Gewichtung und nennt die Ausschlusskriterien je Konzept beim Abbruch.
+Das Modell ist eine Abschätzung, nicht der Spielcode. Der echte Bot-Simulator (Abschnitt 6) muss diese Ziele erreichen \[Fest\]:
 
-### Korrigierte Annahmen
+- Die beste Strategie liegt in der Traumphase, nie im Tiefschlaf.
+- Vorsichtiges Spiel bringt höchstens 70 % der besten Strategie.
+- Blinde Gier bringt höchstens 80 % und weckt den Riesen in mindestens 80 % der Läufe.
+- Ohne Herzsteine ist das Finale nicht erreichbar, und Herzsteine gibt es nur in der Schwelle.
 
-| Annahme | Ergebnis der Prüfung |
+## 4. Inhalt
+
+Die Demo zeigt einen Riesen mit drei Zonen, das Release drei Riesen mit je fünf bis sieben Zonen. Alle Zahlen sind \[Startwert\].
+
+### Körperzonen
+
+| Zone | Eigenheit | Entscheidung | Demo |
+| --- | --- | --- | --- |
+| Brustkorb | hebt und senkt sich mit dem Atem, Wagen sind auf dem Ausatmen 30 % schneller | Transport mit dem Atem takten | ja |
+| Schulter | zuckt häufiger als andere Zonen | riskante Abkürzung zum Augenbereich | ja |
+| Hand | schließt sich einmal pro Traum | Maschinen rechtzeitig herausziehen | ja |
+| Ohr | Lärm ×2,5 | nur leise Werkzeuge und Dämpfer | nein |
+| Bart | Wagen 50 % langsamer | eigene Seilbahn bauen | nein |
+| Augenbereich | Kristalladern ab Traum, Lärm ×2,0 | hohes Risiko bewusst eingehen | nein |
+| Herzregion | rhythmische Erschütterungen, Bohrer im Takt +50 % Ertrag | Maschinen im Takt betreiben | nein |
+
+### Maschinen
+
+| Maschine | Aufgabe | Kosten | Demo |
+| --- | --- | --- | --- |
+| Hacke | leiser Abbau, per Klick oder automatisch | 0 | ja |
+| Bohrer | schneller, lauter Abbau | 50 | ja |
+| Wagen | Transport, 20 Gold je Fahrt | 40 | ja |
+| Dämpfer | −40 % Lärm in der Zone | 80 | ja |
+| Seilbahn | leiser Dauertransport | 200 | nein |
+| Sammler | holt Gold aus dem Bergungsfeld | 120 | nein |
+| Taktbohrer | Bohrer, der dem Herzschlag folgt | 300 | nein |
+| Klemmkeil | hält die Hand einen Traum lang offen | 150 | nein |
+
+Die Demo hat vier Maschinen und zwei Transportwege (Wagen, später Seilbahn), das Release 8 bis 10 Maschinen und 6 Module wie stärkere Bohrköpfe, größere Wagen oder leisere Räder.
+
+### Werkzeuge zur Manipulation
+
+Spieluhr und Glocke sind in der Demo enthalten. Schlafmittel, Feder und Kissen kommen im Release dazu (Wirkungen in Abschnitt 3).
+
+### Upgrade-Baum
+
+| Ast | Beispiele | Knoten |
+| --- | --- | --- |
+| Abbau | Bohrköpfe, zweite Hacke, Kristallmeißel | 10 |
+| Transport | Wagen +10 Gold, Atemtakt-Räder, zweite Seilbahn | 10 |
+| Schlafkunde | Seufzer früher hörbar, Umdreh-Vorzeichen +2 Sekunden, Herzsteinsuche | 10 |
+
+Späte Knoten (ab etwa Lauf 15) kosten Herzsteine, damit der Spieler die Schwelle aufsuchen muss.
+
+### Umfang auf einen Blick
+
+| Bestandteil | Demo | Release |
+| --- | --- | --- |
+| Riesen | 1 (Brom) | 3 |
+| Zonen | 3 | 5–7 pro Riese |
+| Maschinen | 4 | 8–10 |
+| Werkzeuge | 2 | 5 |
+| Upgrade-Knoten | 10 | etwa 30 |
+| Spielzeit | 20–30 Minuten | 3–5 Stunden |
+
+### Texte
+
+Kaum Text: Namen, kurze Beschreibungen der Maschinen und Werkzeuge, ein Satz pro Upgrade, ein kurzer Prolog und Abspann. Geschätzt 2.500 Wörter je Sprache.
+
+## 5. Oberfläche, Grafik und Ton
+
+Ein einziger Bildschirm in seitlicher Ansicht: Der Riese liegt quer über das Bild, das Lager steht unten am Boden. Der Ton ist mindestens so wichtig wie das Bild, weil er die Unruhe trägt.
+
+### Ansichten
+
+| Ansicht | Inhalt |
 | --- | --- |
-| 2025 rund 20.300 Steam-Spiele, 2,99 % mit 1.000 Rezensionen | bestätigt (20.282) |
-| Incrementals erreichen 2,8 % | bestätigt (2,79 %), aber das ist nicht mehr als im Gesamtmarkt. Die Genrezahlen sind gefiltert und nur eingeschränkt vergleichbar. |
-| Puzzlespiele erreichen 0,35 % | bestätigt (0,34 %), für narrative Deduktion aber nur begrenzt aussagekräftig |
-| The Roottrees are Dead hat rund 10.000 Rezensionen | bestätigt, SteamDB zeigte 10.858 |
-| Next Fest Februar 2027 entfällt | von Valve bestätigt |
-| Pakete für vier Freunde | falsch: Steam erstellt keine neuen Pakete mit mehreren Kopien desselben Spiels |
-| Kostenloser Browser-Prolog | falsch für C#: Godot 4.7 kann C#-Projekte nicht direkt für das Web exportieren |
-| Freundes-Spiele verblassen nach 3 bis 9 Monaten | nur für den Spieleranteil einer Vergleichsgruppe belegt, keine allgemeine Lebensdauer |
+| Lauf | Riese, Zonen, Maschinen, Goldhaufen, Wagenwege, Lager. Unten eine Leiste mit Maschinen und Werkzeugen, rechts der Knopf „Rückzug“. |
+| Evakuierung | Zeitlupe auf 70 % \[Startwert\], das Auge im Vordergrund, Wagen als Ziehpfeile steuerbar |
+| Abrechnung | gesichert, verloren, Herzsteine, neue Adern, Bestwert |
+| Werkstatt | Upgrade-Baum, Maschinen, Werkzeuge, Auswahl des Riesen |
 
-## Quellen
+**Was nicht angezeigt wird \[Fest\]:** Unruhe, Phase und Zeit bis zum nächsten Zucken. Erlaubt sind nur der Lauf-Timer bis zum Morgen und die Menge im Lager.
 
-Recherche am 18.12.2026 durch Seitenabrufe, ohne Steam-Schnittstelle. Zahlen aus Rezensionen sind Momentaufnahmen.
+### Grafik
 
-- [How To Market A Game: Was 2025 passiert ist](https://howtomarketagame.com/2026/01/27/what-the-hell-happened-in-2025/): Anzahl der Spiele 2025, Quote für 1.000 Rezensionen, Genre-Quoten
-- [GamesRadar: Steam 2026](https://gamesradar.com/games/steam-in-2026-the-top-new-games-on-valves-store-are-a-shotgun-blast-of-dominant-trends-and-tropes-from-incrementals-to-roguelikes): Neuerscheinungen 2026
-- [Shacknews: Next Fest Februar 2027 abgesagt](https://shacknews.com/article/151510/steam-next-fest-feb-2027-canceled)
-- [PC Gamer: 54 Idle-Spiele in einer Woche](https://pcgamer.com/gaming-industry/steam-week-in-review-54-idle-games-released-on-steam-last-week-and-many-look-eerily-similar)
-- [How To Market A Game: Bills Must Be Paid](https://howtomarketagame.com/2026/08/20/part-2-the-week-of-the-golden-age/)
-- [Dwarf Eats Mountain auf Steam](https://store.steampowered.com/app/4078200) und [Vaporlens-Auswertung der Rezensionen](https://vaporlens.app/app/4078200/dwarf_eats_mountain.md)
-- [Incredig auf Steam](https://store.steampowered.com/app/5504040)
-- [SCRAP THE GIANT auf Steam](https://store.steampowered.com/app/5231510)
-- [No Asteroids (Steam Page Analyzer)](https://www.steampageanalyzer.com/games/5527800) und [Keep on Mining! auf Steam](https://store.steampowered.com/app/3769130/Keep_on_Mining/)
-- [Saboteur-Fabrikspiel auf Steam](https://store.steampowered.com/app/4553030) und [SaboTour auf Steam](https://store.steampowered.com/app/5071180/)
-- [PC Gamer: The Incident at Galley House](https://www.pcgamer.com/games/puzzle/the-follow-up-to-one-of-last-years-best-detective-games-is-off-to-an-overwhelmingly-positive-start-on-steam-after-just-2-days/)
-- [GameDiscoverCo: Strange Antiquities](https://newsletter.gamediscover.co/p/when-sequels-work-how-strange-antiquities)
-- [Gamegeeker: Detektivspiele 2026](https://gamegeeker.com/editors-picks/best-detective-mystery-games-on-steam-2026?market=US) und [Wasdland: The Roottrees are Dead](https://www.wasdland.com/game/the-roottrees-are-dead-2754380/)
-- [Nodal: The Forgotten City](https://nodal.gg/game/the-forgotten-city-874260) und [Nodal: Twelve Minutes](https://nodal.gg/game/twelve-minutes-1097200)
-- [Lost & Found auf Steam](https://store.steampowered.com/app/4466940)
-- [Steamworks: Pakete und Mehrfachkopien](https://partner.steamgames.com/doc/store/application/packages)
-- [Steamworks: Next Fest Februar 2027](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/feb_2027) und [Juni 2027](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)
-- [Godot 4.7: Webexport](https://docs.godotengine.org/en/4.7/tutorials/export/exporting_for_web.html)
-- [SteamDB: The Roottrees are Dead](https://steamdb.info/app/2754380/charts/)
-- [The Wandering Village auf Steam](https://store.steampowered.com/app/1121640/The_Wandering_Village/)
+- **Empfehlung für den Riesen \[Offen E-02\]:** ein Blockbench-Modell mit wenigen Knochen (Brustkorb, Arm, Hand, Kopf, Lid, Augapfel) vor einer orthografischen Kamera mit dem PS1-Shader aus Two-behind-the-wheel. Das Atmen geschieht über die Skalierung des Brustkorb-Knochens, das Zucken über kurze, vorbereitete Posen. Die Alternative sind 2D-Ebenen in Aseprite mit Verformung im Shader.
+- **Umdrehen:** keine volle Animation. Bildschirm wackelt, Kamera kippt, Wechsel auf das gespiegelte Modell, Staub.
+- **Maschinen und Wagen:** kleine Blockbench-Modelle, gut lesbar aus der Ferne.
+- **Stil:** ein einheitlicher, von Hand nachbearbeiteter Look. KI-Bilder nur als Vorlage, nicht als fertige Grafik, damit das Spiel nicht wie die Flut der Idle-Spiele aussieht.
+- **Kapsel:** das halb geöffnete Auge über einer winzigen Mine.
+
+### Ton
+
+| Signal | Bedeutung |
+| --- | --- |
+| Herzschlag | Tempo folgt der Unruhe (40 bis 140 Schläge pro Minute) |
+| Atem | lang im Tiefschlaf, flach im Traum, stockend an der Schwelle |
+| Seufzer | kündigt einen Traumstoß an |
+| Knarzen des Lids | Schwelle, kurz vor dem Erwachen |
+| Grollen | Vorzeichen eines Zuckens oder Umdrehens |
+
+Die Musik von ACE-Step ist in Schichten aufgebaut, die zur Phase passen und weich überblenden. Ton kommt im Prototyp schon an Tag 2 \[Fest\]. Schlafkunde-Upgrades können Signale deutlicher machen, ersetzen sie aber nie durch eine Anzeige.
+
+### Bedienung
+
+Maus und Tastatur, Steam Deck mit Gamepad. Zahlentasten wählen Maschinen, Leertaste löst den Rückzug aus, Q und E wählen Werkzeuge. Die Evakuierung lässt sich auch mit dem Gamepad zielgenau steuern.
+
+## 6. Technik
+
+Aufbau und Regeln folgen `projekte/_vorlage-dotnet` der Spiele-Basis: Godot 4.7.2 .NET, Kern ohne Godot, xUnit, CI mit `-warnaserror` und mindestens 85 % Abdeckung des Kerns. Neu ist, dass das Verhalten des Riesen eine eigene Bibliothek wird, die Steal from the Giant später übernimmt.
+
+**.NET-Version \[Offen E-03\]:** Die Vorlage nutzt .NET 8, dessen Unterstützung im November 2026 endete. Empfehlung: das neue Projekt direkt auf die aktuelle LTS-Version heben, wenn Godot 4.7.2 sie unterstützt. Das ist vor Phase 0 zu prüfen.
+
+### Projektstruktur
+
+```
+sleeping-giant/
+├─ giant-core/            GiantCore, enginefrei, wiederverwendbar
+│  ├─ Sleep/              SleepState, Cycle, Phase, DreamPulse
+│  ├─ Noise/              NoiseSource, ZoneAmplifier
+│  ├─ Motion/             Twitch, TurnOver, HandClose, Omen
+│  ├─ Wake/               WakeSequence
+│  └─ Random/             StableHash
+├─ core/                  SleepingGiant.Core, enginefrei
+│  ├─ Mining/             Vein, Machine, Yield
+│  ├─ Transport/          Cart, Cableway, Route, Storage
+│  ├─ Tools/              Tool, ToolEffect
+│  ├─ Run/                RunState, RunEngine, Command, RunEvent, Evacuation
+│  └─ Meta/               Workshop, UpgradeTree, Profile, SaveGame
+├─ game/
+│  ├─ data/               giants/*.json, machines.json, tools.json, upgrades.json, balance.json
+│  ├─ locale/texts.csv
+│  ├─ scenes/             Run.tscn, Workshop.tscn
+│  └─ src/                Boot, GiantView, ZoneView, MachineView, CartView, Hud, Audio, Workshop
+├─ tests/                 GiantCore.Tests, SleepingGiant.Core.Tests
+└─ tools/Simulation/      Bot-Simulator, Bericht als CSV
+```
+
+### Schnittstellen des Kerns
+
+```csharp
+// GiantCore
+public sealed record GiantInput(double Noise, IReadOnlyList<ToolUse> Tools);
+public sealed record GiantStep(SleepState State, IReadOnlyList<GiantEvent> Events);
+GiantStep Advance(SleepState state, GiantDefinition def, GiantInput input, ulong seed, long tick);
+
+// SleepingGiant.Core
+public abstract record Command(long Tick);
+public sealed record PlaceMachine(long Tick, string MachineKey, string ZoneKey) : Command(Tick);
+public sealed record SetDrill(long Tick, int MachineId, bool On) : Command(Tick);
+public sealed record SendCart(long Tick, int CartId, string ZoneKey) : Command(Tick);
+public sealed record UseTool(long Tick, string ToolKey, string? ZoneKey) : Command(Tick);
+public sealed record Retreat(long Tick) : Command(Tick);
+
+RunStep Step(RunState state, IReadOnlyList<Command> commands); // ein Schritt von 0,1 s
+RunResult Finish(RunState state);                             // Abrechnung
+```
+
+**Ereignisse** (`GiantEvent`, `RunEvent`): `PhaseChanged`, `DreamPulse`, `OmenStarted`, `Twitch`, `TurnOver`, `HandClosed`, `WakeStarted`, `GoldMined`, `GoldSecured`, `GoldDropped`, `VeinRevealed`, `MachineDislodged`, `RunEnded`. Die Ansicht liest nur Zustand und Ereignisse und rechnet nichts selbst.
+
+### Datenformate
+
+Alle Dateien sind JSON mit fester numerischer `id` und einem `key` für Verweise und Texte.
+
+**giants/brom.json**
+
+```json
+{ "id": 1, "key": "brom",
+  "cycle": { "seconds": 120, "low": 10, "high": 50 },
+  "pull": 0.10, "dream": { "chancePerSecond": 0.02, "min": 5, "max": 15 },
+  "phases": [ { "key": "tief", "from": 0, "yield": 1.0 },
+              { "key": "unruhig", "from": 40, "yield": 1.5 },
+              { "key": "traum", "from": 65, "yield": 2.5 },
+              { "key": "schwelle", "from": 85, "yield": 4.0 } ],
+  "twitchAt": [60, 80], "turnOver": null,
+  "zones": [ { "key": "brustkorb", "noise": 1.0, "cartSeconds": 8, "traits": ["atemtakt"] },
+             { "key": "schulter", "noise": 1.0, "cartSeconds": 10, "traits": ["zuckt_oft"] },
+             { "key": "hand", "noise": 1.2, "cartSeconds": 9, "traits": ["schliesst_sich"] } ] }
+```
+
+**machines.json**
+
+```json
+{ "machines": [
+  { "id": 1, "key": "hacke", "noise": 0.3, "yield": 1, "cost": 0, "automatable": true },
+  { "id": 2, "key": "bohrer", "noise": 1.2, "yield": 4, "cost": 50, "automatable": false },
+  { "id": 3, "key": "wagen", "noise": 0.3, "capacity": 20, "cost": 40, "automatable": true },
+  { "id": 4, "key": "daempfer", "zoneNoiseFactor": 0.6, "cost": 80 } ] }
+```
+
+**balance.json** enthält alle übrigen \[Startwert\]-Zahlen: Laufdauer 480 s, Evakuierung 12 s, Rückrufzeit 3 s, Verlust beim Zucken 0,5, Anteil im Bergungsfeld 0,5, Zeitlupe 0,7.
+
+### Verbindliche Regeln für den Code \[Fest\]
+
+1. **Zufall nur über `StableHash`** (Startwert, Tick, Zweck), nie über `System.Random` oder `GetHashCode()`.
+2. **Reine Funktionen:** `Advance` und `Step` verändern keine Eingaben.
+3. **Feste Schrittweite** von 0,1 Sekunden, unabhängig von der Bildrate.
+4. **Alle Zahlen aus den Daten**, keine Balancing-Werte im Code.
+5. **Speichern** heißt Profil und Werkstatt. Ein Lauf wird nicht mitten im Lauf gespeichert, kann aber aus Startwert und Befehlen exakt wiederholt werden.
+6. **GiantCore kennt keine Maschinen und kein Gold.** Es nimmt nur Lärm und Werkzeuge entgegen und gibt Zustand und Ereignisse zurück.
+
+### Bot-Simulator
+
+`tools/Simulation` spielt tausende Läufe mit festen Strategien und schreibt eine CSV-Datei.
+
+| Strategie | Verhalten |
+| --- | --- |
+| Vorsichtig | bohrt nur im Tiefschlaf |
+| Phasenleser | bohrt bis zu einer Grenze, durchsucht 30 bis 100 |
+| Blinde Gier | bohrt immer |
+| Manipulator | nutzt Glocke zum Hineinschieben in den Traum und Spieluhr zum Abfangen |
+| Herzsteinjäger | geht pro Lauf einmal kurz in die Schwelle |
+
+Die Strategien sehen die Unruhe nur mit einem Fehler von ±6 \[Startwert\], wie ein Spieler, der Ton und Atem liest. Der Bericht prüft die Balancing-Ziele aus Abschnitt 3 und schlägt in der CI fehl, wenn eines verletzt ist.
+
+### Pflichttests
+
+- Gleicher Startwert und gleiche Befehle ergeben dasselbe Ereignisprotokoll.
+- Ohne Lärm erreicht die Unruhe nie 100.
+- Jede Phase wird von unten und von oben korrekt erkannt.
+- Zucken entfernt genau den festgelegten Anteil ungesicherten Golds, gesichertes Gold bleibt unberührt.
+- Beim Aufwachen verliert der Spieler keine Maschine.
+- Herzsteine entstehen nur in der Schwelle.
+- Die Balancing-Ziele aus Abschnitt 3 halten für alle Riesen in `giants/*.json`.
+
+## 7. Umsetzung
+
+Vier Phasen mit einem Test am Ende jeder Phase. Bis zum Release rechnet die externe Prüfung mit 4 bis 6 Monaten. Vor Phase 1 steht ein Test eines bestehenden Spiels mit Fremden, um Einstiegshürden kennenzulernen.
+
+| Phase | Inhalt | Dauer | Ende, wenn |
+| --- | --- | --- | --- |
+| 0 Gerüst | Repository nach Vorlage, CI, GiantCore mit Schlafmodell und Tests | 1 Tag | CI grün, Unruhe-Verlauf als CSV |
+| 1 Graubox | 2 Zonen, Hacke, Bohrer, Wagen, Herzschlag und Atem, Zucken mit Vorzeichen, Evakuierung, Aufwachen. Grafik aus Kisten. | 3 Tage | Graubox-Test bestanden |
+| 2 Simulator | Bot-Simulator, Balancing-Ziele in der CI, Werkstatt mit 10 Knoten, Glocke und Spieluhr | 1 Woche | Ziele aus Abschnitt 3 erfüllt |
+| 3 Demo | Brom fertig, 3 Zonen, 4 Maschinen, Grafik und Ton, Steam-Seite, Kapsel, Trailer-Clip | 6–8 Wochen | Demo-Test bestanden, Steam-Seite live |
+| 4 Release | Ilse und Orm, Finale, 8–10 Maschinen, 5 Werkzeuge, Übersetzung, Steam Deck | 2–3 Monate | Release |
+
+### Tests und Abbruchkriterien
+
+**Graubox-Test (Ende Phase 1):** 8 Fremde aus Incremental-Foren, je 20 Minuten, danach die Ansage „Der Test ist vorbei, du darfst aufhören“.
+
+- **Bestanden, wenn:** die Hälfte nach dem ersten Aufwachen freiwillig neu startet, Tester eine geplante Evakuierung verschieben, um noch eine Ladung zu holen, und erklären können, wodurch der Riese aufwachte. Der wichtigste Satz: „Eigentlich sollte ich jetzt aufhören, aber eine Wagenladung geht noch.“
+- **Gemessen wird:** wie oft freiwillig zusätzliches Risiko genommen wird, wie oft eine geplante Evakuierung verschoben wird, wie lange nach der Ansage weitergespielt wird.
+- **Abbruch, wenn:** Tester den Riesen ignorieren und nur Zahlen optimieren, hauptsächlich warten, oder wenn der Bot-Simulator zeigt, dass sichere Kurzläufe dominieren und keine Regeländerung das in einer Woche behebt.
+
+**Demo-Test (Ende Phase 3):** 15 bis 20 Fremde über die Steam-Demo oder ein Playtest-Programm.
+
+- **Bestanden, wenn:** die mittlere Spielzeit 25 Minuten übersteigt, mindestens ein Drittel die Demo mehr als einmal startet und die Wunschliste in den ersten zwei Wochen nach Veröffentlichung der Seite wächst \[Startwert: 1.000\].
+- **Abbruch oder Umbau, wenn:** die Mehrheit vor dem ersten Erwachen aufhört.
+
+### Erster Auftrag an Claude Code
+
+```
+Lege im Repository sleeping-giant die Struktur aus Abschnitt 6 des Entwicklungskonzepts an
+(docs/konzept.md), nach dem Vorbild von projekte/_vorlage-dotnet der Spiele-Basis.
+
+1. giant-core/ als enginefreie Bibliothek GiantCore: SleepState, Cycle, Phase, DreamPulse,
+   NoiseSource, Twitch mit Omen, WakeSequence, StableHash. Alle Zahlen aus game/data/giants/brom.json.
+2. tests/GiantCore.Tests mit den Pflichttests aus Abschnitt 6, soweit sie GiantCore betreffen.
+3. tools/Simulation: ein Kommandozeilenprogramm, das 300 Läufe von 480 s mit konstantem Lärm
+   (0 / 1 / 3 / 5 pro Sekunde) simuliert und Unruhe, Phase und Ereignisse als CSV ausgibt.
+4. CI mit -warnaserror und Abdeckung >= 85 % für GiantCore.
+
+Noch keine Godot-Szene, keine Maschinen, kein Gold. Zufall nur über StableHash.
+Zum Schluss: kurzer Bericht, welche Werte aus dem Konzept sich in der Simulation anders verhalten als erwartet.
+```
+
+## 8. Markt und Vermarktung
+
+Incrementals sind gefragt, aber überflutet, und der nächste Konkurrent besetzt den mechanischen Kern. Sleeping Giant muss sich über den lebenden Riesen, die Schlafphasen und die Manipulation abgrenzen. Stand der Zahlen: 18.12.2026.
+
+| Titel | Was er zeigt | Zahlen |
+| --- | --- | --- |
+| [Dwarf Eats Mountain](https://store.steampowered.com/app/4078200) | Abbau, Katastrophen durch Abbau, Gold heimtragen: größte mechanische Überschneidung | Mai 2026, 9,99 $, 1.444 Rezensionen, 82 % positiv |
+| [The Wandering Village](https://store.steampowered.com/app/1121640/The_Wandering_Village/) | Siedlung auf einem lebenden Riesenwesen | Genre-fremd, aber gleiches Bild |
+| [Incredig](https://store.steampowered.com/app/5504040) | Graben mit Rhythmus, Gold zum Rig bringen | geplant für das 2. Quartal 2027 |
+| [SCRAP THE GIANT](https://store.steampowered.com/app/5231510) | leblosen Roboter zerlegen, bis 20 Spieler | Februar 2027, belegt das Wort „Giant“ |
+| [No Asteroids](https://www.steampageanalyzer.com/games/5527800), [Keep on Mining!](https://store.steampowered.com/app/3769130/Keep_on_Mining/) | erfolgreiche Incrementals im Umfeld | 7,99 $ mit 4.266 bzw. 4,99 $ mit 3.147 Rezensionen |
+
+- **Quote:** 2025 erreichten 2,79 % der Incrementals 1.000 Rezensionen, gegenüber 2,99 % im Gesamtmarkt ([How To Market A Game](https://howtomarketagame.com/2026/01/27/what-the-hell-happened-in-2025/)). Das Genre ist also nicht überdurchschnittlich, aber deutlich besser als Puzzle.
+- **Flut:** 2026 erschienen bis Anfang September 1.811 Idle-Spiele, viele mit KI-Kennzeichnung ([PC Gamer](https://pcgamer.com/gaming-industry/steam-week-in-review-54-idle-games-released-on-steam-last-week-and-many-look-eerily-similar)).
+- **Next Fest:** Das Fest im Februar 2027 fällt aus, das nächste ist im Juni 2027 ([Steamworks](https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027)). Die Demo sollte bis dahin stehen.
+
+### Positionierung
+
+- **Aktives Incremental mit Risiko und Extraktion**, nicht Idle. Tags: Incremental, Extraction, Strategy, Atmospheric. Nicht: Idler, Clicker.
+- **Pitch:** „Baue eine Mine auf einem schlafenden Riesen. Lerne seinen Atem, manipuliere seine Träume und bring dein Gold in Sicherheit, bevor er die Augen öffnet.“
+- **Preis:** 6,99 €, Startrabatt 10 %.
+
+### Plan
+
+1. Steam-Seite mit Kapsel (halb offenes Auge) ab Phase 3, so früh wie möglich.
+2. 15-Sekunden-Clip: Das Lid zuckt, die Wagen sind voll, der Rückzug beginnt.
+3. Öffentliche Demo vor dem Next Fest im Juni 2027.
+4. Ansprache von Incremental-Kanälen auf YouTube und Reddit mit der Demo, nicht mit Bildern.
+5. Release frühestens sechs Wochen nach der Demo, wenn die Wunschliste wächst.
+
+## 9. Risiken und offene Entscheidungen
+
+Die größten Risiken sind die Nähe zu Dwarf Eats Mountain und die Bewegung des Riesen. Beide werden vor jeder Grafik geprüft.
+
+| Risiko | Gegenmaßnahme | Prüfung |
+| --- | --- | --- |
+| Wird als Klon von Dwarf Eats Mountain gelesen | Riese, Schlafphasen und Manipulation in Kapsel und Clip zeigen. Dwarf Eats Mountain vor Phase 1 selbst spielen. | Demo-Test: Fragen nach Vergleichsspielen |
+| Vorsicht gewinnt doch | Bot-Simulator mit Balancing-Zielen in der CI | Phase 2 |
+| Spieler warten statt zu entscheiden | Zucken, Hand und Herzsteine erzwingen Handeln, Automatisierung nur für Arbeit | Graubox-Test |
+| Ohne Anzeige verstehen Spieler den Schlaf nicht | deutliche Töne, Lernriese Brom, erster Lauf endet mit Erwachen | Graubox-Test: Tester erklären das Aufwachen |
+| Bewegung des Riesen wirkt billig | Graubox mit Ton zuerst, wenige Knochen, kurze Posen | Phase 3 |
+| Umfang wächst wie im ursprünglichen Chat | Release-Umfang aus Abschnitt 4 ist die Obergrenze | jede Phase |
+
+### Offene Entscheidungen
+
+| Nr. | Frage | Empfehlung |
+| --- | --- | --- |
+| E-01 | Endgültiger Titel | vor der Steam-Seite prüfen, kein „Giant“ im Titel wegen SCRAP THE GIANT. „Don’t Wake the Giant“ ist laut ChatGPT-Chat schon von einem Browserspiel belegt (nicht geprüft). |
+| E-02 | Riese als Blockbench-Modell oder 2D-Ebenen | Blockbench mit PS1-Shader, weil das Werkzeug und der Shader schon da sind |
+| E-03 | .NET 8 oder aktuelle LTS-Version | aktuelle LTS-Version, wenn Godot 4.7.2 sie unterstützt |
+| E-04 | Lauf mitten drin speichern? | nein, Läufe sind kurz |
+| E-05 | Herausforderungen mit Online-Bestenliste? | erst nach dem Release |
+
+### Verhältnis zu Steal from the Giant
+
+Steal from the Giant ist ein eigenes Spiel, kein Modus. Es übernimmt GiantCore, das Riesenmodell, Ton und Musik, aber keine Steuerung, Ansicht oder Wirtschaft. Ob es kommt, entscheidet der Erfolg dieses Spiels. Bis dahin gilt für GiantCore: keine Annahme, die nur für einen Spieler stimmt, etwa eine einzelne Lärmquelle oder ein einziger Beobachter.
