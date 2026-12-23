@@ -1,0 +1,18 @@
+keys,de,en
+RUN_TIMER,Morgen in %s,Morning in %s
+STORAGE,Im Lager: %d,In storage: %d
+MACHINE_HACKE,1  Hacke (%d),1  Pick (%d)
+MACHINE_BOHRER,2  Bohrer (%d),2  Drill (%d)
+CART,3  Wagen schicken,3  Send cart
+RETREAT,Rückzug (Leertaste),Retreat (Space)
+ZONE_BRUSTKORB,Brustkorb,Chest
+ZONE_SCHULTER,Schulter,Shoulder
+ZONE_HAND,Hand,Hand
+HINT_DIG,Maustaste auf dem Riesen halten: hacken. Klick auf einen Bohrer: an oder aus. Nur Gold im Lager zählt.,Hold the mouse button on the giant to dig. Click a drill to toggle it. Only gold in storage counts.
+HINT_PLACE,Zone anklicken. Rechtsklick bricht ab.,Click a zone. Right click cancels.
+HINT_EVACUATE,Wagen anklicken und dann eine Zone: Er holt noch eine Ladung.,Click a cart and then a zone to fetch one more load.
+WOKE_TITLE,Er ist aufgewacht!,He woke up!
+MORNING_TITLE,Es wird Morgen,Morning has come
+RETREAT_TITLE,Rückzug,Retreat
+RESULT,Gesichert: %d\nVerloren: %d\nBestwert: %d,Secured: %d\nLost: %d\nBest: %d
+AGAIN,Noch einmal (Eingabe),Again (Enter)

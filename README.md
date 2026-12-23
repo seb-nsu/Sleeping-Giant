@@ -2,10 +2,13 @@
 
 Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und es zählt erst, wenn es von ihm herunter ist.
 
-Phase 0 (Gerüst und Schlafmodell) ist gebaut, noch nichts Spielbares. Stand 23.12.2026.
+Phase 1 ist gebaut: eine spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton. Stand 23.12.2026.
+
+Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1`
 
 ```
-dotnet test tests/GiantCore.Tests                      # Tests, ohne Godot
+dotnet test tests/GiantCore.Tests                      # Tests des Riesen, ohne Godot
+dotnet test tests/SleepingGiant.Core.Tests             # Tests der Laufregeln, ohne Godot
 dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV nach sim-out/
 ```
 

@@ -33,16 +33,22 @@ jobs:
       - name: Bauen ohne Warnungen
         run: |
           dotnet build tests/GiantCore.Tests -warnaserror
+          dotnet build tests/SleepingGiant.Core.Tests -warnaserror
           dotnet build tools/Simulation -c Release -warnaserror
 
       - name: Tests mit Abdeckung
-        run: dotnet test tests/GiantCore.Tests --no-build --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --results-directory testergebnisse
+        run: |
+          for t in GiantCore SleepingGiant.Core; do
+            dotnet test "tests/$t.Tests" --no-build --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --results-directory "testergebnisse/$t"
+          done
 
-      - name: Abdeckung GiantCore (mindestens 85 %)
+      - name: Abdeckung der Kerne (je mindestens 85 %)
         run: |
           set -o pipefail
-          f=$(find testergebnisse -name coverage.cobertura.xml | head -1)
-          python3 tools/ci/coverage.py "$f" --min=85 | tee -a "$GITHUB_STEP_SUMMARY"
+          for t in GiantCore SleepingGiant.Core; do
+            f=$(find "testergebnisse/$t" -name coverage.cobertura.xml | head -1)
+            python3 tools/ci/coverage.py "$f" --min=85 | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Schlaf-Simulation
         run: |
@@ -93,12 +99,11 @@ jobs:
           dotnet build game/SleepingGiant.csproj -c Debug -warnaserror
           timeout 300 "$GODOT" --headless --path game --import || true
 
-      - name: Ladetest (headless)
+      - name: Spieltest (headless): ganzer Lauf und Bedienung
         run: |
-          # Mit Hauptszene: 120 Frames spielen. Ohne: Projekt im Editor laden und beenden.
-          if grep -q '^run/main_scene=' game/project.godot; then
-            timeout 300 "$GODOT" --headless --path game --quit-after 120 2>&1 | tee smoke.log
-          else
-            timeout 300 "$GODOT" --headless --path game --editor --quit 2>&1 | tee smoke.log
-          fi
-          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Ladetest meldet Fehler"; exit 1; fi
+          set -o pipefail
+          timeout 120 "$GODOT" --headless --path game -- --bot --tempo=20 2>&1 | tee smoke.log
+          timeout 120 "$GODOT" --headless --path game -- --klick-test 2>&1 | tee -a smoke.log
+          grep -q "Prüflauf: .*Ende Woke" smoke.log
+          grep -q "Klick-Test bestanden" smoke.log
+          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Spieltest meldet Fehler"; exit 1; fi

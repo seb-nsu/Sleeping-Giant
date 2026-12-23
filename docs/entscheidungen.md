@@ -2,6 +2,20 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Phase 1
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Grafik der Graubox | einfache Modelle aus Blender statt Kisten | Hinweis von Sebastian: Blender, Meshy, Blockbench und PixelLab stehen bereit. Blender kostet nichts und die Modelle lassen sich per Skript neu bauen. E-02 (endgültiger Look) bleibt offen. |
+| Erster Lauf | Ruhewert steigt von Minute 2 bis 4 um 120 \[Startwert\] | Damit wacht Brom immer vor Minute 4 auf, auch ohne Lärm (Test über 100 Startwerte). |
+| Ausstattung | jeder Lauf: 2 Hacken, 3 Bohrer, 3 Wagen \[Startwert\] | Werte aus dem Rechenmodell. Kaufen kommt mit der Werkstatt in Phase 2. |
+| Wagen von selbst | fahren bei voller Ladung, in der Evakuierung bei jeder | Konzept: „fahren, wenn voll“. |
+| Hacken von Hand | Maustaste halten wirkt wie eine zusätzliche Hacke | Konzept: „per Klick oder automatisch“. |
+| Ton | im Spiel berechnet, keine Dateien | Kostenlos und sofort an die Unruhe gekoppelt. |
+
+Noch nicht drin: neue Adern nach einem Zucken, Bergungsfeld, Kristalle, Herzsteine, Atemtakt der Wagen, Hand als Zone,
+Aufstehen von Brom als Bewegung, Gamepad.
+
 ## 23.12.2026, Phase 0
 
 | Thema | Entscheidung | Grund |

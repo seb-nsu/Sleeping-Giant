@@ -11,11 +11,18 @@ config_version=5
 [application]
 
 config/name="Sleeping Giant"
+run/main_scene="res://scenes/Run.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 
 [autoload]
 
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
 
 [dotnet]
 
@@ -24,6 +31,10 @@ project/assembly_name="SleepingGiant"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/godot_ai/plugin.cfg")
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/texts.de.translation", "res://locale/texts.en.translation")
 
 [physics]
 

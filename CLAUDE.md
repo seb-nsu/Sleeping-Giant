@@ -19,13 +19,15 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `giant-core/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
 - `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
 - `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
-- `core/` (Maschinen, Gold, Wagen, Lauf) kommt mit Phase 1.
+- `core/`: Regeln eines Laufs (Maschinen, Gold, Wagen, Evakuierung), ohne Godot. `game/src/` zeigt nur an.
+- `tools/modelle/graubox.py`: baut alle Modelle unter `game/assets/modelle/` mit Blender im Hintergrund neu.
 
 ## Arbeitsweise im Repo
 
 - Vor jedem Commit:
   `python tools/alles_pruefen.py` (unter Windows `py -3`), `dotnet build game/SleepingGiant.sln -warnaserror`,
-  `dotnet test tests/GiantCore.Tests`.
+  `dotnet test` für beide Projekte unter `tests/`, dazu das Spiel headless: `godot --headless --path game -- --bot`
+  (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben). Optionen für Bilder: `game/src/TestRun.cs`.
 - Erzeugte Dateien (z. B. `game/data/lizenzen.json`) neu erzeugen statt von Hand zu bearbeiten.
 - Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).
 - `StableHash` und die Zweck-Texte (`dream.start` usw.) nicht ändern, sonst laufen gespeicherte Startwerte anders ab.

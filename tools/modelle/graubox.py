@@ -1,0 +1,246 @@
+"""Einfache Modelle für die spielbare Graubox, gebaut mit Blender 5.3 im Hintergrund. Eigener Code, keine KI-Modelle.
+
+  blender -b --factory-startup -P tools/modelle/graubox.py -- [vorschau.png]
+
+Schreibt brom.glb, bohrer.glb, hacke.glb, wagen.glb, lager.glb und haufen.glb nach game/assets/modelle/.
+Brom liegt entlang der X-Achse, der Kopf rechts, die Kamera schaut von vorn (Blender -Y, Godot +Z).
+Bewegliche Teile sind eigene Objekte mit passendem Drehpunkt: Brustkorb, Schulter, Hand, Kopf, Auge, Lid.
+"""
+import math
+import sys
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+ZIEL = Path(__file__).resolve().parents[2] / "game" / "assets" / "modelle"
+FARBEN = {
+    "haut": (0.36, 0.40, 0.33), "haut_hell": (0.47, 0.50, 0.40), "moos": (0.20, 0.31, 0.13),
+    "bart": (0.55, 0.50, 0.42), "auge": (0.93, 0.86, 0.62), "iris": (0.75, 0.33, 0.05), "schwarz": (0.02, 0.02, 0.02),
+    "mund": (0.16, 0.10, 0.09), "hose": (0.30, 0.22, 0.16), "holz": (0.40, 0.24, 0.11), "eisen": (0.35, 0.38, 0.43),
+    "gold": (1.0, 0.66, 0.08), "rot": (0.62, 0.13, 0.08), "stoff": (0.15, 0.30, 0.55), "gesicht": (0.80, 0.56, 0.40),
+}
+
+
+def material(name):
+    m = bpy.data.materials.get(name)
+    if not m:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        b.inputs["Base Color"].default_value = (*FARBEN[name], 1)
+        b.inputs["Roughness"].default_value = 0.5 if name in ("gold", "eisen", "auge") else 0.95
+        b.inputs["Metallic"].default_value = 0
+        m.diffuse_color = (*FARBEN[name], 1)
+    return m
+
+
+def fertig(obj, farbe):
+    obj.data.materials.clear()
+    obj.data.materials.append(material(farbe))
+    for p in obj.data.polygons:
+        p.use_smooth = False
+    return obj
+
+
+def kugel(ort, masse, dreh=(0, 0, 0), farbe="haut", stufen=3):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=stufen, radius=1, location=ort, rotation=[math.radians(w) for w in dreh])
+    o = bpy.context.object
+    o.scale = masse
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return fertig(o, farbe)
+
+
+def quader(ort, masse, dreh=(0, 0, 0), farbe="holz"):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=ort, rotation=[math.radians(w) for w in dreh])
+    o = bpy.context.object
+    o.scale = masse
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return fertig(o, farbe)
+
+
+def kegel(ort, r1, r2, hoehe, dreh=(0, 0, 0), farbe="eisen", ecken=8):
+    bpy.ops.mesh.primitive_cone_add(vertices=ecken, radius1=r1, radius2=r2, depth=hoehe, location=ort,
+                                    rotation=[math.radians(w) for w in dreh])
+    return fertig(bpy.context.object, farbe)
+
+
+def verbinden(teile, name, drehpunkt):
+    bpy.ops.object.select_all(action="DESELECT")
+    for t in teile:
+        t.select_set(True)
+    bpy.context.view_layer.objects.active = teile[0]
+    if len(teile) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    o.data.transform(Matrix.Translation(-Vector(drehpunkt)))
+    o.location = drehpunkt
+    o.name = o.data.name = name
+    return o
+
+
+def verschmelzen(teile, name, flaechen, farbe="haut", voxel=0.13, moos=0.0):
+    """Mehrere Kugeln zu einer glatten Form verschmelzen und auf wenige, sichtbare Flächen verringern."""
+    o = verbinden(teile, name, (0, 0, 0))
+    m = o.modifiers.new("voxel", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", voxel
+    s = o.modifiers.new("glatt", "SMOOTH")
+    s.iterations = 6
+    bpy.ops.object.modifier_apply(modifier="voxel")
+    bpy.ops.object.modifier_apply(modifier="glatt")
+    d = o.modifiers.new("wenig", "DECIMATE")
+    d.ratio = min(1, flaechen / max(1, len(o.data.polygons) * 2))
+    bpy.ops.object.modifier_apply(modifier="wenig")
+    fertig(o, farbe)
+    if moos:
+        # Moos wächst oben, wo die Fläche fast waagerecht liegt.
+        o.data.materials.append(material("moos"))
+        for p in o.data.polygons:
+            if p.normal.z > moos:
+                p.material_index = 1
+    return o
+
+
+def brom():
+    koerper = verschmelzen([
+        kugel((-1.9, 0.2, 1.0), (2.0, 1.5, 1.25)),                    # Bauch und Hüfte
+        kugel((-4.6, -0.3, 0.8), (2.2, 0.85, 0.8), (0, -4, 4)),       # Oberschenkel vorn
+        kugel((-4.5, 1.0, 1.0), (2.2, 0.8, 0.85), (0, -10, 0)),
+        kugel((-7.2, -0.4, 0.6), (1.6, 0.6, 0.58)),                   # Unterschenkel
+        kugel((-7.0, 1.0, 0.7), (1.7, 0.6, 0.6)),
+        kugel((-8.7, -0.5, 0.9), (0.45, 0.5, 0.95), (0, -12, 0)),     # Füße
+        kugel((-8.6, 0.9, 1.0), (0.45, 0.5, 1.0), (0, -12, 0)),
+        kugel((4.0, 0.5, 0.75), (1.0, 0.9, 0.7)),                     # Hals
+    ], "Koerper", 1300, "hose", moos=0.86)
+    brust = verschmelzen([
+        kugel((1.2, 0.2, 1.35), (2.4, 1.75, 1.6)),
+        kugel((0.4, -0.5, 1.2), (1.6, 1.3, 1.3)),
+        kugel((2.2, -0.3, 1.5), (1.4, 1.4, 1.25)),
+    ], "Brustkorb", 700, moos=0.80)
+    schulter = verschmelzen([
+        kugel((3.4, -1.0, 1.35), (1.05, 0.95, 1.1)),
+        kugel((2.3, -1.75, 0.85), (1.45, 0.6, 0.62), (0, -14, 6)),
+        kugel((0.4, -2.05, 0.55), (1.45, 0.5, 0.48), (0, -3, 2)),
+    ], "Schulter", 600, moos=0.80)
+    hand = verschmelzen(
+        [kugel((-1.2, -2.1, 0.5), (0.68, 0.6, 0.38))]
+        + [kugel((-1.95 - 0.05 * (i % 2), -2.55 + 0.3 * i, 0.42), (0.55, 0.16, 0.2), (0, -6, 0)) for i in range(4)]
+        + [kugel((-1.2, -2.65, 0.5), (0.45, 0.17, 0.2), (0, 0, 35))],
+        "Hand", 420, "haut_hell", voxel=0.07)
+    kopf = verschmelzen([
+        kugel((6.2, 0.2, 1.75), (1.75, 1.5, 1.7)),
+        kugel((5.4, -0.2, 1.0), (1.1, 1.2, 0.95)),                    # Kiefer
+        kugel((6.05, -1.55, 1.45), (0.36, 0.5, 0.42)),                # Nase
+        kugel((6.75, -1.28, 2.55), (0.85, 0.32, 0.22), (0, 14, 0)),   # Braue
+        kugel((7.75, 0.0, 1.55), (0.25, 0.5, 0.6)),                   # Ohr
+    ], "KopfForm", 1100, voxel=0.10, moos=0.84)
+    mund = kugel((5.35, -1.28, 0.98), (0.45, 0.16, 0.10), (0, 20, 0), "mund", 2)
+    bart = [kugel((4.75 + 0.33 * i, -1.12 - 0.12 * math.sin(i), 0.42 + 0.07 * (i % 2)), (0.26, 0.3, 0.5),
+                  (0, 25 - 9 * i, 0), "bart", 1) for i in range(5)]
+    haar = [kugel((6.6 + 0.35 * i, 0.3 - 0.2 * i, 3.25 - 0.3 * i), (0.5, 0.7, 0.35), (0, 25 * i, 0), "bart", 1) for i in range(4)]
+    kopf = verbinden([kopf, mund, *bart, *haar], "Kopf", (4.6, 0.3, 0.8))
+    # Auge schaut nach vorn zur Kamera. Das Lid ist eine halbe Kugelschale und dreht um die X-Achse.
+    mitte = Vector((6.78, -1.08, 2.0))
+    auge = verbinden([
+        kugel(mitte, (0.46, 0.46, 0.46), farbe="auge"),
+        kugel(mitte + Vector((-0.03, -0.37, 0)), (0.23, 0.13, 0.23), farbe="iris", stufen=2),
+        kugel(mitte + Vector((-0.03, -0.46, 0)), (0.10, 0.07, 0.17), farbe="schwarz", stufen=2),
+    ], "Auge", mitte)
+    lid = kugel(mitte, (0.55, 0.55, 0.55), farbe="haut_hell")
+    bm = bmesh.new()
+    bm.from_mesh(lid.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 1, 0),
+                           clear_outer=True)
+    bm.to_mesh(lid.data)
+    bm.free()
+    lid = verbinden([lid], "Lid", mitte)
+    for teil, punkt in ((brust, (1.2, 0.2, 0)), (schulter, (3.4, -1.0, 1.3)), (hand, (-0.7, -2.1, 0.5))):
+        teil.data.transform(Matrix.Translation(-Vector(punkt)))
+        teil.location = punkt
+    for teil in (auge, lid):
+        teil.parent = kopf
+        teil.matrix_parent_inverse = kopf.matrix_world.inverted()
+    return [koerper, brust, schulter, hand, kopf, auge, lid]
+
+
+def bohrer():
+    beine = [kegel((0.2 * math.cos(w), 0.2 * math.sin(w), 0.27), 0.04, 0.03, 0.62,
+                   (22 * math.sin(w), -22 * math.cos(w), 0), "holz", 5) for w in (0.5, 2.6, 4.7)]
+    gestell = verbinden([*beine, quader((0, 0, 0.62), (0.34, 0.28, 0.22), farbe="rot"),
+                         kegel((0.12, 0, 0.82), 0.05, 0.07, 0.22, farbe="eisen", ecken=6)], "Gestell", (0, 0, 0))
+    spitze = verbinden([kegel((0, 0, 0.36), 0.02, 0.11, 0.42), kegel((0, 0, 0.12), 0.0, 0.07, 0.2),
+                        quader((0, 0, 0.42), (0.26, 0.05, 0.05), farbe="gold")], "Spitze", (0, 0, 0.5))
+    return [gestell, spitze]
+
+
+def hacke():
+    figur = verbinden([quader((0, 0, 0.24), (0.2, 0.15, 0.24), farbe="stoff"), quader((0, 0, 0.06), (0.18, 0.13, 0.13), farbe="hose"),
+                       kugel((0, 0, 0.45), (0.11, 0.11, 0.11), farbe="gesicht", stufen=2),
+                       kegel((0, 0, 0.54), 0.15, 0.08, 0.09, farbe="gold", ecken=8)], "Figur", (0, 0, 0))
+    pickel = verbinden([quader((0.2, -0.06, 0.45), (0.04, 0.04, 0.5), farbe="holz"),
+                        quader((0.2, -0.06, 0.70), (0.36, 0.05, 0.06), farbe="eisen")], "Pickel", (0.12, -0.06, 0.26))
+    return [figur, pickel]
+
+
+def wagen():
+    kasten = verbinden([quader((0, 0, 0.30), (0.62, 0.40, 0.24)), quader((0, 0, 0.17), (0.70, 0.30, 0.05), farbe="eisen"),
+                        quader((0, -0.21, 0.40), (0.66, 0.04, 0.05), farbe="eisen"),
+                        *[kegel((x, y, 0.1), 0.11, 0.11, 0.05, (90, 0, 0), "schwarz", 8) for x in (-0.2, 0.2) for y in (-0.2, 0.2)]],
+                       "Kasten", (0, 0, 0))
+    ladung = verbinden([kugel((x, y, 0.42), (0.17, 0.14, 0.12), farbe="gold", stufen=1)
+                        for x, y in ((-0.16, 0), (0.15, 0.04), (0, -0.07))], "Ladung", (0, 0, 0.36))
+    return [kasten, ladung]
+
+
+def lager():
+    return [verbinden([quader((0, 0, 0.55), (1.7, 1.1, 1.1)), quader((0, -0.57, 0.42), (0.62, 0.06, 0.8), farbe="schwarz"),
+                       quader((-0.47, 0, 1.33), (1.15, 1.35, 0.09), (0, -32, 0), "rot"),
+                       quader((0.47, 0, 1.33), (1.15, 1.35, 0.09), (0, 32, 0), "rot"),
+                       kegel((0, 0, 1.28), 0.62, 0.62, 1.05, (90, 0, 0), "holz", 3),
+                       quader((0, -0.62, 1.05), (0.5, 0.05, 0.22), farbe="gold")], "Lager", (0, 0, 0))]
+
+
+def haufen():
+    return [verbinden([kugel((0.24 * math.cos(i * 2.4) * (i / 8) ** 0.5 * 1.4, 0.2 * math.sin(i * 2.4) * (i / 8) ** 0.5 * 1.4,
+                              0.24 - 0.022 * i), (0.14, 0.12, 0.10), (20 * i, 35 * i, 0), "gold", 1) for i in range(9)],
+                      "Haufen", (0, 0, 0))]
+
+
+def main():
+    vorschau = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ZIEL.mkdir(parents=True, exist_ok=True)
+    platz = {"brom": (0, 0, 0), "lager": (-4.2, -4.2, 0), "bohrer": (1.2, -0.6, 2.85), "hacke": (0.2, -0.8, 2.6),
+             "wagen": (-2.6, -4.2, 0), "haufen": (2.2, -0.9, 2.75)}
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete()
+    for name, bauen in (("brom", brom), ("bohrer", bohrer), ("hacke", hacke), ("wagen", wagen), ("lager", lager), ("haufen", haufen)):
+        teile = bauen()
+        bpy.ops.object.select_all(action="DESELECT")
+        for t in teile:
+            t.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=str(ZIEL / f"{name}.glb"), use_selection=True, export_yup=True,
+                                  export_animations=False)
+        print(f"{name}: {sum(len(t.data.polygons) for t in teile)} Flächen, {', '.join(t.name for t in teile)}")
+        for t in teile:
+            if t.parent is None:
+                t.location += Vector(platz[name])
+    if vorschau:
+        szene = bpy.context.scene
+        boden = quader((0, 0, -0.05), (40, 40, 0.1), farbe="moos")
+        bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), math.radians(-25), 0))
+        bpy.context.object.data.energy = 3
+        bpy.ops.object.camera_add(location=(-0.6, -20, 6.5), rotation=(math.radians(76), 0, 0))
+        szene.camera = bpy.context.object
+        szene.camera.data.type, szene.camera.data.ortho_scale = "ORTHO", 20
+        szene.world = szene.world or bpy.data.worlds.new("w")
+        szene.render.engine = "BLENDER_WORKBENCH"
+        szene.display.shading.light, szene.display.shading.color_type = "STUDIO", "MATERIAL"
+        szene.display.shading.show_shadows = True
+        szene.render.resolution_x, szene.render.resolution_y = 1280, 720
+        szene.render.filepath = vorschau[0]
+        bpy.ops.render.render(write_still=True)
+
+
+main()
