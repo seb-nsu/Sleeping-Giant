@@ -14,7 +14,7 @@ namespace SleepingGiant;
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
 /// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende
-/// (bei aufstehen zählt --bild-nach ab dem Aufstehen), --ansicht=x,höhe (Kamera), --gamepad (Beschriftung und Zeiger wie mit Gamepad).
+/// (bei aufstehen zählt --bild-nach ab dem Aufstehen), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
 {
@@ -47,6 +47,7 @@ public sealed class TestRun
         StartsInWorkshop = args.Contains("--werkstatt");
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
+        HidesHud = args.Contains("--ohne-leiste");
         _picture = Value("bild");
         _view = Value("ansicht");
         _pictureAt = Value("bild-bei");
@@ -60,6 +61,9 @@ public sealed class TestRun
     /// <summary>Bildmitte und Bildhöhe in Metern für Fotos, z. B. --ansicht=-5,5.2. Ohne Angabe null.</summary>
     public (float X, float Size)? View => _view?.Split(',') is [var x, var size]
         ? (float.Parse(x, CultureInfo.InvariantCulture), float.Parse(size, CultureInfo.InvariantCulture)) : null;
+
+    /// <summary>--ohne-leiste: keine Anzeigen und Knöpfe, für Aufnahmen.</summary>
+    public bool HidesHud { get; }
 
     public ulong Seed { get; }
 

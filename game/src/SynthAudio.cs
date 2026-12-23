@@ -6,7 +6,7 @@ using GiantCore.Random;
 namespace SleepingGiant;
 
 /// <summary>
-/// Töne im Lauf. Alles, woran man Brom liest, wird beim Start berechnet: Herz, Atem und die Vorzeichen brauchen genaue
+/// Töne im Lauf. Herz, Atem und die Vorzeichen außer dem Seufzer werden beim Start berechnet, denn sie brauchen genaue
 /// Zeiten. Die übrigen Geräusche sind Dateien aus tools/ton/geraeusche.py. Die Musik liegt in <see cref="Music"/>.
 /// </summary>
 public partial class SynthAudio : Node

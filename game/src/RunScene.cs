@@ -508,6 +508,7 @@ public partial class RunScene : Node3D
     private void BuildWorld()
     {
         _camera.RotationDegrees = new Vector3(Pitch, 0, 0);
+        _hud.Visible = _test?.HidesHud != true;
         (_viewX, _viewSize) = _test?.View ?? (_viewX, _viewSize);
         (_shownX, _camera.Size) = (_viewX, _viewSize);
         MoveCamera(0);
