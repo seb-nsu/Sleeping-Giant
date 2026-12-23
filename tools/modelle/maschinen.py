@@ -296,7 +296,58 @@ def ader():
     return [teil("Riss", riss), teil("Glut", glut)]
 
 
-MODELLE = (bohrer, hacke, daempfer, wagen, lager, haufen, ader)
+# ---------- Wege: Bausteine von 2 m Länge oder Höhe, die game/src/WorksView.cs aneinandersetzt ----------
+
+def gleis():
+    """Schienen auf Schwellen, 2 m entlang x."""
+    f = [quader((x, 0.03, 0), (0.17, 0.06, 0.74), einfach("holz", 0.42 + 0.08 * (i % 2)), dreh(y=4 * (-1) ** i)) for i, x in enumerate((-0.75, -0.25, 0.25, 0.75))]
+    return [teil("Gleis", f + [quader((0, 0.09, 0.22 * s), (2.0, 0.07, 0.07), einfach("eisen", 0.72)) for s in (-1, 1)])]
+
+
+def balken(von, nach, dick, basis=0.55):
+    return zylinder(von, nach, dick, einfach("holz", basis, 0.35), 4, start=45)
+
+
+def turm():
+    """Stockwerk eines Förderturms mit zwei Schächten, 2 m hoch. Links geht es hinauf, rechts hinunter."""
+    f = [balken((x, 0, z), (x, 2.0, z), 0.09, 0.60 if z > 0 else 0.35) for x in (-1.0, 0, 1.0) for z in (-0.45, 0.45)]
+    f += [balken((-1.12, 1.92, z), (1.12, 1.92, z), 0.08, 0.68 if z > 0 else 0.38) for z in (-0.45, 0.45)]
+    f += [balken((x, 1.92, -0.5), (x, 1.92, 0.5), 0.07) for x in (-1.0, 0, 1.0)]
+    f += [balken((-0.95, 0.1, -0.45), (-0.05, 1.8, -0.45), 0.05, 0.30), balken((0.05, 1.8, -0.45), (0.95, 0.1, -0.45), 0.05, 0.30)]
+    f += [quader((x, 1.92, 0.54), (0.2, 0.2, 0.04), einfach("eisen", 0.55)) for x in (-1.0, 0, 1.0)]
+    return [teil("Turm", f)]
+
+
+def turmkopf():
+    """Dach mit Seilrad auf dem Förderturm."""
+    f = [balken((x, 0, z), (x * 0.9, 0.9, z), 0.08) for x in (-1.0, 1.0) for z in (-0.45, 0.45)]
+    f += [quader((-0.58, 1.14, 0), (1.42, 0.10, 1.4), schindeln, dreh(z=27)), quader((0.58, 1.14, 0), (1.42, 0.10, 1.4), schindeln, dreh(z=-27)), balken((0, 1.46, -0.74), (0, 1.46, 0.74), 0.09)]
+    return [teil("Kopf", f), teil("Seilrad", [zylinder((0, 0.45, 0.40), (0, 0.45, 0.52), 0.42, rad, 12)], (0, 0.45, 0.46))]
+
+
+def buehne():
+    """Hängende Plattform, auf der ein Wagen im Turm fährt."""
+    seil = einfach("wolle", 0.6)
+    return [teil("Buehne", [quader((0, -0.05, 0), (0.92, 0.09, 0.72), latten(achse=0, breite=0.16))]
+                 + [zylinder((x, 0, z), (0, 1.35, 0), 0.022, seil, 4) for x in (-0.42, 0.42) for z in (-0.32, 0.32)])]
+
+
+def steg():
+    """Hängebrücke, 2 m entlang x, mit Pfosten und Seilen."""
+    f = [quader((-0.9 + 0.2 * i, 0.0, 0), (0.17, 0.06, 0.86), einfach("holz", 0.50 + 0.10 * (i * 7 % 3)), dreh(y=3 * (-1) ** i)) for i in range(10)]
+    for z in (-0.44, 0.44):
+        f += [balken((x, -0.05, z), (x, 0.50, z), 0.05, 0.6) for x in (-0.95, 0.0)]
+        f += [zylinder((x, 0.46, z), (x + 0.96, 0.46, z), 0.025, einfach("wolle", 0.7), 5) for x in (-0.96, 0.0)]
+    return [teil("Steg", f)]
+
+
+def leiter():
+    """Leiter, 2 m entlang y."""
+    f = [balken((x, 0, 0), (x, 2.0, 0), 0.055, 0.72) for x in (-0.26, 0.26)]
+    return [teil("Leiter", f + [balken((-0.32, y, 0.03), (0.32, y, 0.03), 0.045, 0.85) for y in np.arange(0.14, 2.0, 0.286)])]
+
+
+MODELLE = (bohrer, hacke, daempfer, wagen, lager, haufen, ader, gleis, turm, turmkopf, buehne, steg, leiter)
 
 if __name__ == "__main__":
     ordner, wahl = Path(sys.argv[1]), sys.argv[2:]

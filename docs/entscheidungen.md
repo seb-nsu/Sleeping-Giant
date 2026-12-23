@@ -102,3 +102,12 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Bedienhinweis | steht in den ersten drei Läufen neben der Leiste, danach nur in der Pause | Danach kennt man ihn. |
 | Werkstatt | Karten mit Symbol und Preis, Beschreibung unten auf einem Zettel, dahinter schläft Brom | Weniger Text auf einmal. |
 | E-03 .NET-Version | jetzt auch exportiert geprüft | Windows-Fassung gebaut und gestartet, ohne Fehler im Log. |
+
+## 23.12.2026, Leitern und Wege
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Wege an Brom | Gleise am Boden, Fördertürme mit Hebebühnen, Hängebrücken, Rampe zur Hand, vier Leitern mit Bergleuten | Sebastian fragte nach Leitern und Wegen. Vorher schwebten die Wagen frei hinauf. |
+| Regeln | unverändert, nur Anzeige (`game/src/WorksView.cs`) | Fahrzeiten kommen weiter aus dem Kern. |
+| Aufstehen | Türme kippen um, Brücken und Leitern stürzen ab | Sonst stünden sie ohne Brom in der Luft. |
+| Seilbahn | als Nächstes | Im Konzept vorgesehen (1,5 Gold je Sekunde, leise, 200 Gold), ändert Spielwerte und braucht den Bot-Vergleich. |

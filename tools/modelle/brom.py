@@ -670,6 +670,8 @@ def groesse(f):
 
 def packen(massen, atlas):
     """Regale: hohe Stücke zuerst, mit einem Bildpunkt Rand. Passt es nicht, kommt None."""
+    if max(b for _, b in massen) + 2 > atlas[0]:
+        return None
     orte, x, y, zeile = {}, 0, 0, 0
     for i in sorted(range(len(massen)), key=lambda i: -massen[i][0]):
         h, b = massen[i][0] + 2, massen[i][1] + 2

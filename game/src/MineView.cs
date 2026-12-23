@@ -12,7 +12,7 @@ namespace SleepingGiant;
 public partial class MineView : Node3D
 {
     /// <summary>Verkleinert alles außer Brom. Je kleiner, desto riesiger wirkt er.</summary>
-    private const float Small = 0.25f;
+    public const float Small = 0.25f;
 
     private static readonly Vector3 Storage = new(-2.9f, 0, 3.9f);
 
@@ -50,6 +50,7 @@ public partial class MineView : Node3D
     private readonly Dictionary<int, Node3D> _carts = [];
     private readonly Dictionary<int, Node3D> _veins = [];
     private readonly List<Flight> _flights = [];
+    private readonly WorksView _works = new();
     private int _nuggets;
     private bool _cleared;
     private GiantView _giant = null!;
@@ -70,6 +71,8 @@ public partial class MineView : Node3D
             _piles[zone] = Load("haufen");
         }
 
+        AddChild(_works);
+        _works.Setup(giant, _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f)), Storage.X + 0.3f);
         foreach (var cart in state.Carts)
         {
             _carts[cart.Id] = Load("wagen");
@@ -108,6 +111,7 @@ public partial class MineView : Node3D
     public void Clear(RunState state)
     {
         _cleared = true;
+        _works.Collapse();
         foreach (var machine in state.Machines)
         {
             Fly(_machines[machine.Id], _machines[machine.Id].Position, Storage + new Vector3(0, 0.3f, 0.3f), 2.2f, machine.Id % 8 * 0.07f, 1.1f);
@@ -177,6 +181,7 @@ public partial class MineView : Node3D
         }
 
         ShowVeins(state);
+        _works.Animate(delta, zone => state.Machines.Any(m => m.ZoneKey == zone && m.On), state.Evacuation is not null);
         foreach (var machine in state.Machines)
         {
             if (!_machines.TryGetValue(machine.Id, out var node))
@@ -217,7 +222,17 @@ public partial class MineView : Node3D
         foreach (var cart in state.Carts)
         {
             var node = _carts[cart.Id];
-            node.Position = Travel(cart, state.Tick - 1 + tickFraction, Parked(cart));
+            if (cart.IsDriving)
+            {
+                var way = Mathf.Clamp((state.Tick - 1 + tickFraction - cart.StartTick) / (cart.DueTick - cart.StartTick), 0, 1);
+                var down = cart.Phase == CartPhase.Returning;
+                _works.Drive(cart.Id, node, cart.RouteZone!, down, down ? 1 - way : way, Parked(cart));
+            }
+            else
+            {
+                _works.Park(cart.Id, node, Parked(cart));
+            }
+
             ((Node3D)node.FindChild("Ladung", true, false)).Visible = cart.Load > 0;
         }
     }
@@ -250,36 +265,6 @@ public partial class MineView : Node3D
 
     private static Vector3 Parked(Cart cart) =>
         Storage + new Vector3(0.4f + 0.21f * ((cart.Id - 1) % 6), 0, 0.1f + 0.19f * ((cart.Id - 1) / 6));
-
-    private Vector3 Travel(Cart cart, float now, Vector3 parked)
-    {
-        if (!cart.IsDriving)
-        {
-            return parked;
-        }
-
-        var top = _giant.Follow(cart.RouteZone!, _places[cart.RouteZone!].Pile) + new Vector3(0, 0, 0.12f);
-        Vector3[] path = [parked, new(top.X - 0.4f, 0, 3.4f), cart.RouteZone == "bein" ? new(top.X, 0.5f, 1.35f) : new(top.X, 0.4f, 2.9f), top];
-        var way = Mathf.Clamp((now - cart.StartTick) / (cart.DueTick - cart.StartTick), 0, 1);
-        if (cart.Phase == CartPhase.Returning)
-        {
-            way = 1 - way;
-        }
-
-        var lengths = Enumerable.Range(0, path.Length - 1).Select(i => path[i].DistanceTo(path[i + 1])).ToArray();
-        var left = way * lengths.Sum();
-        for (var i = 0; i < lengths.Length; i++)
-        {
-            if (left <= lengths[i])
-            {
-                return path[i].Lerp(path[i + 1], left / lengths[i]);
-            }
-
-            left -= lengths[i];
-        }
-
-        return top;
-    }
 
     private Node3D Load(string model)
     {
