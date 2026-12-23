@@ -1,0 +1,23 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+# Builds
+/exporte/
+build/
+# .NET
+.mono/
+bin/
+obj/
+*.user
+# Betriebssystem
+.DS_Store
+Thumbs.db
+desktop.ini
+# Python
+__pycache__/
+TestResults/
+.vs/
+# Berichte der Simulation
+/sim-out/
+/testergebnisse/

@@ -1,0 +1,23 @@
+{
+  "id": 1,
+  "key": "brom",
+  "startUnrest": 15,
+  "cycle": { "seconds": 120, "low": 10, "high": 50 },
+  "pull": 0.10,
+  "dream": { "chancePerSecond": 0.02, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
+  "phases": [
+    { "key": "tief", "from": 0, "yield": 1.0 },
+    { "key": "unruhig", "from": 40, "yield": 1.5 },
+    { "key": "traum", "from": 65, "yield": 2.5 },
+    { "key": "schwelle", "from": 85, "yield": 4.0 }
+  ],
+  "twitchAt": [60, 80],
+  "twitch": { "omenSeconds": 3, "rearmBelow": 15 },
+  "wake": { "at": 100, "standUpSeconds": 12 },
+  "turnOver": null,
+  "zones": [
+    { "key": "brustkorb", "noise": 1.0, "twitchWeight": 1, "cartSeconds": 8, "traits": ["atemtakt"] },
+    { "key": "schulter", "noise": 1.0, "twitchWeight": 2, "cartSeconds": 10, "traits": ["zuckt_oft"] },
+    { "key": "hand", "noise": 1.2, "twitchWeight": 1, "cartSeconds": 9, "traits": ["schliesst_sich"] }
+  ]
+}

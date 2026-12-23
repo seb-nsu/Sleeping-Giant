@@ -1,0 +1,175 @@
+using GiantCore.Motion;
+using GiantCore.Sleep;
+using GiantCore.Wake;
+
+namespace GiantCore.Tests;
+
+public class GiantTests
+{
+    private const long FullRun = 4800;
+
+    [Fact]
+    public void Advance_SameSeedAndNoise_GivesSameEventLog()
+    {
+        static double Noise(long t) => t % 700 < 400 ? 4 : 0.6;
+        var a = Giants.Run(Giants.Brom, Noise, 42, FullRun);
+        var b = Giants.Run(Giants.Brom, Noise, 42, FullRun);
+        var other = Giants.Run(Giants.Brom, Noise, 43, FullRun);
+
+        Assert.NotEmpty(a.SelectMany(s => s.Events));
+        Assert.Equal(a.SelectMany(s => s.Events), b.SelectMany(s => s.Events));
+        Assert.Equal(a.Select(s => s.State.Unrest), b.Select(s => s.State.Unrest));
+        Assert.NotEqual(a.SelectMany(s => s.Events), other.SelectMany(s => s.Events));
+    }
+
+    [Fact]
+    public void Advance_DoesNotChangeItsInput()
+    {
+        var def = Giants.Brom;
+        var state = SleepState.Initial(def) with { Unrest = 59.9, Omens = [new Omen(OmenKind.Dream, 0, null)] };
+        var first = Giant.Advance(state, def, new GiantInput(5), 1, 0);
+        var second = Giant.Advance(state, def, new GiantInput(5), 1, 0);
+
+        Assert.Equal(59.9, state.Unrest);
+        Assert.Single(state.Omens);
+        Assert.Equal(first.Events, second.Events);
+    }
+
+    [Theory]
+    [MemberData(nameof(Giants.AllKeys), MemberType = typeof(Giants))]
+    public void Advance_NoNoise_NeverWakes(string key)
+    {
+        var def = Giants.Load(key);
+        for (ulong seed = 0; seed < 300; seed++)
+        {
+            Assert.DoesNotContain(Giants.Run(def, _ => 0, seed, FullRun), s => s.State.Wake is not null);
+        }
+    }
+
+    /// <summary>Zufallsläufe allein beweisen kein „nie“. Hier kommt jeder Traumstoß so früh und so stark wie möglich.</summary>
+    [Theory]
+    [MemberData(nameof(Giants.AllKeys), MemberType = typeof(Giants))]
+    public void Advance_NoNoiseAndWorstPossibleDreams_NeverWakes(string key)
+    {
+        var def = Giants.Load(key);
+        var worst = def with { Dream = def.Dream with { ChancePerSecond = 1, Min = def.Dream.Max } };
+        var steps = Giants.Run(worst, _ => 0, 1, FullRun);
+
+        Assert.True(steps.SelectMany(s => s.Events).OfType<DreamPulse>().Count() > 50);
+        Assert.DoesNotContain(steps, s => s.State.Wake is not null);
+    }
+
+    [Fact]
+    public void Advance_ConstantNoise_SettlesAtRestPlusNoiseOverPull()
+    {
+        var steps = Giants.Run(Giants.Flat(20), _ => 3, 1, FullRun);
+        Assert.Equal(20 + 3 / 0.10, steps[^1].State.Unrest, 6);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Advance_InvalidNoise_Throws(double noise) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Giant.Advance(SleepState.Initial(Giants.Brom), Giants.Brom, new GiantInput(noise), 1, 0));
+
+    [Fact]
+    public void PhaseChanged_UnrestRisesAndFalls_ReportsEveryPhaseInBothDirections()
+    {
+        // 9 Lärm bringt die Unruhe Richtung 100, dann Stille. Kurz vor dem Aufwachen aufhören.
+        var def = Giants.Flat(10);
+        var changes = Giants.Run(def, t => t < 350 ? 9 : 0, 1, 1200).SelectMany(s => s.Events).OfType<PhaseChanged>();
+
+        Assert.Equal(
+            ["tief>unruhig", "unruhig>traum", "traum>schwelle", "schwelle>traum", "traum>unruhig", "unruhig>tief"],
+            changes.Select(c => $"{c.From}>{c.To}"));
+    }
+
+    [Fact]
+    public void Dream_SighComesFirstAndPulsesKeepTheirDistance()
+    {
+        var def = Giants.Brom;
+        var events = Enumerable.Range(0, 50)
+            .SelectMany(seed => Giants.Run(def, _ => 0, (ulong)seed, FullRun).SelectMany(s => s.Events).Append(new StoodUp(-1)))
+            .ToList();
+        var pulses = 0;
+        long? announced = null;
+        long last = -1000;
+        foreach (var e in events)
+        {
+            switch (e)
+            {
+                case StoodUp: // Trenner zwischen zwei Läufen
+                    (announced, last) = (null, -1000);
+                    break;
+                case OmenStarted { Omen: { Kind: OmenKind.Dream } omen }:
+                    Assert.True(e.Tick >= last + 50);
+                    announced = omen.DueTick;
+                    break;
+                case DreamPulse pulse:
+                    Assert.Equal(announced, pulse.Tick);
+                    Assert.InRange(pulse.Amount, 5, 15);
+                    (last, pulses) = (pulse.Tick, pulses + 1);
+                    break;
+            }
+        }
+
+        // 2 % pro Sekunde plus 6,5 s Vorlauf und Pause: im Mittel alle rund 56 s, also rund 8,5 je Lauf.
+        Assert.InRange(pulses / 50.0, 7.5, 9.5);
+    }
+
+    [Fact]
+    public void Twitch_CrossingThreshold_TwitchesOnceAfterOmenInAnnouncedZone()
+    {
+        // Pendelt sich bei 65 ein: über 60, unter 80.
+        var events = Giants.Run(Giants.Flat(15), _ => 5, 7, 2000).SelectMany(s => s.Events).ToList();
+        var omen = Assert.Single(events.OfType<OmenStarted>());
+        var twitch = Assert.Single(events.OfType<Twitch>());
+
+        Assert.Equal(OmenKind.Twitch, omen.Omen.Kind);
+        Assert.Equal(omen.Tick + 30, twitch.Tick);
+        Assert.Equal(omen.Omen.ZoneKey, twitch.ZoneKey);
+    }
+
+    [Theory]
+    [InlineData(50, 1)] // fällt nur auf 50: Schwelle 60 bleibt verbraucht
+    [InlineData(40, 2)] // fällt unter 45: wieder scharf
+    public void Twitch_RearmsOnlyAfterFallingFarEnough(double fallTo, int expected)
+    {
+        var def = Giants.Flat(0);
+        double Noise(long t) => t is >= 1000 and < 2000 ? fallTo * 0.1 : 6.5;
+        var events = Giants.Run(def, Noise, 7, 3000).SelectMany(s => s.Events);
+        Assert.Equal(expected, events.OfType<Twitch>().Count());
+    }
+
+    [Fact]
+    public void Twitch_ShoulderTwitchesAboutTwiceAsOftenAsChest()
+    {
+        var def = Giants.Brom;
+        var zones = Enumerable.Range(0, 4000).Select(i => TwitchZone(def, (ulong)i)).CountBy(z => z).ToDictionary();
+        Assert.InRange((double)zones["schulter"] / zones["brustkorb"], 1.8, 2.2);
+        Assert.InRange((double)zones["hand"] / zones["brustkorb"], 0.9, 1.1);
+    }
+
+    private static string TwitchZone(GiantDefinition def, ulong seed)
+    {
+        var state = SleepState.Initial(def) with { Unrest = 61, PhaseKey = "unruhig" };
+        return Giant.Advance(state, def, new GiantInput(0), seed, 0).State.Omens.Single(o => o.Kind == OmenKind.Twitch).ZoneKey!;
+    }
+
+    [Fact]
+    public void Wake_TooMuchNoise_OpensEyeThenStandsUpAndCannotBeStopped()
+    {
+        var steps = Giants.Run(Giants.Dreamless, t => t < 600 ? 12 : 0, 1, FullRun);
+        var events = steps.SelectMany(s => s.Events).ToList();
+        var wake = Assert.Single(events.OfType<WakeStarted>());
+        var stood = Assert.Single(events.OfType<StoodUp>());
+
+        Assert.Equal(wake.Tick + 120, stood.Tick);
+        Assert.Equal(stood, events[^1]);
+        Assert.Equal(100, steps[^1].State.Unrest);
+        Assert.Equal(new WakeSequence(stood.Tick, true), steps[^1].State.Wake);
+        Assert.Empty(steps[^1].State.Omens);
+    }
+}

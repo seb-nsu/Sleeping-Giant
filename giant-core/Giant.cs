@@ -1,0 +1,101 @@
+using GiantCore.Motion;
+using GiantCore.Sleep;
+using GiantCore.Wake;
+
+namespace GiantCore;
+
+/// <summary>Was in einem Schritt auf den Riesen einwirkt. <see cref="Noise"/> ist der gesamte Lärm pro Sekunde.</summary>
+public sealed record GiantInput(double Noise);
+
+public sealed record GiantStep(SleepState State, IReadOnlyList<GiantEvent> Events);
+
+/// <summary>Verhalten des Riesen als reine Funktion: gleiche Eingaben, gleiches Ergebnis, nichts wird verändert.</summary>
+public static class Giant
+{
+    /// <summary>Rechnet einen Schritt von 0,1 s. <paramref name="tick"/> zählt ab 0 lückenlos hoch.</summary>
+    public static GiantStep Advance(SleepState state, GiantDefinition def, GiantInput input, ulong seed, long tick)
+    {
+        if (!double.IsFinite(input.Noise) || input.Noise < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(input), input.Noise, "Lärm muss eine Zahl ab 0 sein.");
+        }
+
+        return state.Wake is { } wake ? AdvanceWake(state, wake, tick) : AdvanceSleep(state, def, input, seed, tick);
+    }
+
+    private static GiantStep AdvanceWake(SleepState state, WakeSequence wake, long tick)
+    {
+        if (wake.IsStanding || tick < wake.StandUpTick)
+        {
+            return new GiantStep(state, []);
+        }
+
+        return new GiantStep(state with { Wake = wake with { IsStanding = true } }, [new StoodUp(tick)]);
+    }
+
+    private static GiantStep AdvanceSleep(SleepState state, GiantDefinition def, GiantInput input, ulong seed, long tick)
+    {
+        var events = new List<GiantEvent>();
+        var omens = state.Omens.Where(o => o.DueTick > tick).ToList();
+        var dreamReady = state.DreamReadyTick;
+
+        // Zug zur Ruhe linear über die Schrittweite: Bei gleichbleibendem Lärm pendelt sich die Unruhe
+        // bei Ruhewert + Lärm / Pull ein.
+        var unrest = state.Unrest
+            + (input.Noise + def.Pull * (def.Cycle.RestAt(tick) - state.Unrest)) * SimTime.StepSeconds;
+
+        foreach (var due in state.Omens.Where(o => o.DueTick <= tick))
+        {
+            if (due.Kind == OmenKind.Dream)
+            {
+                var amount = def.Dream.Amount(seed, tick);
+                unrest += amount;
+                dreamReady = tick + SimTime.ToTicks(def.Dream.RestSeconds);
+                events.Add(new DreamPulse(tick, amount));
+            }
+            else
+            {
+                events.Add(new Twitch(tick, due.ZoneKey!));
+            }
+        }
+
+        unrest = Math.Clamp(unrest, 0, def.Wake.At);
+
+        var phase = Phase.At(def.Phases, unrest).Key;
+        if (phase != state.PhaseKey)
+        {
+            events.Add(new PhaseChanged(tick, state.PhaseKey, phase));
+        }
+
+        var spent = def.TwitchAt
+            .Where(x => unrest >= x || (state.SpentTwitches.Contains(x) && unrest >= x - def.Twitch.RearmBelow))
+            .ToArray();
+
+        if (unrest >= def.Wake.At)
+        {
+            var standUp = tick + SimTime.ToTicks(def.Wake.StandUpSeconds);
+            events.Add(new WakeStarted(tick, standUp));
+            return new GiantStep(
+                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false)), events);
+        }
+
+        foreach (var threshold in spent.Except(state.SpentTwitches))
+        {
+            Announce(new Omen(OmenKind.Twitch, tick + SimTime.ToTicks(def.Twitch.OmenSeconds),
+                TwitchRule.PickZone(def, seed, tick, threshold)));
+        }
+
+        if (tick >= dreamReady && omens.All(o => o.Kind != OmenKind.Dream) && def.Dream.Starts(seed, tick))
+        {
+            Announce(new Omen(OmenKind.Dream, tick + SimTime.ToTicks(def.Dream.OmenSeconds), null));
+        }
+
+        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null), events);
+
+        void Announce(Omen omen)
+        {
+            omens.Add(omen);
+            events.Add(new OmenStarted(tick, omen));
+        }
+    }
+}

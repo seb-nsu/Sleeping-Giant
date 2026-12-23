@@ -1,0 +1,69 @@
+using System.Text.Json;
+using GiantCore.Motion;
+using GiantCore.Noise;
+using GiantCore.Sleep;
+using GiantCore.Wake;
+
+namespace GiantCore;
+
+/// <summary>
+/// Ein Riese aus game/data/giants/*.json. Felder, die nur das Spiel betreffen (Ertrag, Wagenzeiten),
+/// überliest GiantCore absichtlich.
+/// </summary>
+public sealed record GiantDefinition(
+    int Id,
+    string Key,
+    double StartUnrest,
+    Cycle Cycle,
+    double Pull,
+    DreamRule Dream,
+    IReadOnlyList<Phase> Phases,
+    IReadOnlyList<double> TwitchAt,
+    TwitchRule Twitch,
+    WakeRule Wake,
+    IReadOnlyList<Zone> Zones)
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
+
+    /// <summary>Liest und prüft einen Riesen. Fehlende Felder und unsinnige Werte sind ein Fehler, kein stiller Standard.</summary>
+    /// <exception cref="JsonException">Das JSON ist kaputt oder ein Pflichtfeld fehlt.</exception>
+    /// <exception cref="InvalidDataException">Ein Wert ergibt keinen Sinn.</exception>
+    public static GiantDefinition Parse(string json)
+    {
+        var def = JsonSerializer.Deserialize<GiantDefinition>(json, Json)
+            ?? throw new InvalidDataException("Riese ist leer.");
+        def.Validate();
+        return def;
+    }
+
+    private void Validate()
+    {
+        Check(Cycle.Seconds > 0 && Cycle.Low <= Cycle.High, "cycle: seconds > 0 und low <= high erwartet");
+        Check(Pull is > 0 and < 1, "pull muss zwischen 0 und 1 liegen");
+        Check(Dream.ChancePerSecond is >= 0 and < 1, "dream.chancePerSecond muss von 0 bis unter 1 liegen");
+        Check(Dream.Min >= 0 && Dream.Min <= Dream.Max, "dream: 0 <= min <= max erwartet");
+        Check(Dream.OmenSeconds > 0 && Dream.RestSeconds > 0, "dream: omenSeconds und restSeconds müssen > 0 sein");
+        Check(Phases.Count > 0 && Phases[0].From == 0, "phases muss bei 0 beginnen");
+        Check(Phases.Zip(Phases.Skip(1)).All(p => p.First.From < p.Second.From), "phases muss aufsteigend sein");
+        Check(Wake.At > Phases[^1].From && Wake.StandUpSeconds > 0, "wake: at über der letzten Phase und standUpSeconds > 0 erwartet");
+        Check(StartUnrest >= 0 && StartUnrest < Wake.At, "startUnrest muss unter wake.at liegen");
+        Check(TwitchAt.All(x => x > 0 && x < Wake.At), "twitchAt muss zwischen 0 und wake.at liegen");
+        Check(Twitch.OmenSeconds > 0 && Twitch.RearmBelow > 0, "twitch: omenSeconds und rearmBelow müssen > 0 sein");
+        Check(Zones.Count > 0 && Zones.Select(z => z.Key).Distinct().Count() == Zones.Count, "zones: mindestens eine, keine doppelt");
+        Check(Zones.All(z => z.Noise > 0 && z.TwitchWeight >= 0) && Zones.Any(z => z.TwitchWeight > 0),
+            "zones: noise > 0, twitchWeight >= 0 und mindestens eines > 0 erwartet");
+    }
+
+    private void Check(bool ok, string message)
+    {
+        if (!ok)
+        {
+            throw new InvalidDataException($"Riese '{Key}': {message}");
+        }
+    }
+}

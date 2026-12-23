@@ -1,0 +1,9 @@
+<Project>
+  <!-- Gemeinsame Vorgaben für Kern, Tests und Werkzeuge. Das Godot-Projekt unter game/ hat eine eigene .csproj,
+       bekommt diese Werte aber ebenfalls (E-03: .NET 10, siehe docs/entscheidungen.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

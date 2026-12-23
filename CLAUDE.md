@@ -1,0 +1,34 @@
+# Hinweise für Claude
+
+Sleeping Giant ist ein aktives Incremental mit Risiko und Extraktion (Godot 4.7.2 .NET, C#, .NET 10).
+Antworten auf Deutsch, schlicht und praxisnah.
+
+Allgemeine Regeln für alle Spiele (Kosten, Freigaben, Ablage auf dem Spiele-PC, Umgang mit `werkzeuge`) stehen in
+`E:\Claude\Spiele-Basis\CLAUDE.md`. Liegt das Repo unter `Spiele-Basis\projekte`, lädt Claude Code sie automatisch;
+sonst zu Beginn lesen. In Cloud-Sitzungen gibt es sie nicht, dort gilt mindestens: KI-Kosten vorher schätzen und
+eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
+
+## Vor jeder Arbeit lesen
+
+- `docs/konzept.md`: Regeln, Startwerte, Phasen. Die Code-Regeln stehen in Abschnitt 6 („Verbindliche Regeln für den Code“).
+- `docs/entscheidungen.md`: was seitdem entschieden oder ergänzt wurde. Weicht es vom Konzept ab, gilt es.
+- `docs/berichte/`: Bericht je Phase.
+
+## Aufbau
+
+- `giant-core/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
+- `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
+- `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
+- `core/` (Maschinen, Gold, Wagen, Lauf) kommt mit Phase 1.
+
+## Arbeitsweise im Repo
+
+- Vor jedem Commit:
+  `python tools/alles_pruefen.py` (unter Windows `py -3`), `dotnet build game/SleepingGiant.sln -warnaserror`,
+  `dotnet test tests/GiantCore.Tests`.
+- Erzeugte Dateien (z. B. `game/data/lizenzen.json`) neu erzeugen statt von Hand zu bearbeiten.
+- Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).
+- `StableHash` und die Zweck-Texte (`dream.start` usw.) nicht ändern, sonst laufen gespeicherte Startwerte anders ab.
+- Vor dem Push pullen. PRs mit großen Binärdateien (Ton, Bögen) per Squash mergen.
+- Lizenzen: Jede Schrift und jedes Addon, das im Export steckt, mit Lizenztext nach `licenses/` und in
+  `licenses/liste.csv`.
