@@ -13,9 +13,15 @@ public partial class GiantView : Node3D
     private readonly Dictionary<string, (Node3D Node, Vector3 Scale, Vector3 Position, Vector3 Rotation)> _parts = [];
     private readonly Dictionary<string, float> _tension = [];
     private readonly Dictionary<string, float> _jerk = [];
-    private float _breath;
+    // Drehpunkte beim Aufstehen: Hüfte und Fersen.
+    private static readonly Vector3 Hip = new(-3.1f, 1, -0.2f);
+    private static readonly Vector3 Heel = new(-8.7f, 0.1f, -0.2f);
+
+    private readonly Node3D _torso = new();
+    private readonly Node3D _legs = new();
     private float _time;
     private float _open;
+    private float _curl;
 
     /// <summary>Luftstrom: über 0 Einatmen, unter 0 Ausatmen, Betrag bis 1.</summary>
     public float AirFlow { get; private set; }
@@ -23,17 +29,39 @@ public partial class GiantView : Node3D
     /// <summary>Wie weit das Auge offen ist, 0 bis 1. Ersetzt in der Evakuierung eine Uhr.</summary>
     public float EyeTarget { get; set; }
 
+    /// <summary>Wie weit die Finger gekrümmt sind, 0 offen, 1 geschlossen.</summary>
+    public float CurlTarget { get; set; }
+
     public Vector3 EyePosition => Part("Auge").Node.GlobalPosition;
 
     public override void _Ready()
     {
         var model = GD.Load<PackedScene>("res://assets/modelle/brom.glb").Instantiate<Node3D>();
         AddChild(model);
-        foreach (var name in new[] { "Koerper", "Brustkorb", "Schulter", "Hand", "Kopf", "Auge", "Lid" })
+        foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Auge", "Lid" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
             _parts[name] = (node, node.Scale, node.Position, node.Rotation);
         }
+
+        // Zwei Gelenke im Ursprung: Solange er liegt, ändern sie nichts.
+        model.AddChild(_torso);
+        model.AddChild(_legs);
+        Part("Beine").Node.Reparent(_legs);
+        foreach (var name in new[] { "Rumpf", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf" })
+        {
+            Part(name).Node.Reparent(_torso);
+        }
+    }
+
+    /// <summary>Aufstehen: Bis <paramref name="sit"/> = 1 richtet sich der Rumpf auf, bis <paramref name="rise"/> = 1 drücken ihn die Beine hoch.</summary>
+    public void StandUp(float sit, float rise)
+    {
+        var legs = new Basis(Vector3.Back, rise * Mathf.Pi / 2);
+        var torso = new Basis(Vector3.Back, sit * Mathf.Pi / 2);
+        var hip = Heel + legs * (Hip - Heel);
+        _legs.Transform = new Transform3D(legs, Heel - legs * Heel);
+        _torso.Transform = new Transform3D(torso, hip - torso * Hip);
     }
 
     /// <summary>Muskel spannt sich: Vorzeichen eines Zuckens, 3 Sekunden vorher.</summary>
@@ -72,20 +100,13 @@ public partial class GiantView : Node3D
         return part.Node.Position + (rest - part.Position) * (part.Node.Scale / part.Scale);
     }
 
-    public void Animate(float delta, float unrest, bool awake)
+    /// <param name="breath">Stelle im Atemzug aus dem Kern, 0 bis 1. Davon hängt auch das Tempo der Wagen ab.</param>
+    public void Animate(float delta, float unrest, float breath, bool awake)
     {
         _time += delta;
         var u = unrest / 100;
-        // Atem: 6 s tief im Schlaf, unter 2 s und flach kurz vor dem Erwachen. An der Schwelle stockt er.
-        var speed = 1 / Mathf.Lerp(6f, 1.7f, u);
-        if (unrest >= 85 && !awake)
-        {
-            speed *= Wobble("breath", 3) > 0.35f ? 1.3f : 0.15f;
-        }
-
-        _breath = (_breath + speed * delta) % 1;
-        var lungs = (1 - Mathf.Cos(_breath * Mathf.Tau)) / 2;
-        AirFlow = Mathf.Sin(_breath * Mathf.Tau);
+        var lungs = (1 - Mathf.Cos(breath * Mathf.Tau)) / 2;
+        AirFlow = Mathf.Sin(breath * Mathf.Tau);
         var depth = Mathf.Lerp(0.085f, 0.03f, u);
 
         Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta));
@@ -93,9 +114,13 @@ public partial class GiantView : Node3D
         Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f);
 
         // Finger zucken ab „unruhig“.
-        var fingers = unrest >= 40 && Wobble("hand", 5) > 0.75f ? 0.12f : 0;
-        var hand = Part("Hand");
-        hand.Node.Rotation = hand.Node.Rotation.Lerp(hand.Rotation + new Vector3(0, fingers, fingers), delta * 18);
+        var twitch = unrest >= 40 && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
+        _curl = Mathf.MoveToward(_curl, CurlTarget, delta * (CurlTarget > 0.5f ? 4 : 0.35f));
+        var shake = Shake("hand", delta);
+        Set("Hand", Vector3.One, shake);
+        Set("Finger", Vector3.One, shake);
+        var finger = Part("Finger");
+        finger.Node.Rotation = finger.Rotation + new Vector3(0, 0, -2.45f * _curl - twitch);
 
         // Augen rollen unter dem Lid ab dem Traum, das Lid flattert an der Schwelle.
         _open = Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);

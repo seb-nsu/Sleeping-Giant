@@ -1,5 +1,7 @@
 using GiantCore;
+using GiantCore.Motion;
 using GiantCore.Sleep;
+using SleepingGiant.Core.Mining;
 using SleepingGiant.Core.Run;
 using SleepingGiant.Core.Transport;
 
@@ -13,12 +15,13 @@ public class RunEngineTests
 
     private static Loadout Reference => new(Data.Balance.Reference.Machines, Data.Balance.Reference.Carts, ["glocke", "spieluhr"]);
 
-    /// <summary>Ohne Träume und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
+    /// <summary>Ohne Träume, ohne Atemtakt und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
     private static RunEngine Calm(double rest = 10)
     {
         var data = Data;
         return new RunEngine(data with
         {
+            Balance = data.Balance with { ExhaleSpeed = 1 },
             Giant = data.Giant with
             {
                 Cycle = new Cycle(120, rest, rest),
@@ -156,10 +159,11 @@ public class RunEngineTests
         RunState? last = null;
         var (state, events) = Play(engine, engine.Start(seed, false), 6000, s =>
         {
-            // Abgebautes Gold unabhängig vom Kern mitzählen: 14 Gold/s mal Phasenfaktor.
+            // Abgebautes Gold unabhängig vom Kern mitzählen: 9 + 5 Gold/s mal Phasenfaktor, mit offener Ader doppelt.
             if (s.Evacuation is null)
             {
-                mined += 1.4 * Data.PhaseYield[s.Giant.PhaseKey];
+                double Vein(string zone) => s.Veins.Any(v => v.ZoneKey == zone && v.EndTick > s.Tick) ? 2 : 1;
+                mined += (0.9 * Vein("brustkorb") + 0.5 * Vein("schulter")) * Data.PhaseYield[s.Giant.PhaseKey];
             }
 
             last = s;
@@ -239,6 +243,121 @@ public class RunEngineTests
         Assert.Single(engine.Step(engine.Start(1, false), [new UseTool(0, "glocke")]).Events.OfType<CommandRejected>());
     }
 
+    /// <summary>Alle drei Zonen offen, dazu ein Dämpfer. Die Unruhe bleibt beim Ruhewert.</summary>
+    private static RunEngine WithHand(double rest = 10)
+    {
+        var calm = Calm(rest);
+        return new RunEngine(calm.Data.WithZones(["brustkorb", "schulter", "hand"]),
+            Reference with { Machines = new Dictionary<string, int> { ["bohrer"] = 3, ["daempfer"] = 2 } });
+    }
+
+    private static RunState HandShut(RunEngine engine, long openTick)
+    {
+        var start = engine.Start(1, false);
+        return start with { Giant = start.Giant with { Hand = new HandState(false, "hand", openTick) } };
+    }
+
+    [Fact]
+    public void Twitch_RevealsVeinThatDoublesItsZoneForTwentySeconds()
+    {
+        var engine = Calm(65);
+        var (_, events) = Play(engine, engine.Start(3, false), 1000);
+        var vein = Assert.Single(events.OfType<VeinRevealed>());
+        Assert.Equal(vein.Tick + 200, vein.Vein.EndTick);
+
+        var quiet = Calm();
+        var start = quiet.Start(1, false) with { Veins = [new Vein(1, "brustkorb", 200)] };
+        var (state, _) = Play(quiet, start, 300, s => s.Tick == 0
+            ? [new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "bohrer", "schulter")] : []);
+        // 20 s mit Ader zu 8 Gold/s, danach 10 s zu 4.
+        Assert.Equal((200, 120), (Math.Round(state.Unsecured["brustkorb"], 6), Math.Round(state.Unsecured["schulter"], 6)));
+        Assert.Empty(state.Veins);
+    }
+
+    [Fact]
+    public void Hand_Shut_StopsMachinesDiggingAndTaking()
+    {
+        var engine = WithHand();
+        var (state, events) = Play(engine, HandShut(engine, 100), 100, s => s.Tick switch
+        {
+            0 => [new PlaceMachine(0, "bohrer", "hand"), new Dig(0, "hand")],
+            50 => [new TakeMachine(50, 1), new Dig(50, "hand")],
+            _ => [],
+        });
+        Assert.Equal(0, state.Unsecured["hand"]);
+        Assert.Equal(new TakeMachine(50, 1), Assert.Single(events.OfType<CommandRejected>()).Command);
+
+        var (later, _) = Play(engine, state, 11);
+        Assert.Equal(4, later.Unsecured["hand"], 6); // Tick 100 öffnet, danach zehn Schritte Abbau.
+    }
+
+    [Fact]
+    public void Hand_Shut_CartWaitsAndLoadsWhenItOpens()
+    {
+        var engine = WithHand();
+        var start = HandShut(engine, 100) with
+        {
+            Unsecured = new Dictionary<string, double> { ["brustkorb"] = 0, ["schulter"] = 0, ["hand"] = 30 },
+        };
+        var (_, events) = Play(engine, start, 300, s => s.Tick == 0 ? [new SendCart(0, 1, "hand")] : []);
+        Assert.Equal(101, events.OfType<CartLoaded>().First().Tick);
+        Assert.Equal(24, events.OfType<GoldSecured>().First().Amount);
+    }
+
+    [Fact]
+    public void Dream_ClosesTheHandAndTellsTheView()
+    {
+        var engine = WithHand(70);
+        var (_, events) = Play(engine, engine.Start(1, false), 1000);
+        Assert.Contains(events.OfType<GiantDid>(), e => e.Event is HandClosed { ZoneKey: "hand" });
+        Assert.Contains(events.OfType<GiantDid>(), e => e.Event is HandOpened { ZoneKey: "hand" });
+    }
+
+    [Fact]
+    public void TakeMachine_FreesItForAnotherZoneWithoutReusingItsNumber()
+    {
+        var engine = Calm();
+        var (state, events) = Play(engine, engine.Start(1, false), 3, s => s.Tick switch
+        {
+            0 => [new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "hacke", "brustkorb")],
+            1 => [new TakeMachine(1, 2), new TakeMachine(1, 9)],
+            _ => [new PlaceMachine(2, "bohrer", "schulter")],
+        });
+        Assert.Equal([1, 3], state.Machines.Select(m => m.Id));
+        Assert.Equal(2, engine.Remaining(state, "hacke"));
+        Assert.Equal(2, Assert.Single(events.OfType<MachineTaken>()).Machine.Id);
+        Assert.Single(events.OfType<CommandRejected>());
+    }
+
+    [Fact]
+    public void Damper_CutsNoiseOfItsZoneOnlyAndGoesOncePerZone()
+    {
+        double Settled(string damped)
+        {
+            var engine = WithHand();
+            var (state, events) = Play(engine, engine.Start(1, false), 1500, s => s.Tick == 0
+                ? [new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "daempfer", damped), new PlaceMachine(0, "daempfer", damped)] : []);
+            Assert.Single(events.OfType<CommandRejected>());
+            return state.Giant.Unrest;
+        }
+
+        Assert.Equal(10 + 1.2 / 0.10, Settled("schulter"), 3);
+        Assert.Equal(10 + 1.2 * 0.6 / 0.10, Settled("brustkorb"), 3);
+    }
+
+    [Theory]
+    [InlineData("brustkorb", 0.1, 40)]
+    [InlineData("brustkorb", 0.6, 31)] // 4 s / 1,3
+    [InlineData("schulter", 0.6, 50)]
+    public void Cart_LeavingOnTheExhale_IsFasterOnTheChestOnly(string zone, double breath, long ticks)
+    {
+        var engine = new RunEngine(Data, Reference);
+        var start = engine.Start(1, false);
+        start = start with { Giant = start.Giant with { Breath = breath } };
+        var cart = engine.Step(start, [new SendCart(0, 1, zone)]).State.Carts[0];
+        Assert.Equal(ticks, cart.DueTick - cart.StartTick);
+    }
+
     [Fact]
     public void Run_NobodyActs_EndsInTheMorning()
     {
@@ -264,6 +383,8 @@ public class RunEngineTests
     [InlineData("\"schulter\"]", "\"ohr\"]")]
     [InlineData("\"bohrer\": 3", "\"laser\": 3")]
     [InlineData("\"twitchLoss\": 0.5", "\"twitchLoss\": 2")]
+    [InlineData("\"key\": \"hand\"", "\"key\": \"schulter\"")]
+    [InlineData("\"exhaleSpeed\": 1.3", "\"exhaleSpeed\": 0.5")]
     public void GameData_SenselessValue_Throws(string find, string replace)
     {
         var balance = Read("balance.json");

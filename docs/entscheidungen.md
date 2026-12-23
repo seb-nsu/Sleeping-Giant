@@ -2,6 +2,23 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Phase 3, Block 1
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Neue Ader nach dem Zucken | Abbau in dieser Zone bringt 20 Sekunden lang das Doppelte \[Startwert\] | Das Konzept nennt keine Wirkung. Auf Zeit statt auf Menge, damit sie auch mit vielen Bohrern noch zählt. |
+| Hand als Zone | in der Werkstatt für 600 Gold \[Startwert\] | Konzept: Gold kauft neue Zonen. Schließen sieht man die Hand auch vorher schon. |
+| Weg von der Hand | 6 statt 9 Sekunden \[Startwert\] | Mit 9 Sekunden, mehr Lärm und dem Schließen gäbe es keinen Grund, sie zu benutzen. |
+| Hand schließt sich | ab Unruhe 65, 4 Sekunden Vorzeichen, 20 Sekunden zu, wieder scharf unter 50 \[Startwert\] | Wagen warten so lange davor. Beim Erwachen geht sie auf. |
+| Maschinen aufnehmen | Rechtsklick, Gamepad B | Konzept: Maschinen rechtzeitig aus der Hand ziehen. |
+| Dämpfer | 400 statt 80 Gold, einer je Zone, höchstens 3 \[Startwert\] | Preis passt zu den übrigen Preisen in der Werkstatt. |
+| Atemtakt | Wer beim Ausatmen losfährt, ist auf diesem Weg zum oder vom Brustkorb 30 Prozent schneller | Der Atem wird dafür im Kern gerechnet statt in der Ansicht. |
+| Aufstehen | Rumpf richtet sich auf, dann drücken die Beine ihn hoch, 5,6 Sekunden, überspringbar | Zwei Drehpunkte reichen, kein Skelett nötig. |
+| Gamepad | Stick bewegt einen Zeiger, A wie Klick, B wie Rechtsklick, Steuerkreuz und Schultertasten wählen | Eine Bedienlogik für Maus und Gamepad. |
+| Spielstand | Fassung 2 mit gekauften Zonen | Alte Stände werden beim Laden übernommen. |
+
+Kristalladern, Herzsteine, Bergungsfeld und Sammler gehören laut Konzept nicht zur Demo und bleiben für Phase 4.
+
 ## 23.12.2026, Werkstatt, Werkzeuge und Balancing
 
 | Thema | Entscheidung | Grund |

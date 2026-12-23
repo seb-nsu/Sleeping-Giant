@@ -159,6 +159,64 @@ public class GiantTests
     }
 
     [Fact]
+    public void Hand_EnteringTheDream_ClosesOnceAfterOmenAndOpensAgain()
+    {
+        // Pendelt sich bei 70 ein und bleibt im Traum.
+        var steps = Giants.Run(Giants.Flat(10), _ => 6, 7, 2000);
+        var events = steps.SelectMany(s => s.Events).ToList();
+        var dream = Assert.Single(events.OfType<PhaseChanged>(), p => p.To == "traum");
+        var omen = Assert.Single(events.OfType<OmenStarted>(), o => o.Omen.Kind == OmenKind.HandClose);
+        var closed = Assert.Single(events.OfType<HandClosed>());
+        var opened = Assert.Single(events.OfType<HandOpened>());
+
+        Assert.Equal((dream.Tick, dream.Tick + 40, dream.Tick + 240), (omen.Tick, closed.Tick, opened.Tick));
+        Assert.Equal("hand", steps[(int)closed.Tick].State.Hand.ClosedZone);
+        Assert.Null(steps[(int)opened.Tick].State.Hand.ClosedZone);
+    }
+
+    [Theory]
+    [InlineData(55, 1)] // fällt nur auf 55: noch derselbe Traum
+    [InlineData(40, 2)] // fällt unter 50: neuer Traum
+    public void Hand_ClosesAgainOnlyInANewDream(double fallTo, int expected)
+    {
+        double Noise(long t) => t is >= 1000 and < 2000 ? fallTo * 0.1 : 7;
+        var events = Giants.Run(Giants.Flat(0), Noise, 7, 3000).SelectMany(s => s.Events);
+        Assert.Equal(expected, events.OfType<HandClosed>().Count());
+    }
+
+    [Fact]
+    public void Hand_ClosedWhenHeWakes_Opens()
+    {
+        var def = Giants.Dreamless;
+        var state = SleepState.Initial(def) with { Unrest = 99.9, Hand = new HandState(true, "hand", 500) };
+        var step = Giant.Advance(state, def, new GiantInput(20), 1, 0);
+        Assert.Single(step.Events.OfType<WakeStarted>());
+        Assert.Single(step.Events.OfType<HandOpened>());
+        Assert.Null(step.State.Hand.ClosedZone);
+    }
+
+    [Theory]
+    [InlineData(0, 6)]
+    [InlineData(50, 3.85)]
+    public void Breath_TakesTheConceptSeconds(double rest, double seconds)
+    {
+        var def = Giants.Flat(rest) with { StartUnrest = rest };
+        var steps = Giants.Run(def, _ => 0, 1, 600);
+        var breaths = steps.Zip(steps.Skip(1)).Count(p => p.Second.State.Breath < p.First.State.Breath);
+        Assert.InRange(breaths, 60 / seconds - 1, 60 / seconds + 1);
+        Assert.InRange(steps.Count(s => s.State.IsExhaling) / 600.0, 0.4, 0.6);
+    }
+
+    [Fact]
+    public void Breath_AtTheThreshold_Falters()
+    {
+        var def = Giants.Flat(90) with { StartUnrest = 90 };
+        var steps = Giants.Run(def, _ => 0, 1, 600);
+        var speeds = steps.Zip(steps.Skip(1)).Select(p => p.Second.State.Breath - p.First.State.Breath).Where(d => d > 0).ToArray();
+        Assert.InRange(speeds.Max() / speeds.Min(), 6, 7.5);
+    }
+
+    [Fact]
     public void Wake_TooMuchNoise_OpensEyeThenStandsUpAndCannotBeStopped()
     {
         var steps = Giants.Run(Giants.Dreamless, t => t < 600 ? 12 : 0, 1, FullRun);

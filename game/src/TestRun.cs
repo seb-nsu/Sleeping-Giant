@@ -13,7 +13,8 @@ namespace SleepingGiant;
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|ende.
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende
+/// (bei aufstehen zählt --bild-nach ab dem Aufstehen), --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
 {
@@ -24,7 +25,10 @@ public sealed class TestRun
     private readonly bool _clicks;
     private readonly bool _laterRun;
     private readonly bool _full;
+    private readonly bool _pad;
+    private const int StepCount = 13;
     private int _workshopFrame;
+    private Vector2 _pointerBefore;
     private int _wait = 3;
     private int _step;
     private long _nextStep;
@@ -39,6 +43,7 @@ public sealed class TestRun
         _laterRun = args.Contains("--spaeter-lauf");
         StartsInWorkshop = args.Contains("--werkstatt");
         _full = args.Contains("--voll");
+        _pad = args.Contains("--gamepad");
         _picture = Value("bild");
         _pictureAt = Value("bild-bei");
         _pictureAfter = Number("bild-nach", 0);
@@ -46,7 +51,7 @@ public sealed class TestRun
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
     public double SpeedFor(RunState state) =>
-        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt == "evakuierung" && state.Evacuation is not null ? 2 : _speed;
+        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? 2 : _speed;
 
     public ulong Seed { get; }
 
@@ -59,6 +64,7 @@ public sealed class TestRun
         return shop.NewProfile() with
         {
             Gold = 5000, Runs = _laterRun ? 1 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+            Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
         };
     }
 
@@ -70,11 +76,12 @@ public sealed class TestRun
 
     public IEnumerable<Command> Play(RunState s) => s.Tick != 0 || _clicks ? [] :
     [
-        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, ZoneFor(i)))),
-        .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(i))),
+        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, m.Key == "daempfer" ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
+        .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
 
-    private static string ZoneFor(int i) => i % 3 == 2 ? "schulter" : "brustkorb";
+    private static string ZoneFor(RunState s, int i) =>
+        i % 4 == 3 && s.Unsecured.ContainsKey("hand") ? "hand" : i % 4 == 2 ? "schulter" : "brustkorb";
 
     /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
     public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
@@ -116,7 +123,7 @@ public sealed class TestRun
 
     /// <summary>Bedienung prüfen: jeder Schritt löst ein Eingabeereignis aus, eine halbe Sekunde Spielzeit später
     /// muss es gewirkt haben. Gezählt wird in Spielschritten, damit die Bildrate keine Rolle spielt.</summary>
-    public void Clicks(Node scene, RunState state, Func<string, Vector2> zone, Func<int, Vector2> machine)
+    public void Clicks(Node scene, RunState state, Func<string, Vector2> zone, Func<int, Vector2> machine, Vector2 pointer)
     {
         if (!_clicks)
         {
@@ -132,7 +139,7 @@ public sealed class TestRun
             return;
         }
 
-        if (state.Tick < _nextStep || (_step > 8 && state.Result is null))
+        if (state.Tick < _nextStep || (_step >= StepCount && state.Result is null))
         {
             return;
         }
@@ -148,6 +155,10 @@ public sealed class TestRun
             ("Klick schaltet Bohrer aus", () => { Mouse(scene, machine(1), true); Mouse(scene, machine(1), false); }, () => !state.Machines[0].On),
             ("Taste 3 und Klick schickt Wagen", () => { Key(Godot.Key.Key3); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); },
                 () => state.Carts.Any(c => c is { RouteZone: "schulter", IsDriving: true })),
+            ("Rechtsklick nimmt den Bohrer auf", () => Mouse(scene, machine(1), true, MouseButton.Right), () => state.Machines.Count == 0),
+            ("Gamepad: Steuerkreuz und A setzen den Bohrer", () => { Button(JoyButton.DpadUp); Button(JoyButton.A); }, () => state.Machines is [{ Id: 2, Key: "bohrer" }]),
+            ("Gamepad: Stick bewegt den Zeiger", () => { _pointerBefore = pointer; Stick(1); }, () => pointer.X > _pointerBefore.X + 20),
+            ("Stick loslassen", () => Stick(0), () => true),
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
@@ -169,19 +180,35 @@ public sealed class TestRun
 
         _nextStep = state.Tick + 5;
 
+        void Button(JoyButton button)
+        {
+            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = true });
+            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = false });
+        }
+
+        void Stick(float x) => Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = x });
+
         void Key(Key key) => Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
     }
 
-    public void AfterFrame(Node scene, RunState state)
+    /// <param name="standing">Sekunden seit dem Aufstehen, null solange er liegt.</param>
+    /// <param name="finished">Die Abrechnung ist zu sehen.</param>
+    public void AfterFrame(Node scene, RunState state, double? standing, bool finished)
     {
         var due = _picture is not null && _pictureAt switch
         {
             "evakuierung" => state.Evacuation is { } e && state.Tick > e.EndTick - 40,
-            "ende" => state.Result is not null,
+            "aufstehen" => standing >= _pictureAfter,
+            "ende" => finished,
             _ => state.Tick >= _pictureAfter * 10,
         };
+        if (_pad && !Pad.Active)
+        {
+            Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = true });
+        }
+
         // Ein paar Bilder warten, damit die Anzeige zum Zustand passt.
-        if (!_clicks && (due || state.Result is not null) && _wait-- <= 0)
+        if (!_clicks && (due || finished) && _wait-- <= 0)
         {
             Photograph(scene);
             GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}");

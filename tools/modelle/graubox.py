@@ -2,9 +2,9 @@
 
   blender -b --factory-startup -P tools/modelle/graubox.py -- [vorschau.png]
 
-Schreibt brom.glb, bohrer.glb, hacke.glb, wagen.glb, lager.glb und haufen.glb nach game/assets/modelle/.
+Schreibt brom, bohrer, hacke, daempfer, wagen, lager, haufen und ader als .glb nach game/assets/modelle/.
 Brom liegt entlang der X-Achse, der Kopf rechts, die Kamera schaut von vorn (Blender -Y, Godot +Z).
-Bewegliche Teile sind eigene Objekte mit passendem Drehpunkt: Brustkorb, Schulter, Hand, Kopf, Auge, Lid.
+Bewegliche Teile sind eigene Objekte mit passendem Drehpunkt: Rumpf, Beine, Brustkorb, Schulter, Hand, Finger, Kopf, Auge, Lid.
 """
 import math
 import sys
@@ -20,7 +20,9 @@ FARBEN = {
     "bart": (0.55, 0.50, 0.42), "auge": (0.93, 0.86, 0.62), "iris": (0.75, 0.33, 0.05), "schwarz": (0.02, 0.02, 0.02),
     "mund": (0.16, 0.10, 0.09), "hose": (0.30, 0.22, 0.16), "holz": (0.40, 0.24, 0.11), "eisen": (0.35, 0.38, 0.43),
     "gold": (1.0, 0.66, 0.08), "rot": (0.62, 0.13, 0.08), "stoff": (0.15, 0.30, 0.55), "gesicht": (0.80, 0.56, 0.40),
+    "glut": (1.0, 0.72, 0.15), "wolle": (0.72, 0.66, 0.55),
 }
+LEUCHTET = {"glut": 0.5}
 
 
 def material(name):
@@ -32,6 +34,9 @@ def material(name):
         b.inputs["Base Color"].default_value = (*FARBEN[name], 1)
         b.inputs["Roughness"].default_value = 0.5 if name in ("gold", "eisen", "auge") else 0.95
         b.inputs["Metallic"].default_value = 0
+        if name in LEUCHTET:
+            b.inputs["Emission Color"].default_value = (*FARBEN[name], 1)
+            b.inputs["Emission Strength"].default_value = LEUCHTET[name]
         m.diffuse_color = (*FARBEN[name], 1)
     return m
 
@@ -104,16 +109,19 @@ def verschmelzen(teile, name, flaechen, farbe="haut", voxel=0.13, moos=0.0):
 
 
 def brom():
-    koerper = verschmelzen([
+    # Rumpf und Beine getrennt: Beim Aufstehen richtet sich erst der Rumpf auf, dann drücken die Beine ihn hoch.
+    rumpf = verschmelzen([
         kugel((-1.9, 0.2, 1.0), (2.0, 1.5, 1.25)),                    # Bauch und Hüfte
+        kugel((4.0, 0.5, 0.75), (1.0, 0.9, 0.7)),                     # Hals
+    ], "Rumpf", 500, "hose", moos=0.86)
+    beine = verschmelzen([
         kugel((-4.6, -0.3, 0.8), (2.2, 0.85, 0.8), (0, -4, 4)),       # Oberschenkel vorn
         kugel((-4.5, 1.0, 1.0), (2.2, 0.8, 0.85), (0, -10, 0)),
         kugel((-7.2, -0.4, 0.6), (1.6, 0.6, 0.58)),                   # Unterschenkel
         kugel((-7.0, 1.0, 0.7), (1.7, 0.6, 0.6)),
         kugel((-8.7, -0.5, 0.9), (0.45, 0.5, 0.95), (0, -12, 0)),     # Füße
         kugel((-8.6, 0.9, 1.0), (0.45, 0.5, 1.0), (0, -12, 0)),
-        kugel((4.0, 0.5, 0.75), (1.0, 0.9, 0.7)),                     # Hals
-    ], "Koerper", 1300, "hose", moos=0.86)
+    ], "Beine", 900, "hose", moos=0.86)
     brust = verschmelzen([
         kugel((1.2, 0.2, 1.35), (2.4, 1.75, 1.6)),
         kugel((0.4, -0.5, 1.2), (1.6, 1.3, 1.3)),
@@ -125,10 +133,11 @@ def brom():
         kugel((0.4, -2.05, 0.55), (1.45, 0.5, 0.48), (0, -3, 2)),
     ], "Schulter", 600, moos=0.80)
     hand = verschmelzen(
-        [kugel((-1.2, -2.1, 0.5), (0.68, 0.6, 0.38))]
-        + [kugel((-1.95 - 0.05 * (i % 2), -2.55 + 0.3 * i, 0.42), (0.55, 0.16, 0.2), (0, -6, 0)) for i in range(4)]
-        + [kugel((-1.2, -2.65, 0.5), (0.45, 0.17, 0.2), (0, 0, 35))],
-        "Hand", 420, "haut_hell", voxel=0.07)
+        [kugel((-1.2, -2.1, 0.5), (0.72, 0.64, 0.38)), kugel((-1.2, -2.68, 0.5), (0.45, 0.17, 0.2), (0, 0, 35))],
+        "Hand", 300, "haut_hell", voxel=0.07)
+    finger = verschmelzen(
+        [kugel((-1.98 - 0.05 * (i % 2), -2.55 + 0.3 * i, 0.42), (0.6, 0.16, 0.2), (0, -6, 0)) for i in range(4)],
+        "Finger", 260, "haut_hell", voxel=0.07)
     kopf = verschmelzen([
         kugel((6.2, 0.2, 1.75), (1.75, 1.5, 1.7)),
         kugel((5.4, -0.2, 1.0), (1.1, 1.2, 0.95)),                    # Kiefer
@@ -156,13 +165,14 @@ def brom():
     bm.to_mesh(lid.data)
     bm.free()
     lid = verbinden([lid], "Lid", mitte)
-    for teil, punkt in ((brust, (1.2, 0.2, 0)), (schulter, (3.4, -1.0, 1.3)), (hand, (-0.7, -2.1, 0.5))):
+    for teil, punkt in ((brust, (1.2, 0.2, 0)), (schulter, (3.4, -1.0, 1.3)), (hand, (-0.7, -2.1, 0.5)),
+                        (finger, (-1.6, -2.1, 0.45))):
         teil.data.transform(Matrix.Translation(-Vector(punkt)))
         teil.location = punkt
     for teil in (auge, lid):
         teil.parent = kopf
         teil.matrix_parent_inverse = kopf.matrix_world.inverted()
-    return [koerper, brust, schulter, hand, kopf, auge, lid]
+    return [rumpf, beine, brust, schulter, hand, finger, kopf, auge, lid]
 
 
 def bohrer():
@@ -182,6 +192,24 @@ def hacke():
     pickel = verbinden([quader((0.2, -0.06, 0.45), (0.04, 0.04, 0.5), farbe="holz"),
                         quader((0.2, -0.06, 0.70), (0.36, 0.05, 0.06), farbe="eisen")], "Pickel", (0.12, -0.06, 0.26))
     return [figur, pickel]
+
+
+def daempfer():
+    """Zwei dicke Wollkissen auf einem Holzrost, mit Gurt festgezurrt."""
+    return [verbinden([quader((0, 0, 0.05), (0.62, 0.46, 0.06)), kugel((0, 0, 0.2), (0.36, 0.28, 0.14), farbe="wolle", stufen=2),
+                       kugel((0.02, 0, 0.4), (0.3, 0.24, 0.13), farbe="stoff", stufen=2),
+                       quader((0, 0, 0.29), (0.09, 0.6, 0.5), farbe="rot")], "Daempfer", (0, 0, 0))]
+
+
+def ader():
+    """Riss in der Haut, aus dem Gold leuchtet. Liegt flach auf, deshalb steckt die Hälfte im Körper."""
+    teile = []
+    for i in range(7):
+        w, r = i * 0.9 + 0.3 * (i % 2), 0.16 + 0.05 * i
+        ort = (r * math.cos(w), 0.75 * r * math.sin(w), 0.02)
+        teile.append(quader(ort, (0.34, 0.09, 0.09), (0, 0, math.degrees(w) + 20), "schwarz"))
+        teile.append(kegel((ort[0], ort[1], 0.1), 0.07, 0.015, 0.2 + 0.03 * (i % 3), (18 * math.sin(w), 18 * math.cos(w), 0), "glut", 5))
+    return [verbinden(teile, "Ader", (0, 0, 0))]
 
 
 def wagen():
@@ -212,10 +240,11 @@ def main():
     vorschau = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ZIEL.mkdir(parents=True, exist_ok=True)
     platz = {"brom": (0, 0, 0), "lager": (-4.2, -4.2, 0), "bohrer": (1.2, -0.6, 2.85), "hacke": (0.2, -0.8, 2.6),
-             "wagen": (-2.6, -4.2, 0), "haufen": (2.2, -0.9, 2.75)}
+             "wagen": (-2.6, -4.2, 0), "haufen": (2.2, -0.9, 2.75), "daempfer": (1.8, -0.4, 2.8), "ader": (0.6, -1.3, 2.5)}
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
-    for name, bauen in (("brom", brom), ("bohrer", bohrer), ("hacke", hacke), ("wagen", wagen), ("lager", lager), ("haufen", haufen)):
+    for name, bauen in (("brom", brom), ("bohrer", bohrer), ("hacke", hacke), ("wagen", wagen), ("lager", lager), ("haufen", haufen),
+                         ("daempfer", daempfer), ("ader", ader)):
         teile = bauen()
         bpy.ops.object.select_all(action="DESELECT")
         for t in teile:

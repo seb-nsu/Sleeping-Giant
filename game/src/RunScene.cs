@@ -15,16 +15,22 @@ namespace SleepingGiant;
 /// </summary>
 public partial class RunScene : Node3D
 {
+    // Kamera im Lauf und am Ende des Aufstehens: Position und Bildhöhe in Metern.
+    private static readonly (Vector3 Position, float Size) Lying = (new(2.35f, 6.75f, 20), 7.9f);
+    private static readonly (Vector3 Position, float Size) Standing = (new(-1.2f, 11.9f, 20), 21.5f);
+
     private readonly GiantView _giant = new();
     private readonly MineView _mine = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
-    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 7.9f };
+    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = Lying.Size };
     private readonly List<Command> _commands = [];
     private readonly TestRun? _test = Session.Test;
     private RunEngine _engine = null!;
     private RunState _state = null!;
     private double _pending;
+    private double _breathBefore;
+    private double? _standing;
     private double _untilPick;
     private float _shake;
     private Vector2 _mouse;
@@ -59,6 +65,7 @@ public partial class RunScene : Node3D
             Tick();
         }
 
+        MovePointer((float)delta);
         var digging = DigZone(_mouse) is not null;
         _untilPick -= delta;
         if (digging && _untilPick <= 0)
@@ -72,19 +79,61 @@ public partial class RunScene : Node3D
         _giant.EyeTarget = _state.Evacuation is { } evacuation && awake
             ? 1 - Mathf.Clamp((float)SimTime.ToSeconds(evacuation.EndTick - _state.Tick) / (float)_engine.Data.Giant.Wake.StandUpSeconds, 0, 1) * 0.8f
             : 0;
-        _giant.Animate((float)delta, unrest, awake);
-        _mine.Show(_state, (float)Math.Min(1, _pending / SimTime.StepSeconds), (float)delta);
+        _giant.CurlTarget = _state.Giant.Hand.ClosedZone is not null ? 1 : _state.Giant.Omens.Any(o => o.Kind == OmenKind.HandClose) ? 0.4f : 0;
+        var fraction = Math.Min(1, _pending / SimTime.StepSeconds);
+        var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
+        _giant.Animate((float)delta, unrest, (float)breath, awake);
+        _mine.Show(_state, (float)fraction, (float)delta);
+        StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);
         _hud.Show(_engine, _state, _tool, _cart is not null);
         var zone = _state.Result is null ? ZoneAt(_mouse) : null;
+        _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
         _hud.ShowZone(zone, zone is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(zone)));
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
         var t = Time.GetTicksMsec() / 1000f;
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
-        _test?.AfterFrame(this, _state);
-        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)));
+        _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
+        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _mouse);
+    }
+
+    /// <summary>Brom ist wach und steht auf, die Kamera fährt mit hoch. Danach kommt die Abrechnung.</summary>
+    private void StandUp(double delta)
+    {
+        if (_standing is not { } before || _hud.ResultVisible)
+        {
+            return;
+        }
+
+        var now = before + delta;
+        _standing = now;
+        float Way(double from, double to) => Mathf.SmoothStep(0, 1, (float)Math.Clamp((now - from) / (to - from), 0, 1));
+        _giant.StandUp(Way(0.3, 2.1), Way(2.3, 4.2));
+        var pull = Way(0.2, 3.8);
+        (_camera.Position, _camera.Size) = (Lying.Position.Lerp(Standing.Position, pull), Mathf.Lerp(Lying.Size, Standing.Size, pull));
+        if (before < 4.1 && now >= 4.1)
+        {
+            _audio.Crash();
+            _shake = 1.5f;
+        }
+
+        if (now >= 5.6)
+        {
+            _hud.ResultVisible = true;
+        }
+    }
+
+    /// <summary>Gamepad: Der Stick bewegt einen Zeiger, über Wagen und Maschinen läuft er langsamer.</summary>
+    private void MovePointer(float delta)
+    {
+        var stick = Pad.Stick();
+        if (stick != Vector2.Zero)
+        {
+            var speed = NearestCart(_mouse) is not null || NearestMachine(_mouse) is not null ? 330 : 760;
+            _mouse = (_mouse + stick * speed * delta).Clamp(Vector2.Zero, GetViewport().GetVisibleRect().Size);
+        }
     }
 
     private void Tick()
@@ -99,6 +148,7 @@ public partial class RunScene : Node3D
             _commands.AddRange(_test.Play(_state));
         }
 
+        _breathBefore = _state.Giant.Breath;
         var step = _engine.Step(_state, _commands);
         _commands.Clear();
         _state = step.State;
@@ -114,6 +164,18 @@ public partial class RunScene : Node3D
         {
             case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.Dream } }:
                 _audio.Sigh();
+                break;
+            case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.HandClose } }:
+                _audio.Knuckles();
+                break;
+            case GiantDid { Event: HandClosed }:
+                _audio.Grip();
+                break;
+            case GoldDropped dropped:
+                _mine.Spill(dropped.ZoneKey, dropped.Amount);
+                break;
+            case VeinRevealed:
+                _audio.Vein();
                 break;
             case GiantDid { Event: OmenStarted { Omen: { ZoneKey: { } zone } omen } start }:
                 _audio.Rumble();
@@ -146,11 +208,21 @@ public partial class RunScene : Node3D
     private void Finish(RunResult result)
     {
         Session.Update(Session.Profile.WithResult(result));
-        _hud.ShowResult(result, (int)Session.Profile.Best);
+        _hud.SetResult(result, (int)Session.Profile.Best);
+        if (result.Reason != EndReason.Woke)
+        {
+            _hud.ResultVisible = true;
+            return;
+        }
+
+        (_standing, _shake) = (0, 1);
+        _mine.Clear(_state);
+        _audio.Roar();
     }
 
     public override void _Input(InputEvent @event)
     {
+        Pad.Observe(@event);
         // Position aus den Ereignissen statt vom Betriebssystem, damit der Klick-Test auch im Fenster stimmt.
         if (@event is InputEventMouse mouse)
         {
@@ -166,10 +238,13 @@ public partial class RunScene : Node3D
                 Click(click.Position);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
-                (_tool, _cart) = (null, null);
+                CancelOrTake(_mouse);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
                 Press(key.Keycode);
+                break;
+            case InputEventJoypadButton { Pressed: true } button:
+                Press(button.ButtonIndex);
                 break;
         }
     }
@@ -187,6 +262,9 @@ public partial class RunScene : Node3D
             case Key.Key3:
                 Select("wagen");
                 break;
+            case Key.Key4:
+                Select("daempfer");
+                break;
             case Key.Q:
                 Select("glocke");
                 break;
@@ -200,9 +278,57 @@ public partial class RunScene : Node3D
                 (_tool, _cart) = (null, null);
                 break;
             case Key.Enter or Key.KpEnter when _state.Result is not null:
-                GoToWorkshop();
+                Continue();
                 break;
         }
+    }
+
+    private void Press(JoyButton button)
+    {
+        switch (button)
+        {
+            case JoyButton.A when _state.Result is not null:
+                Continue();
+                break;
+            case JoyButton.A:
+                Click(_mouse);
+                break;
+            case JoyButton.B:
+                CancelOrTake(_mouse);
+                break;
+            case JoyButton.X:
+                Select("wagen");
+                break;
+            case JoyButton.Y:
+                _commands.Add(new Retreat(_state.Tick));
+                break;
+            case JoyButton.DpadLeft:
+                Select("hacke");
+                break;
+            case JoyButton.DpadUp:
+                Select("bohrer");
+                break;
+            case JoyButton.DpadRight:
+                Select("daempfer");
+                break;
+            case JoyButton.LeftShoulder:
+                Select("glocke");
+                break;
+            case JoyButton.RightShoulder:
+                Select("spieluhr");
+                break;
+        }
+    }
+
+    /// <summary>Bricht die Auswahl ab. Ist nichts gewählt, nimmt es die Maschine unter dem Zeiger wieder auf.</summary>
+    private void CancelOrTake(Vector2 at)
+    {
+        if (_tool is null && _cart is null && NearestMachine(at) is { } id)
+        {
+            _commands.Add(new TakeMachine(_state.Tick, id));
+        }
+
+        (_tool, _cart) = (null, null);
     }
 
     private void Select(string tool)
@@ -222,6 +348,7 @@ public partial class RunScene : Node3D
     {
         if (_state.Result is not null)
         {
+            _hud.ResultVisible = true; // Überspringt das Aufstehen.
             return;
         }
 
@@ -235,7 +362,7 @@ public partial class RunScene : Node3D
             _commands.Add(new SendCart(_state.Tick, chosen, zone));
             (_tool, _cart) = (null, null);
         }
-        else if (zone is not null && _tool is "hacke" or "bohrer")
+        else if (zone is not null && _tool is "hacke" or "bohrer" or "daempfer")
         {
             _commands.Add(new PlaceMachine(_state.Tick, _tool!, zone!));
             if (_engine.Remaining(_state, _tool!) <= 1)
@@ -243,23 +370,28 @@ public partial class RunScene : Node3D
                 _tool = null;
             }
         }
-        else if (_tool is null && _state.Machines
-                     .Where(m => m.Key == "bohrer" && _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at) < 20)
-                     .MinBy(m => _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at)) is { } drill)
+        else if (_tool is null && NearestMachine(at, "bohrer") is { } id)
         {
-            _commands.Add(new SetDrill(_state.Tick, drill.Id, !drill.On));
+            _commands.Add(new SetDrill(_state.Tick, id, !_state.Machines.Single(m => m.Id == id).On));
         }
     }
 
     /// <summary>Hacken von Hand, solange die Maustaste ohne gewähltes Werkzeug auf einer Zone gehalten wird.</summary>
     private string? DigZone(Vector2 mouse) =>
-        _tool is null && _cart is null && _state.Evacuation is null && Input.IsMouseButtonPressed(MouseButton.Left) ? ZoneAt(mouse) : null;
+        _tool is null && _cart is null && _state.Evacuation is null
+        && (Input.IsMouseButtonPressed(MouseButton.Left) || Pad.Holds(JoyButton.A))
+        && ZoneAt(mouse) is { } zone && zone != _state.Giant.Hand.ClosedZone ? zone : null;
 
     private string? ZoneAt(Vector2 at)
     {
         // Halbe Breite und Höhe der Zone in Metern, umgerechnet auf den Bildschirm.
         var pixels = GetViewport().GetVisibleRect().Size.Y / _camera.Size;
-        Vector2 Size(string zone) => (zone == "schulter" ? new Vector2(0.85f, 0.95f) : new Vector2(1.9f, 1.1f)) * pixels;
+        Vector2 Size(string zone) => zone switch
+        {
+            "schulter" => new Vector2(0.85f, 0.95f),
+            "hand" => new Vector2(0.85f, 0.55f),
+            _ => new Vector2(1.9f, 1.1f),
+        } * pixels;
         return _state.Unsecured.Keys
             .Select(z => (Zone: z, Distance: ((at - _camera.UnprojectPosition(_mine.ZoneCenter(z))) / Size(z)).Length()))
             .Where(z => z.Distance < 1)
@@ -267,6 +399,15 @@ public partial class RunScene : Node3D
             .Select(z => z.Zone)
             .FirstOrDefault();
     }
+
+    private int? NearestMachine(Vector2 at, string? key = null) => _state.Machines
+        .Where(m => key is null || m.Key == key)
+        .Where(m => _mine.Has(m.Id))
+        .Select(m => (m.Id, Distance: _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at)))
+        .Where(m => m.Distance < 20)
+        .OrderBy(m => m.Distance)
+        .Select(m => (int?)m.Id)
+        .FirstOrDefault();
 
     private int? NearestCart(Vector2 at) => _state.Carts
         .Select(c => (c.Id, Distance: _camera.UnprojectPosition(_mine.CartPosition(c.Id)).DistanceTo(at)))
@@ -280,6 +421,17 @@ public partial class RunScene : Node3D
         .OrderBy(c => c.ZoneKey is null ? 0 : c.Phase == CartPhase.Parked ? 1 : c.ZoneKey != zone ? 2 : 3)
         .First().Id;
 
+    /// <summary>Beim Aufstehen erst zur Abrechnung springen, dann in die Werkstatt.</summary>
+    private void Continue()
+    {
+        if (_hud.ResultVisible)
+        {
+            GoToWorkshop();
+        }
+
+        _hud.ResultVisible = true;
+    }
+
     private void GoToWorkshop()
     {
         if (_state.Result is not null)
@@ -290,7 +442,7 @@ public partial class RunScene : Node3D
 
     private void BuildWorld()
     {
-        _camera.Position = new Vector3(2.35f, 6.75f, 20);
+        _camera.Position = Lying.Position;
         _camera.RotationDegrees = new Vector3(-14, 0, 0);
         AddChild(_camera);
         AddChild(new DirectionalLight3D
@@ -315,7 +467,7 @@ public partial class RunScene : Node3D
         });
         AddChild(new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2(60, 26) },
+            Mesh = new PlaneMesh { Size = new Vector2(90, 40) },
             Position = new Vector3(0, 0, 4),
             MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.19f, 0.12f), Roughness = 1 },
         });

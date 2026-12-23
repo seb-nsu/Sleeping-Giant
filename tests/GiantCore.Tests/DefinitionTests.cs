@@ -43,6 +43,8 @@ public class DefinitionTests
     [InlineData("dream", """{"chancePerSecond":0.02,"min":9,"max":5,"omenSeconds":1,"restSeconds":5}""")]
     [InlineData("phases", """[{"key":"a","from":0},{"key":"b","from":50},{"key":"c","from":40}]""")]
     [InlineData("twitchAt", "[120]")]
+    [InlineData("breath", """{"calmSeconds":0,"wildSeconds":1,"holdChance":0,"holdFactor":1}""")]
+    [InlineData("handClose", """{"zoneKey":"ohr","from":65,"rearmBelow":15,"omenSeconds":4,"closedSeconds":20}""")]
     [InlineData("zones", """[{"key":"a","noise":1,"twitchWeight":1},{"key":"a","noise":1,"twitchWeight":1}]""")]
     public void Parse_SenselessValue_Throws(string field, string value)
     {

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SleepingGiant.Core.Run;
 
 namespace SleepingGiant.Core.Meta;
@@ -16,9 +17,10 @@ public sealed record Profile(
     IReadOnlyDictionary<string, int> Machines,
     int Carts,
     IReadOnlyList<string> Tools,
-    IReadOnlyList<string> Upgrades)
+    IReadOnlyList<string> Upgrades,
+    IReadOnlyList<string> Zones)
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -35,12 +37,18 @@ public sealed record Profile(
     {
         try
         {
-            var profile = JsonSerializer.Deserialize<Profile>(json, Json);
+            var node = JsonNode.Parse(json);
+            if (node is JsonObject old && old["version"]?.GetValue<int>() == 1)
+            {
+                (old["version"], old["zones"]) = (2, new JsonArray()); // Fassung 2 kennt gekaufte Zonen.
+            }
+
+            var profile = node.Deserialize<Profile>(Json);
             return profile?.Version == CurrentVersion
                 ? profile
                 : throw new InvalidDataException($"Spielstand hat Fassung {profile?.Version}, erwartet {CurrentVersion}.");
         }
-        catch (JsonException e)
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or ArgumentException)
         {
             throw new InvalidDataException("Spielstand ist beschädigt.", e);
         }
@@ -62,11 +70,11 @@ public enum Offer
     Owned,
 }
 
-/// <summary>Kaufen zwischen den Läufen. Schlüssel sind Maschinen, „wagen“, Werkzeuge oder Upgrades.</summary>
+/// <summary>Kaufen zwischen den Läufen. Schlüssel sind Maschinen, „wagen“, Werkzeuge, Zonen oder Upgrades.</summary>
 public sealed class Workshop(GameData data)
 {
     public Profile NewProfile() => new(
-        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], []);
+        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], []);
 
     public double Price(Profile profile, string key)
     {
@@ -80,7 +88,9 @@ public sealed class Workshop(GameData data)
             return Grown(machine.Cost, Count(profile, key) - data.Balance.Start.Machines.GetValueOrDefault(key));
         }
 
-        return data.Tools.TryGetValue(key, out var tool) ? tool.Cost : data.Upgrades[key].Cost;
+        return data.Tools.TryGetValue(key, out var tool) ? tool.Cost
+            : Zone(key) is { } zone ? zone.Cost
+            : data.Upgrades[key].Cost;
     }
 
     public Offer Check(Profile profile, string key)
@@ -88,7 +98,7 @@ public sealed class Workshop(GameData data)
         var limits = data.Balance.Limits;
         var full = key == data.Cart.Key ? profile.Carts >= limits.Carts
             : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
-            : profile.Tools.Contains(key) || profile.Upgrades.Contains(key);
+            : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.Upgrades.Contains(key);
         if (full)
         {
             return Offer.Owned;
@@ -122,13 +132,16 @@ public sealed class Workshop(GameData data)
 
         return data.Tools.ContainsKey(key)
             ? paid with { Tools = [.. paid.Tools, key] }
+            : Zone(key) is not null ? paid with { Zones = [.. paid.Zones, key] }
             : paid with { Upgrades = [.. paid.Upgrades, key] };
     }
 
     /// <summary>Spieldaten mit allen gekauften Upgrades und die Ausstattung für den nächsten Lauf.</summary>
     public RunEngine Prepare(Profile profile) => new(
-        profile.Upgrades.Aggregate(data, (d, key) => d.With(data.Upgrades[key])),
+        profile.Upgrades.Aggregate(data.WithZones([.. data.Balance.Zones, .. profile.Zones]), (d, key) => d.With(data.Upgrades[key])),
         new Loadout(profile.Machines, profile.Carts, profile.Tools));
+
+    private ZoneOffer? Zone(string key) => data.Balance.ZoneOffers.FirstOrDefault(z => z.Key == key);
 
     private static int Count(Profile profile, string key) => profile.Machines.GetValueOrDefault(key);
 

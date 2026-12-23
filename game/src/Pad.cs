@@ -1,0 +1,46 @@
+using System;
+using Godot;
+
+namespace SleepingGiant;
+
+/// <summary>Merkt sich, ob zuletzt ein Gamepad benutzt wurde. Danach richten sich Beschriftung und Zeiger.</summary>
+public static class Pad
+{
+    private const float DeadZone = 0.2f;
+
+    private static int _device;
+
+    public static bool Active { get; private set; }
+
+    public static void Observe(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventJoypadButton:
+            case InputEventJoypadMotion motion when Math.Abs(motion.AxisValue) > 0.4f:
+                (Active, _device) = (true, @event.Device);
+                break;
+            case InputEventMouseButton or InputEventKey:
+            case InputEventMouseMotion moved when moved.Relative.Length() > 1:
+                Active = false;
+                break;
+        }
+
+        Input.MouseMode = Active ? Input.MouseModeEnum.Hidden : Input.MouseModeEnum.Visible;
+    }
+
+    /// <summary>Linker Stick mit runder Totzone. Kleine Ausschläge bleiben fein, damit man genau zielen kann.</summary>
+    public static Vector2 Stick()
+    {
+        if (!Active)
+        {
+            return Vector2.Zero;
+        }
+
+        var raw = new Vector2(Input.GetJoyAxis(_device, JoyAxis.LeftX), Input.GetJoyAxis(_device, JoyAxis.LeftY));
+        var force = Mathf.Clamp((raw.Length() - DeadZone) / (1 - DeadZone), 0, 1);
+        return raw.Normalized() * force * force;
+    }
+
+    public static bool Holds(JoyButton button) => Active && Input.IsJoyButtonPressed(_device, button);
+}

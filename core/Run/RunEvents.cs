@@ -10,6 +10,11 @@ public sealed record GiantDid(long Tick, GiantEvent Event) : RunEvent(Tick);
 
 public sealed record MachinePlaced(long Tick, Machine Machine) : RunEvent(Tick);
 
+public sealed record MachineTaken(long Tick, Machine Machine) : RunEvent(Tick);
+
+/// <summary>Ein Zucken hat eine neue Ader freigelegt.</summary>
+public sealed record VeinRevealed(long Tick, Vein Vein) : RunEvent(Tick);
+
 public sealed record CartLoaded(long Tick, int CartId, double Amount) : RunEvent(Tick);
 
 public sealed record GoldSecured(long Tick, int CartId, double Amount) : RunEvent(Tick);

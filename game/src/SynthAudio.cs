@@ -13,6 +13,7 @@ public partial class SynthAudio : Node
     private const int Rate = 22050;
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!, _creak = null!;
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _coin = null!, _pick = null!, _crash = null!, _bell = null!, _box = null!;
+    private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
     private double _untilBeat;
     private double _untilCreak;
 
@@ -36,6 +37,12 @@ public partial class SynthAudio : Node
         _bell = Add(Tone(2.5, t => 0.3 * Math.Exp(-t * 1.8) * (Math.Sin(t * Math.Tau * 520) + 0.6 * Math.Sin(t * Math.Tau * 1248)
             + 0.35 * Math.Exp(-t * 3) * Math.Sin(t * Math.Tau * 2080))), 0);
         _box = Add(Tone(10, MusicBox), -2);
+        // Knöchel knacken immer schneller, dann greift die Hand zu.
+        _knuckles = Add(Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3)))), -3);
+        _grip = Add(Shape(Noise01(0.5, 0.2, 0.01), t => 1.2 * Math.Exp(-t * 11), t => 0.7 * Math.Exp(-t * 9) * Math.Sin(t * Math.Tau * 70)), -3);
+        _vein = Add(Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637)), -6);
+        _roar = Add(Shape(Noise01(3.2, 0.25, 0.01), t => 0.9 * Math.Sin(Math.PI * Math.Min(1, t / 3.2)) * (0.7 + 0.3 * Math.Sin(t * Math.Tau * 23)),
+            t => 0.5 * Math.Sin(Math.PI * Math.Min(1, t / 3.2)) * Math.Tanh(3 * Math.Sin(Math.Tau * (78 * t - 7 * t * t)))), 0);
         _inhale.Play();
         _exhale.Play();
         _drill.Play();
@@ -50,6 +57,14 @@ public partial class SynthAudio : Node
     public void Pick() => _pick.Play();
 
     public void Crash() => _crash.Play();
+
+    public void Knuckles() => _knuckles.Play();
+
+    public void Grip() => _grip.Play();
+
+    public void Vein() => _vein.Play();
+
+    public void Roar() => _roar.Play();
 
     public void PlayTool(string key) => (key == "glocke" ? _bell : _box).Play();
 
@@ -102,6 +117,8 @@ public partial class SynthAudio : Node
         AddChild(player);
         return player;
     }
+
+    private static double Glint(double t, double hertz) => t < 0 ? 0 : Math.Exp(-t * 7) * Math.Sin(t * Math.Tau * hertz);
 
     private static double Beat(double t, double hertz) => t < 0 ? 0
         : Math.Min(1, t * 200) * Math.Exp(-t * 20) * (0.75 * Math.Sin(t * Math.Tau * hertz) + 0.3 * Math.Sin(t * Math.Tau * hertz * 2.5));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using GiantCore.Random;
 using SleepingGiant.Core.Run;
 using SleepingGiant.Core.Transport;
 
@@ -15,26 +16,41 @@ public partial class MineView : Node3D
 
     private static readonly Vector3 Storage = new(-2.9f, 0, 3.9f);
 
-    // Plätze je Zone: x und z auf dem Körper. Die Höhe kommt aus dem Modell.
-    private static readonly Dictionary<string, (Vector2 Pile, Vector2[] Slots)> Layout = new()
+    // Plätze für Haufen, Maschinen und Adern je Zone: x und z auf dem Körper. Die Höhe kommt aus dem Modell.
+    private static readonly Dictionary<string, (Vector2 Pile, Vector2[] Slots, Vector2[] Veins)> Layout = new()
     {
         ["brustkorb"] = (new(1.0f, 1.45f),
         [
             new(0.4f, 0.9f), new(1.1f, 0.8f), new(1.8f, 0.9f), new(-0.3f, 0.9f), new(0.75f, 0.3f), new(1.45f, 0.3f), new(0.05f, 0.4f),
             new(2.1f, 0.4f), new(-0.6f, 0.4f), new(1.1f, -0.2f), new(0.4f, -0.2f), new(1.8f, -0.2f),
-        ]),
+        ],
+        [new(0.1f, 1.55f), new(1.95f, 1.5f), new(-0.4f, 1.25f)]),
         ["schulter"] = (new(3.35f, 1.65f),
         [
             new(3.1f, 1.2f), new(3.6f, 1.2f), new(3.35f, 0.8f), new(3.9f, 0.9f), new(2.85f, 0.9f), new(3.7f, 0.5f),
-        ]),
+        ],
+        [new(2.75f, 1.75f), new(3.85f, 1.6f)]),
+        ["hand"] = (new(-0.95f, 2.45f),
+        [
+            new(-1.2f, 2.1f), new(-0.85f, 2f), new(-1.5f, 1.95f), new(-1.2f, 1.75f), new(-1.5f, 2.3f),
+        ],
+        [new(-1.35f, 2.45f)]),
     };
 
-    private readonly Dictionary<string, (Vector3 Pile, Vector3[] Slots)> _places = [];
+    private readonly Dictionary<string, (Vector3 Pile, Vector3[] Slots, Vector3[] Veins)> _places = [];
     private readonly Dictionary<string, Node3D> _piles = [];
     private readonly Dictionary<int, Node3D> _machines = [];
+    private readonly Dictionary<int, int> _slots = [];
     private readonly Dictionary<int, Node3D> _carts = [];
+    private readonly Dictionary<int, Node3D> _veins = [];
+    private readonly List<Flight> _flights = [];
+    private int _nuggets;
+    private bool _cleared;
     private GiantView _giant = null!;
     private float _time;
+
+    /// <summary>Etwas fliegt im Bogen und verschwindet eine Sekunde nach der Landung.</summary>
+    private sealed record Flight(Node3D Node, Vector3 From, Vector3 To, float Height, float Start, float Seconds);
 
     public void Setup(GiantView giant, RunState state)
     {
@@ -44,7 +60,7 @@ public partial class MineView : Node3D
         foreach (var zone in state.Unsecured.Keys)
         {
             Vector3 Stand(Vector2 p) => new(p.X, giant.HeightAt(zone, p.X, p.Y) - 0.01f, p.Y);
-            _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray());
+            _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray(), Layout[zone].Veins.Select(Stand).ToArray());
             _piles[zone] = Load("haufen");
         }
 
@@ -54,16 +70,107 @@ public partial class MineView : Node3D
         }
     }
 
-    public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone == "schulter" ? 2 : 1]);
+    public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, _ => 1 }]);
+
+    /// <summary>Ob die Maschine schon gezeigt wird. Eine eben gesetzte erscheint erst im nächsten Bild.</summary>
+    public bool Has(int id) => _machines.ContainsKey(id);
 
     public Vector3 MachinePosition(int id) => _machines[id].GlobalPosition + Vector3.Up * 0.35f * Small;
 
     public Vector3 CartPosition(int id) => _carts[id].GlobalPosition + Vector3.Up * 0.25f * Small;
 
+    /// <summary>Goldbrocken fallen aus einer Zone auf den Boden.</summary>
+    public void Spill(string zone, double amount)
+    {
+        var from = _giant.Follow(zone, _places[zone].Pile);
+        for (var i = Mathf.Clamp((int)(amount / 8), 3, 18); i > 0; i--)
+        {
+            float Roll(string axis) => (float)StableHash.Unit(0, _nuggets, axis) - 0.5f;
+            _nuggets++;
+            var nugget = new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 0.07f, Height = 0.13f, RadialSegments = 5, Rings = 2 },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1, 0.7f, 0.12f), Roughness = 0.5f },
+            };
+            AddChild(nugget);
+            Fly(nugget, from + new Vector3(Roll("x") * 0.5f, 0.1f, 0), new Vector3(from.X + Roll("to") * 2.4f, 0.06f, 3.1f + Roll("z")),
+                0.5f + Roll("up") * 0.5f, 0.15f * (Roll("late") + 0.5f), 0.9f);
+        }
+    }
+
+    /// <summary>Brom steht auf: Maschinen springen heil ins Lager, was noch oben liegt, fällt herunter.</summary>
+    public void Clear(RunState state)
+    {
+        _cleared = true;
+        foreach (var machine in state.Machines)
+        {
+            Fly(_machines[machine.Id], _machines[machine.Id].Position, Storage + new Vector3(0, 0.3f, 0.3f), 2.2f, machine.Id % 8 * 0.07f, 1.1f);
+        }
+
+        foreach (var cart in state.Carts.Where(c => c.IsDriving))
+        {
+            Fly(_carts[cart.Id], _carts[cart.Id].Position, Parked(cart), 1.2f, 0, 0.9f);
+        }
+
+        foreach (var (zone, gold) in state.Unsecured.Where(z => z.Value > 0))
+        {
+            Spill(zone, gold);
+        }
+
+        foreach (var node in _piles.Values.Concat(_veins.Values))
+        {
+            node.Visible = false;
+        }
+    }
+
+    private void Fly(Node3D node, Vector3 from, Vector3 to, float height, float delay, float seconds) =>
+        _flights.Add(new Flight(node, from, to, height, _time + delay, seconds));
+
+    private void MoveFlights()
+    {
+        foreach (var f in _flights.ToArray())
+        {
+            var way = Mathf.Clamp((_time - f.Start) / f.Seconds, 0, 1);
+            f.Node.Position = f.From.Lerp(f.To, way) + Vector3.Up * f.Height * 4 * way * (1 - way);
+            f.Node.Rotation = new Vector3(0, 0, way * Mathf.Tau);
+            if (_time > f.Start + f.Seconds + 1)
+            {
+                f.Node.Visible = false;
+                _flights.Remove(f);
+            }
+        }
+    }
+
+    /// <summary>Jede Maschine behält ihren Platz, auch wenn eine andere aufgenommen wird.</summary>
+    private Vector3 SlotOf(Core.Mining.Machine machine, RunState state)
+    {
+        if (!_slots.TryGetValue(machine.Id, out var slot))
+        {
+            var taken = state.Machines.Where(m => m.ZoneKey == machine.ZoneKey && _slots.ContainsKey(m.Id)).Select(m => _slots[m.Id]).ToHashSet();
+            slot = _slots[machine.Id] = Enumerable.Range(0, taken.Count + 1).First(i => !taken.Contains(i));
+        }
+
+        var slots = _places[machine.ZoneKey].Slots;
+        // Sind alle Plätze belegt, rückt die nächste Reihe etwas zur Seite.
+        return slots[slot % slots.Length] + new Vector3(0.13f, 0, 0.1f) * (slot / slots.Length);
+    }
+
     public void Show(RunState state, float tickFraction, float delta)
     {
         _time += delta;
-        var used = new Dictionary<string, int>();
+        MoveFlights();
+        if (_cleared)
+        {
+            return;
+        }
+
+        foreach (var gone in _machines.Keys.Except(state.Machines.Select(m => m.Id)).ToArray())
+        {
+            _machines[gone].QueueFree();
+            _machines.Remove(gone);
+        }
+
+        ShowVeins(state);
         foreach (var machine in state.Machines)
         {
             if (!_machines.TryGetValue(machine.Id, out var node))
@@ -71,10 +178,8 @@ public partial class MineView : Node3D
                 node = _machines[machine.Id] = Load(machine.Key);
             }
 
-            var slots = _places[machine.ZoneKey].Slots;
-            var index = used[machine.ZoneKey] = used.GetValueOrDefault(machine.ZoneKey, -1) + 1;
-            node.Position = _giant.Follow(machine.ZoneKey, slots[index % slots.Length]);
-            var working = machine.On && state.Evacuation is null;
+            node.Position = _giant.Follow(machine.ZoneKey, SlotOf(machine, state));
+            var working = machine.On && state.Evacuation is null && state.Giant.Hand.ClosedZone != machine.ZoneKey;
             if (machine.Key == "bohrer")
             {
                 var bit = (Node3D)node.FindChild("Spitze", true, false);
@@ -87,7 +192,7 @@ public partial class MineView : Node3D
                 // Ausgeschaltete Bohrer ziehen die Spitze ein und kippen, damit man den Zustand von weitem sieht.
                 node.Rotation = new Vector3(0, 0, machine.On ? 0 : 0.35f);
             }
-            else if (working)
+            else if (working && machine.Key == "hacke")
             {
                 var pick = (Node3D)node.FindChild("Pickel", true, false);
                 pick.Rotation = new Vector3(0, 0, -0.55f + 0.75f * Mathf.Sin(_time * 6 + machine.Id));
@@ -106,11 +211,39 @@ public partial class MineView : Node3D
         foreach (var cart in state.Carts)
         {
             var node = _carts[cart.Id];
-            var parked = Storage + new Vector3(0.62f + 0.34f * ((cart.Id - 1) % 6), 0, 0.15f + 0.3f * ((cart.Id - 1) / 6));
-            node.Position = Travel(cart, state.Tick - 1 + tickFraction, parked);
+            node.Position = Travel(cart, state.Tick - 1 + tickFraction, Parked(cart));
             ((Node3D)node.FindChild("Ladung", true, false)).Visible = cart.Load > 0;
         }
     }
+
+    private void ShowVeins(RunState state)
+    {
+        foreach (var gone in _veins.Keys.Except(state.Veins.Select(v => v.Id)).ToArray())
+        {
+            _veins[gone].QueueFree();
+            _veins.Remove(gone);
+        }
+
+        foreach (var vein in state.Veins)
+        {
+            if (!_veins.TryGetValue(vein.Id, out var node))
+            {
+                node = _veins[vein.Id] = Load("ader");
+                node.Rotation = new Vector3(0.9f, 0, 0); // Zur Kamera geneigt, sie sitzt auf der Flanke.
+                node.Scale = Vector3.Zero;
+            }
+
+            // Platzt auf, pulsiert und schließt sich in den letzten drei Sekunden sichtbar.
+            var left = (float)GiantCore.SimTime.ToSeconds(vein.EndTick - state.Tick);
+            var size = 2.2f * Small * Mathf.Clamp(left / 3, 0.05f, 1) * (1 + 0.07f * Mathf.Sin(_time * 5));
+            node.Scale = node.Scale.Lerp(Vector3.One * size, 0.2f);
+            var places = _places[vein.ZoneKey].Veins;
+            node.Position = _giant.Follow(vein.ZoneKey, places[vein.Id % places.Length]);
+        }
+    }
+
+    private static Vector3 Parked(Cart cart) =>
+        Storage + new Vector3(0.62f + 0.34f * ((cart.Id - 1) % 6), 0, 0.15f + 0.3f * ((cart.Id - 1) / 6));
 
     private Vector3 Travel(Cart cart, float now, Vector3 parked)
     {

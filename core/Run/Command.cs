@@ -7,6 +7,9 @@ public sealed record PlaceMachine(long Tick, string MachineKey, string ZoneKey) 
 
 public sealed record SetDrill(long Tick, int MachineId, bool On) : Command(Tick);
 
+/// <summary>Maschine wieder aufnehmen. Sie kann danach in einer anderen Zone stehen.</summary>
+public sealed record TakeMachine(long Tick, int MachineId) : Command(Tick);
+
 /// <summary>Von Hand hacken. Gilt für einen Schritt; wer die Taste hält, schickt den Befehl jeden Schritt.</summary>
 public sealed record Dig(long Tick, string ZoneKey) : Command(Tick);
 

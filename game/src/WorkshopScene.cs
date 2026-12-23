@@ -5,7 +5,7 @@ using SleepingGiant.Core.Meta;
 
 namespace SleepingGiant;
 
-/// <summary>Werkstatt zwischen den Läufen: links Maschinen und Werkzeuge, rechts die drei Äste mit Upgrades.</summary>
+/// <summary>Werkstatt zwischen den Läufen: links Maschinen, Werkzeuge und Zonen, rechts die drei Äste mit Upgrades.</summary>
 public partial class WorkshopScene : Control
 {
     private readonly Dictionary<string, Button> _offers = [];
@@ -37,28 +37,36 @@ public partial class WorkshopScene : Control
         columns.AddThemeConstantOverride("separation", 18);
         page.AddChild(columns);
         var data = Session.Data;
-        Column(columns, "EQUIPMENT", data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys));
+        Column(columns, "EQUIPMENT", data.Machines.Keys.Append(data.Cart.Key));
+        Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)));
         foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
         {
             Column(columns, $"BRANCH_{branch.Key.ToUpperInvariant()}", branch.Select(u => u.Key));
         }
 
-        _start.Text = Tr("START_RUN");
         _start.CustomMinimumSize = new Vector2(0, 60);
         _start.AddThemeFontSizeOverride("font_size", 24);
         _start.Pressed += StartRun;
         page.AddChild(_start);
         _start.GrabFocus();
+        _start.Text = Tr(Pad.Active ? "START_RUN_PAD" : "START_RUN");
         Refresh();
     }
 
     public override void _Process(double delta) =>
         Session.Test?.WorkshopFrame(this, key => _offers[key].GetGlobalRect().GetCenter());
 
+    public override void _Input(InputEvent @event)
+    {
+        Pad.Observe(@event);
+        _start.Text = Tr(Pad.Active ? "START_RUN_PAD" : "START_RUN");
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
-        // Greift, wenn ein gesperrter Knopf den Fokus hat und Eingabe deshalb nicht annimmt.
-        if (@event.IsActionPressed("ui_accept"))
+        // Eingabe greift, wenn ein gesperrter Knopf den Fokus hat und sie deshalb nicht annimmt. Auf dem Gamepad
+        // startet dafür nur die Menü-Taste, sonst begänne A auf einem zu teuren Angebot aus Versehen den Lauf.
+        if (@event is InputEventKey ? @event.IsActionPressed("ui_accept") : @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Start })
         {
             StartRun();
         }
@@ -95,7 +103,10 @@ public partial class WorkshopScene : Control
         {
             Session.Update(Session.Workshop.Buy(Session.Profile, key));
             Refresh();
-            _start.GrabFocus(); // Damit Eingabe nach dem Kauf den Lauf startet.
+            if (!Pad.Active)
+            {
+                _start.GrabFocus(); // Damit Eingabe nach dem Kauf den Lauf startet.
+            }
         }
     }
 

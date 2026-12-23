@@ -12,7 +12,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 
 - `docs/konzept.md`: Regeln, Startwerte, Phasen. Die Code-Regeln stehen in Abschnitt 6 („Verbindliche Regeln für den Code“).
 - `docs/entscheidungen.md`: was seitdem entschieden oder ergänzt wurde. Weicht es vom Konzept ab, gilt es.
-- `docs/berichte/`: Bericht je Phase.
+- `docs/berichte/`: Bericht je Phase, der neueste nennt die offenen Punkte.
 
 ## Aufbau
 

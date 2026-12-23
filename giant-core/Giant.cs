@@ -24,7 +24,8 @@ public static class Giant
             throw new ArgumentOutOfRangeException(nameof(input), input.Noise, "Lärm muss eine Zahl ab 0 sein.");
         }
 
-        return state.Wake is { } wake ? AdvanceWake(state, wake, tick) : AdvanceSleep(state, def, input, seed, tick);
+        var step = state.Wake is { } wake ? AdvanceWake(state, wake, tick) : AdvanceSleep(state, def, input, seed, tick);
+        return step with { State = step.State with { Breath = def.Breath.Next(state, def, seed, tick) } };
     }
 
     private static GiantStep AdvanceWake(SleepState state, WakeSequence wake, long tick)
@@ -42,6 +43,11 @@ public static class Giant
         var events = new List<GiantEvent>();
         var omens = state.Omens.Where(o => o.DueTick > tick).ToList();
         var dreamReady = state.DreamReadyTick;
+        var hand = state.Hand;
+        if (hand.ClosedZone is { } closed && tick >= hand.OpenTick)
+        {
+            OpenHand(closed);
+        }
 
         // Zug zur Ruhe linear über die Schrittweite: Bei gleichbleibendem Lärm pendelt sich die Unruhe
         // bei Ruhewert + Lärm / Pull ein.
@@ -57,6 +63,11 @@ public static class Giant
                 unrest += amount;
                 dreamReady = tick + SimTime.ToTicks(def.Dream.RestSeconds);
                 events.Add(new DreamPulse(tick, amount));
+            }
+            else if (due.Kind == OmenKind.HandClose)
+            {
+                hand = hand with { ClosedZone = due.ZoneKey, OpenTick = tick + SimTime.ToTicks(def.HandClose!.ClosedSeconds) };
+                events.Add(new HandClosed(tick, due.ZoneKey!, hand.OpenTick));
             }
             else
             {
@@ -80,8 +91,13 @@ public static class Giant
         {
             var standUp = tick + SimTime.ToTicks(def.Wake.StandUpSeconds);
             events.Add(new WakeStarted(tick, standUp));
+            if (hand.ClosedZone is { } held)
+            {
+                OpenHand(held);
+            }
+
             return new GiantStep(
-                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false)), events);
+                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false), hand, state.Breath), events);
         }
 
         foreach (var threshold in spent.Except(state.SpentTwitches))
@@ -90,12 +106,28 @@ public static class Giant
                 TwitchRule.PickZone(def, seed, tick, threshold)));
         }
 
+        if (def.HandClose is { } rule)
+        {
+            if (!hand.Spent && unrest >= rule.From)
+            {
+                Announce(new Omen(OmenKind.HandClose, tick + SimTime.ToTicks(rule.OmenSeconds), rule.ZoneKey));
+            }
+
+            hand = hand with { Spent = unrest >= rule.From || (hand.Spent && unrest >= rule.From - rule.RearmBelow) };
+        }
+
         if (tick >= dreamReady && omens.All(o => o.Kind != OmenKind.Dream) && def.Dream.Starts(seed, tick))
         {
             Announce(new Omen(OmenKind.Dream, tick + SimTime.ToTicks(def.Dream.OmenSeconds), null));
         }
 
-        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null), events);
+        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null, hand, state.Breath), events);
+
+        void OpenHand(string zone)
+        {
+            hand = hand with { ClosedZone = null };
+            events.Add(new HandOpened(tick, zone));
+        }
 
         void Announce(Omen omen)
         {

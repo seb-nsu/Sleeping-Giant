@@ -21,6 +21,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         0,
         SleepState.Initial(data.Giant),
         [],
+        0,
+        [],
+        0,
         Enumerable.Range(1, loadout.Carts)
             .Select(id => new Cart(id, null, CartPhase.Parked, null, 0, 0, 0, false)).ToArray(),
         new Dictionary<string, int>(),
@@ -66,11 +69,14 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private readonly long _tick = state.Tick;
         private readonly List<RunEvent> _events = [];
         private readonly List<Machine> _machines = [.. state.Machines];
+        private readonly List<Vein> _veins = [.. state.Veins.Where(v => v.EndTick > state.Tick)];
         private readonly Cart[] _carts = [.. state.Carts];
         private readonly Dictionary<string, int> _toolsUsed = new(state.ToolsUsed);
         private readonly List<ToolEffect> _effects = [.. state.Effects];
         private readonly Dictionary<string, double> _unsecured = new(state.Unsecured);
         private readonly List<NoiseSource> _noise = [];
+        private int _machinesPlaced = state.MachinesPlaced;
+        private int _veinsRevealed = state.VeinsRevealed;
         private SleepState _giant = state.Giant;
         private double _secured = state.Secured;
         private double _dropped = state.Dropped;
@@ -83,6 +89,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             var ok = command switch
             {
                 PlaceMachine c => Place(c),
+                TakeMachine c => Take(c),
                 SetDrill c => Switch(c),
                 Dig c => StartDigging(c),
                 SendCart c => Send(c),
@@ -99,16 +106,34 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private bool Place(PlaceMachine c)
         {
             if (_evacuation is not null || !_unsecured.ContainsKey(c.ZoneKey)
-                || engine.Remaining(state with { Machines = _machines }, c.MachineKey) <= 0)
+                || engine.Remaining(state with { Machines = _machines }, c.MachineKey) <= 0
+                || (DampsZone(c.MachineKey) && _machines.Any(m => m.ZoneKey == c.ZoneKey && DampsZone(m.Key))))
             {
                 return false;
             }
 
-            var machine = new Machine(_machines.Count + 1, c.MachineKey, c.ZoneKey, true);
+            var machine = new Machine(++_machinesPlaced, c.MachineKey, c.ZoneKey, true);
             _machines.Add(machine);
             _events.Add(new MachinePlaced(_tick, machine));
             return true;
         }
+
+        /// <summary>Zwei Dämpfer in einer Zone würden nichts zusätzlich bringen, deshalb geht nur einer.</summary>
+        private bool DampsZone(string key) => _data.Machines[key].ZoneNoise < 1;
+
+        private bool Take(TakeMachine c)
+        {
+            if (_evacuation is not null || _machines.Find(m => m.Id == c.MachineId) is not { } machine || IsClosed(machine.ZoneKey))
+            {
+                return false;
+            }
+
+            _machines.Remove(machine);
+            _events.Add(new MachineTaken(_tick, machine));
+            return true;
+        }
+
+        private bool IsClosed(string zone) => _giant.Hand.ClosedZone == zone;
 
         private bool Switch(SetDrill c)
         {
@@ -192,20 +217,21 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             }
 
             var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds;
-            foreach (var machine in _machines.Where(m => m.On))
+            // Eingeklemmte Maschinen stehen still und machen keinen Lärm.
+            foreach (var machine in _machines.Where(m => m.On && !IsClosed(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
                 Work(machine.ZoneKey, def.Yield, def.Noise);
             }
 
-            if (_digZone is not null)
+            if (_digZone is not null && !IsClosed(_digZone))
             {
                 Work(_digZone, _data.Balance.HandYield, _data.Machines["hacke"].Noise);
             }
 
             void Work(string zone, double yield, double noise)
             {
-                _unsecured[zone] += yield * factor;
+                _unsecured[zone] += yield * factor * (_veins.Any(v => v.ZoneKey == zone) ? _data.Balance.Vein.Yield : 1);
                 _noise.Add(new NoiseSource(zone, noise));
             }
         }
@@ -227,6 +253,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             if (cart.Phase == CartPhase.Outbound && _tick >= cart.DueTick)
             {
                 var zone = cart.RouteZone!;
+                if (IsClosed(zone))
+                {
+                    return cart; // Wartet vor der geschlossenen Hand.
+                }
+
                 var load = Math.Min(_data.Cart.Capacity, _unsecured[zone]);
                 _unsecured[zone] -= load;
                 _events.Add(new CartLoaded(_tick, cart.Id, load));
@@ -250,25 +281,32 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 return cart;
             }
 
+            // Nichts zu holen, solange die Hand zu ist. Wer den Wagen von Hand schickt, lässt ihn davor warten.
             // Von selbst fährt ein Wagen nur für eine volle Ladung, in der Evakuierung für jede.
-            var worthIt = _unsecured[target] >= _data.Cart.Capacity || (_evacuation is not null && _unsecured[target] > 0);
+            var worthIt = !IsClosed(target)
+                && (_unsecured[target] >= _data.Cart.Capacity || (_evacuation is not null && _unsecured[target] > 0));
             return cart.Sent || worthIt
                 ? Leg(cart with { Sent = false }, CartPhase.Outbound, target)
                 : cart with { Phase = CartPhase.Parked };
         }
 
-        private Cart Leg(Cart cart, CartPhase phase, string zone) => cart with
+        private Cart Leg(Cart cart, CartPhase phase, string zone)
         {
-            Phase = phase,
-            RouteZone = zone,
-            StartTick = _tick,
-            DueTick = _tick + SimTime.ToTicks(_data.CartSeconds[zone] / 2),
-        };
+            // Atemtakt: Wer losfährt, während der Riese ausatmet, ist auf diesem Weg schneller.
+            var speed = _giant.IsExhaling && _data.BreathZones.Contains(zone) ? _data.Balance.ExhaleSpeed : 1;
+            return cart with
+            {
+                Phase = phase,
+                RouteZone = zone,
+                StartTick = _tick,
+                DueTick = _tick + SimTime.ToTicks(_data.CartSeconds[zone] / 2 / speed),
+            };
+        }
 
         public void AdvanceGiant()
         {
             var offset = state.IsFirstRun ? _data.Balance.FirstRun.RestOffsetAt(_tick) : 0;
-            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise), offset, _effects.Sum(e => e.PerTick));
+            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), offset, _effects.Sum(e => e.PerTick));
             var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
             _effects.Clear();
             _effects.AddRange(running);
@@ -277,17 +315,38 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             foreach (var e in step.Events)
             {
                 _events.Add(new GiantDid(_tick, e));
-                if (e is Twitch twitch && _unsecured[twitch.ZoneKey] > 0)
+                if (e is Twitch twitch)
                 {
-                    var amount = _unsecured[twitch.ZoneKey] * _data.Balance.TwitchLoss;
-                    _unsecured[twitch.ZoneKey] -= amount;
-                    _dropped += amount;
-                    _events.Add(new GoldDropped(_tick, twitch.ZoneKey, amount));
+                    Shake(twitch.ZoneKey);
                 }
                 else if (e is WakeStarted wake && _evacuation is null)
                 {
                     StartEvacuation(EndReason.Woke, wake.StandUpTick);
                 }
+            }
+        }
+
+        private NoiseSource Damped(NoiseSource source) => source with
+        {
+            PerSecond = source.PerSecond * _machines.Where(m => m.ZoneKey == source.ZoneKey)
+                .Select(m => _data.Machines[m.Key].ZoneNoise).DefaultIfEmpty(1).Min(),
+        };
+
+        private void Shake(string zone)
+        {
+            if (_unsecured[zone] > 0)
+            {
+                var amount = _unsecured[zone] * _data.Balance.TwitchLoss;
+                _unsecured[zone] -= amount;
+                _dropped += amount;
+                _events.Add(new GoldDropped(_tick, zone, amount));
+            }
+
+            if (_evacuation is null)
+            {
+                var vein = new Vein(++_veinsRevealed, zone, _tick + SimTime.ToTicks(_data.Balance.Vein.Seconds));
+                _veins.Add(vein);
+                _events.Add(new VeinRevealed(_tick, vein));
             }
         }
 
@@ -318,6 +377,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Tick = _tick + 1,
                 Giant = _giant,
                 Machines = _machines,
+                MachinesPlaced = _machinesPlaced,
+                Veins = _veins,
+                VeinsRevealed = _veinsRevealed,
                 Carts = _carts,
                 ToolsUsed = _toolsUsed,
                 Effects = _effects,

@@ -1,12 +1,14 @@
 using System.Text.Json;
 using GiantCore;
+using GiantCore.Noise;
 using SleepingGiant.Core.Meta;
+using SleepingGiant.Core.Mining;
 using SleepingGiant.Core.Tools;
 
 namespace SleepingGiant.Core;
 
-/// <summary>Abbaumaschine aus machines.json. Lärm und Ertrag pro Sekunde.</summary>
-public sealed record MachineDefinition(int Id, string Key, double Noise, double Yield, double Cost, bool Switchable);
+/// <summary>Maschine aus machines.json. Lärm und Ertrag pro Sekunde, <see cref="ZoneNoise"/> unter 1 dämpft allen Lärm ihrer Zone.</summary>
+public sealed record MachineDefinition(int Id, string Key, double Noise, double ZoneNoise, double Yield, double Cost, bool Switchable);
 
 public sealed record CartDefinition(int Id, string Key, double Noise, double Capacity, double Cost);
 
@@ -23,13 +25,21 @@ public sealed record Stock(IReadOnlyDictionary<string, int> Machines, int Carts)
 /// <summary>Was für einen Lauf bereitsteht.</summary>
 public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Carts, IReadOnlyList<string> Tools);
 
+/// <summary>Zone, die sich in der Werkstatt freischalten lässt.</summary>
+public sealed record ZoneOffer(string Key, double Cost);
+
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
-    IReadOnlyList<string> Zones, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
+    VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
 
-/// <summary>Alle Spieldaten für einen Lauf auf einem bestimmten Riesen.</summary>
+/// <summary>
+/// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
+/// dort zuckt, <see cref="AllZones"/> hat alle.
+/// </summary>
 public sealed record GameData(
     GiantDefinition Giant,
+    IReadOnlyList<Zone> AllZones,
+    IReadOnlySet<string> BreathZones,
     IReadOnlyDictionary<string, double> PhaseYield,
     IReadOnlyDictionary<string, double> CartSeconds,
     IReadOnlyDictionary<string, MachineDefinition> Machines,
@@ -53,7 +63,7 @@ public sealed record GameData(
 
     private sealed record PhaseGold(string Key, double Yield);
 
-    private sealed record ZoneGold(string Key, double CartSeconds);
+    private sealed record ZoneGold(string Key, double CartSeconds, IReadOnlyList<string> Traits);
 
     private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones);
 
@@ -101,6 +111,10 @@ public sealed record GameData(
         };
     }
 
+    /// <summary>Dieselben Daten mit genau diesen offenen Zonen.</summary>
+    public GameData WithZones(IReadOnlyCollection<string> open) =>
+        this with { Giant = Giant with { Zones = AllZones.Where(z => open.Contains(z.Key)).ToArray() } };
+
     private GameData WithMachine(MachineDefinition machine) =>
         this with { Machines = new Dictionary<string, MachineDefinition>(Machines) { [machine.Key] = machine } };
 
@@ -116,6 +130,10 @@ public sealed record GameData(
         var stocks = new[] { balance.Start, balance.Limits, balance.Reference };
 
         Check(open.Count > 0 && open.All(k => giant.Zones.Any(z => z.Key == k)), "zones: unbekannte oder keine Zone");
+        Check(balance.ZoneOffers.All(o => o.Cost >= 0 && !open.Contains(o.Key) && giant.Zones.Any(z => z.Key == o.Key)),
+            "zoneOffers: unbekannte oder schon offene Zone");
+        Check(balance.Vein is { Seconds: > 0, Yield: >= 1 } && balance.ExhaleSpeed >= 1, "vein.seconds > 0, vein.yield und exhaleSpeed >= 1 erwartet");
+        Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1), "machines: zoneNoise über 0 und höchstens 1 erwartet");
         Check(stocks.All(s => s.Carts >= 0 && s.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0)),
             "start, limits, reference: unbekannte Maschine oder negative Anzahl");
         Check(balance.PriceGrowth >= 1, "priceGrowth muss mindestens 1 sein");
@@ -125,8 +143,9 @@ public sealed record GameData(
         Check(machines.Cart.Capacity > 0 && gold.Zones.All(z => z.CartSeconds > 0), "Wagen: capacity und cartSeconds > 0 erwartet");
 
         return new GameData(
-            // Der Riese zuckt nur in Zonen, die im Lauf offen sind.
             giant with { Zones = giant.Zones.Where(z => open.Contains(z.Key)).ToArray() },
+            giant.Zones,
+            gold.Zones.Where(z => z.Traits.Contains("atemtakt")).Select(z => z.Key).ToHashSet(),
             gold.Phases.ToDictionary(p => p.Key, p => p.Yield),
             gold.Zones.ToDictionary(z => z.Key, z => z.CartSeconds),
             machines.Machines.ToDictionary(m => m.Key),

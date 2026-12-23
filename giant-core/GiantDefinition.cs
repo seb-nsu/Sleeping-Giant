@@ -21,6 +21,8 @@ public sealed record GiantDefinition(
     IReadOnlyList<double> TwitchAt,
     TwitchRule Twitch,
     WakeRule Wake,
+    BreathRule Breath,
+    HandCloseRule? HandClose,
     IReadOnlyList<Zone> Zones)
 {
     private static readonly JsonSerializerOptions Json = new()
@@ -54,6 +56,10 @@ public sealed record GiantDefinition(
         Check(StartUnrest >= 0 && StartUnrest < Wake.At, "startUnrest muss unter wake.at liegen");
         Check(TwitchAt.All(x => x > 0 && x < Wake.At), "twitchAt muss zwischen 0 und wake.at liegen");
         Check(Twitch.OmenSeconds > 0 && Twitch.RearmBelow > 0, "twitch: omenSeconds und rearmBelow müssen > 0 sein");
+        Check(Breath.CalmSeconds > 0 && Breath.WildSeconds > 0 && Breath.HoldChance is >= 0 and <= 1 && Breath.HoldFactor >= 0,
+            "breath: Sekunden > 0, holdChance von 0 bis 1 und holdFactor >= 0 erwartet");
+        Check(HandClose is null || (Zones.Any(z => z.Key == HandClose.ZoneKey) && HandClose.From < Wake.At && HandClose.RearmBelow > 0
+            && HandClose.OmenSeconds > 0 && HandClose.ClosedSeconds > 0), "handClose: bekannte Zone, from unter wake.at und Zeiten > 0 erwartet");
         Check(Zones.Count > 0 && Zones.Select(z => z.Key).Distinct().Count() == Zones.Count, "zones: mindestens eine, keine doppelt");
         Check(Zones.All(z => z.Noise > 0 && z.TwitchWeight >= 0) && Zones.Any(z => z.TwitchWeight > 0),
             "zones: noise > 0, twitchWeight >= 0 und mindestens eines > 0 erwartet");

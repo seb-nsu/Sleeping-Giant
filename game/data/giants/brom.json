@@ -14,10 +14,12 @@
   "twitchAt": [60, 80],
   "twitch": { "omenSeconds": 3, "rearmBelow": 15 },
   "wake": { "at": 100, "standUpSeconds": 12 },
+  "breath": { "calmSeconds": 6, "wildSeconds": 1.7, "holdChance": 0.35, "holdFactor": 0.15 },
+  "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 20 },
   "turnOver": null,
   "zones": [
     { "key": "brustkorb", "noise": 1.0, "twitchWeight": 1, "cartSeconds": 8, "traits": ["atemtakt"] },
     { "key": "schulter", "noise": 1.0, "twitchWeight": 2, "cartSeconds": 10, "traits": ["zuckt_oft"] },
-    { "key": "hand", "noise": 1.2, "twitchWeight": 1, "cartSeconds": 9, "traits": ["schliesst_sich"] }
+    { "key": "hand", "noise": 1.2, "twitchWeight": 1, "cartSeconds": 6, "traits": ["schliesst_sich"] }
   ]
 }

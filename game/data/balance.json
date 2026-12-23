@@ -5,9 +5,12 @@
   "slowMotion": 0.7,
   "handYield": 1,
   "firstRun": { "fromSeconds": 120, "toSeconds": 240, "restRise": 120 },
+  "vein": { "seconds": 20, "yield": 2 },
+  "exhaleSpeed": 1.3,
   "zones": ["brustkorb", "schulter"],
+  "zoneOffers": [{ "key": "hand", "cost": 600 }],
   "start": { "machines": { "hacke": 1, "bohrer": 1 }, "carts": 1 },
-  "limits": { "machines": { "hacke": 6, "bohrer": 8 }, "carts": 8 },
+  "limits": { "machines": { "hacke": 6, "bohrer": 8, "daempfer": 3 }, "carts": 8 },
   "priceGrowth": 2.4,
   "reference": { "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
 }

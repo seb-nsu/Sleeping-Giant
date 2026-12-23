@@ -45,6 +45,28 @@ public class WorkshopTests
     }
 
     [Fact]
+    public void Buy_Zone_OpensItInTheNextRun()
+    {
+        Assert.DoesNotContain("hand", Shop.Prepare(Rich).Start(1, false).Unsecured.Keys);
+        var profile = Shop.Buy(Rich, "hand");
+        Assert.Equal((99400, Offer.Owned), (profile.Gold, Shop.Check(profile, "hand")));
+        Assert.Equal(["brustkorb", "schulter", "hand"], Shop.Prepare(profile).Start(1, false).Unsecured.Keys);
+    }
+
+    [Fact]
+    public void Profile_FromVersionOne_LoadsWithoutLosingAnything()
+    {
+        const string old = """
+            { "version": 1, "gold": 321.5, "runs": 4, "best": 900, "machines": { "hacke": 3, "bohrer": 2 }, "carts": 2,
+              "tools": ["glocke"], "upgrades": ["bohrkopf"] }
+            """;
+        var profile = Profile.Load(old);
+        Assert.Equal((Profile.CurrentVersion, 321.5, 4, 900, 2), (profile.Version, profile.Gold, profile.Runs, profile.Best, profile.Carts));
+        Assert.Equal((3, "glocke", "bohrkopf"), (profile.Machines["hacke"], profile.Tools[0], profile.Upgrades[0]));
+        Assert.Empty(profile.Zones);
+    }
+
+    [Fact]
     public void Upgrades_NeedTheirPredecessorAndAreBoughtOnce()
     {
         Assert.Equal(Offer.Locked, Shop.Check(Rich, "oel"));
@@ -84,7 +106,7 @@ public class WorkshopTests
 
     [Fact]
     public void Profile_FromNewerVersion_Throws() =>
-        Assert.Throws<InvalidDataException>(() => Profile.Load((Rich with { Version = 2 }).Save()));
+        Assert.Throws<InvalidDataException>(() => Profile.Load((Rich with { Version = 3 }).Save()));
 
     [Theory]
     [InlineData("yield.bohrer", "yield.laser")]

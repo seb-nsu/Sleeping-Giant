@@ -9,15 +9,31 @@ namespace SleepingGiant;
 /// <summary>Leiste, Lauf-Timer, Lagerstand und Abrechnung. Unruhe und Phase tauchen hier nie auf (Konzept Abschnitt 5).</summary>
 public partial class Hud : CanvasLayer
 {
+    // Tasten auf Tastatur und Gamepad.
+    private static readonly Dictionary<string, (string Key, string Pad)> Keys = new()
+    {
+        ["hacke"] = ("1", "←"), ["bohrer"] = ("2", "↑"), ["wagen"] = ("3", "X"), ["daempfer"] = ("4", "→"),
+        ["glocke"] = ("Q", "LB"), ["spieluhr"] = ("E", "RB"),
+    };
+
     private readonly Dictionary<string, Button> _tools = [];
+    private readonly Panel _pointer = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(26, 26), Visible = false };
     private readonly Label _timer = new(), _storage = new(), _hint = new(), _zone = new(), _title = new(), _result = new();
     private readonly PanelContainer _panel = new();
     private readonly SubViewportContainer _eye = new() { Stretch = true };
-    private Button _retreat = null!;
+    private readonly HBoxContainer _bar = new();
+    private Button _retreat = null!, _next = null!;
 
     public event Action<string>? ToolPressed;
     public event Action? RetreatPressed;
     public event Action? ContinuePressed;
+
+    /// <summary>Die Abrechnung. Nach dem Erwachen erscheint sie erst, wenn Brom steht.</summary>
+    public bool ResultVisible
+    {
+        get => _panel.Visible;
+        set => _panel.Visible = value;
+    }
 
     public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.6f };
 
@@ -30,15 +46,16 @@ public partial class Hud : CanvasLayer
         Put(root, _timer, Control.LayoutPreset.TopLeft, new Vector2(24, 16), 26);
         Put(root, _storage, Control.LayoutPreset.TopLeft, new Vector2(24, 52), 32);
         _storage.AddThemeColorOverride("font_color", new Color(1, 0.8f, 0.3f));
-        Put(root, _hint, Control.LayoutPreset.BottomLeft, new Vector2(24, -112), 18);
+        Put(root, _hint, Control.LayoutPreset.BottomLeft, new Vector2(24, -138), 18);
+        (_hint.OffsetBottom, _hint.VerticalAlignment) = (-86, VerticalAlignment.Bottom);
         Put(root, _zone, Control.LayoutPreset.TopLeft, Vector2.Zero, 20);
 
-        var bar = new HBoxContainer();
+        var bar = _bar;
         bar.AddThemeConstantOverride("separation", 10);
         root.AddChild(bar);
         bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
         (bar.OffsetLeft, bar.OffsetRight, bar.OffsetTop, bar.OffsetBottom) = (24, -24, -80, -24);
-        foreach (var key in new[] { "hacke", "bohrer", "wagen", "glocke", "spieluhr" })
+        foreach (var key in Keys.Keys)
         {
             _tools[key] = MakeButton(() => ToolPressed?.Invoke(key));
             _tools[key].ToggleMode = key is not ("glocke" or "spieluhr");
@@ -47,7 +64,6 @@ public partial class Hud : CanvasLayer
 
         bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         _retreat = MakeButton(() => RetreatPressed?.Invoke());
-        _retreat.Text = Tr("RETREAT");
         bar.AddChild(_retreat);
 
         // Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.
@@ -70,17 +86,23 @@ public partial class Hud : CanvasLayer
 
         _title.AddThemeFontSizeOverride("font_size", 34);
         _result.AddThemeFontSizeOverride("font_size", 24);
-        var next = MakeButton(() => ContinuePressed?.Invoke());
-        next.Text = Tr("TO_WORKSHOP");
+        _next = MakeButton(() => ContinuePressed?.Invoke());
         box.AddChild(_title);
         box.AddChild(_result);
-        box.AddChild(next);
+        box.AddChild(_next);
         margin.AddChild(box);
         _panel.AddChild(margin);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(center);
         center.AddChild(_panel);
+        ResultVisible = false;
+
+        var ring = new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.12f), BorderColor = new Color(1, 0.85f, 0.4f), AntiAliasing = true };
+        ring.SetBorderWidthAll(3);
+        ring.SetCornerRadiusAll(13);
+        _pointer.AddThemeStyleboxOverride("panel", ring);
+        root.AddChild(_pointer);
     }
 
     public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected)
@@ -92,16 +114,26 @@ public partial class Hud : CanvasLayer
         {
             var isTool = engine.Data.Tools.ContainsKey(key);
             var remaining = key == "wagen" ? 1 : isTool ? engine.UsesLeft(state, key) : engine.Remaining(state, key);
-            button.Visible = !isTool || engine.Loadout.Tools.Contains(key);
-            button.Text = key == "wagen" ? Tr("CART") : Format($"{(isTool ? "TOOL" : "MACHINE")}_{key.ToUpperInvariant()}", remaining);
+            button.Visible = key == "wagen" || (isTool ? engine.Loadout.Tools.Contains(key) : engine.Loadout.Machines.GetValueOrDefault(key) > 0);
+            button.Text = $"{(Pad.Active ? Keys[key].Pad : Keys[key].Key)}  " + (key == "wagen" ? Tr("CART") : $"{Tr($"ITEM_{key.ToUpperInvariant()}")} ({remaining})");
             button.Disabled = state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null));
             button.SetPressedNoSignal(selected == key || (key == "wagen" && cartSelected));
         }
 
         _retreat.Disabled = state.Evacuation is not null;
-        _hint.Text = Tr(state.Evacuation is not null ? "HINT_EVACUATE" : selected is null ? "HINT_DIG" : "HINT_PLACE");
+        _retreat.Text = Tr(Pad.Active ? "RETREAT_PAD" : "RETREAT");
+        _next.Text = Tr(Pad.Active ? "TO_WORKSHOP_PAD" : "TO_WORKSHOP");
+        _hint.Text = Tr((state.Evacuation is not null ? "HINT_EVACUATE" : cartSelected || selected == "wagen" ? "HINT_CART" : selected is null ? "HINT_DIG" : "HINT_PLACE")
+            + (Pad.Active ? "_PAD" : ""));
+        _hint.Visible = _bar.Visible = _timer.Visible = state.Result is null;
         _eye.Visible = state.Evacuation is not null && state.Result is null;
-        _panel.Visible = state.Result is not null;
+    }
+
+    /// <summary>Zeiger für das Gamepad, null blendet ihn aus.</summary>
+    public void ShowPointer(Vector2? at)
+    {
+        _pointer.Visible = at is not null;
+        _pointer.Position = (at ?? Vector2.Zero) - _pointer.Size / 2;
     }
 
     public void ShowZone(string? zone, Vector2 at)
@@ -114,7 +146,7 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    public void ShowResult(RunResult result, int best)
+    public void SetResult(RunResult result, int best)
     {
         _title.Text = Tr(result.Reason switch
         {
