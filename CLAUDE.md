@@ -23,7 +23,9 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
 - `tools/ton/musik.py`: macht aus ACE-Step-Rohlingen die Schleifen in `game/assets/musik/`; Herkunft in `docs/ki-protokoll.csv`.
 - `tools/ton/geraeusche.py`: wählt aus Stable-Audio-Rohlingen die Geräusche in `game/assets/geraeusche/`. Herz, Atem und die übrigen Vorzeichen berechnet `SynthAudio.cs`.
-- `tools/modelle/graubox.py`: baut alle Modelle unter `game/assets/modelle/` mit Blender im Hintergrund neu.
+- `tools/modelle/graubox.py`: baut alle Modelle außer Brom unter `game/assets/modelle/` mit Blender im Hintergrund neu.
+- Brom ist ein Blockbench-Projekt: `E:\Claude\Spiele-Basis\assets\sleeping-giant\quelle\brom.bbmodel`. `tools/modelle/brom.py` baut es neu
+  (überschreibt Handarbeit in Blockbench). Ausgabe als glTF, binär, Texturen eingebettet, Maßstab 16, nach `game/assets/modelle/brom.glb`.
 
 ## Arbeitsweise im Repo
 

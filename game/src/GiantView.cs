@@ -26,7 +26,7 @@ public partial class GiantView : Node3D
     /// <summary>Atemwolke vor dem Mund. Zeigt das Ausatmen, nach dem sich die Wagen richten.</summary>
     private readonly CpuParticles3D _puff = new()
     {
-        Position = new Vector3(5.3f, 1, 1.75f), Amount = 14, Lifetime = 1.5, Emitting = false,
+        Position = new Vector3(5.55f, 1.35f, 1.7f), Amount = 14, Lifetime = 1.5, Emitting = false,
         EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.12f,
         Direction = new Vector3(-1, 0.35f, 0.8f), Spread = 14, Gravity = new Vector3(0, 0.15f, 0), InitialVelocityMin = 0.45f, InitialVelocityMax = 0.8f,
         ScaleAmountMin = 0.6f, ScaleAmountMax = 1.3f, ScaleAmountCurve = Scenery.Swell(),
@@ -50,14 +50,14 @@ public partial class GiantView : Node3D
     /// <summary>Wie weit die Finger gekrümmt sind, 0 offen, 1 geschlossen.</summary>
     public float CurlTarget { get; set; }
 
-    public Vector3 EyePosition => Part("Auge").Node.GlobalPosition;
+    public Vector3 EyePosition => (Part("Auge").Node.GlobalPosition + Part("Auge2").Node.GlobalPosition) / 2;
 
     public override void _Ready()
     {
         var model = Look.Load("brom");
         AddChild(model);
         AddChild(_puff);
-        foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Auge", "Lid" })
+        foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Auge", "Lid", "Auge2", "Lid2" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
             _parts[name] = (node, node.Scale, node.Position, node.Rotation);
@@ -147,11 +147,16 @@ public partial class GiantView : Node3D
         _open = Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);
         var flutter = unrest >= 85 && !awake ? Mathf.Max(0, Mathf.Sin(_time * 31)) * 0.22f * Wobble("lid", 4) : 0;
         var roll = unrest >= 65 && !awake ? Mathf.Sin(_time * 5) * 0.09f : 0;
-        var lid = Part("Lid");
-        lid.Node.Rotation = lid.Rotation + new Vector3(-1.75f * Mathf.Max(_open, flutter), 0, roll);
-        lid.Node.Scale = lid.Scale * new Vector3(1 + Mathf.Abs(roll) * 0.8f, 1, 1);
-        var eye = Part("Auge");
-        eye.Node.Rotation = eye.Rotation + new Vector3(0, awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 3, 0);
+        var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 3;
+        foreach (var side in new[] { "", "2" })
+        {
+            // Der Kopf liegt schräg: Lid und Auge drehen um die Achsen des Gesichts, nicht um die der Welt.
+            var lid = Part("Lid" + side);
+            lid.Node.Basis = (Basis.FromEuler(lid.Rotation) * new Basis(Vector3.Right, -1.75f * Mathf.Max(_open, flutter)) * new Basis(Vector3.Back, roll))
+                .ScaledLocal(lid.Scale * new Vector3(1 + Mathf.Abs(roll) * 0.8f, 1, 1));
+            var eye = Part("Auge" + side);
+            eye.Node.Basis = (Basis.FromEuler(eye.Rotation) * new Basis(Vector3.Up, look)).ScaledLocal(eye.Scale);
+        }
     }
 
     private static string PartOf(string zone) => zone switch

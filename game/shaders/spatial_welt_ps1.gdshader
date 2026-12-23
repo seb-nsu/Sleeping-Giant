@@ -2,10 +2,12 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque, specular_disabled;
 
 // PS1-Look für alle Modelle (Forward+): Ecken rasten auf ein grobes Raster ein, die Oberfläche bekommt aus
-// ihrer Lage im Modell grobe Farbkörner. Braucht keine UVs und keine Texturen. Nach dem Shader aus Two behind the wheel.
+// ihrer Lage im Modell grobe Farbkörner. Gemalte Modelle aus Blockbench bringen stattdessen eine Textur mit. Nach dem Shader aus Two behind the wheel.
 // Aufwand: zwei Rauschabfragen je Bildpunkt.
 
 uniform vec4 albedo : source_color = vec4(1.0);
+/// Gemalte Textur. Ohne Textur weiß, dann zählt nur albedo.
+uniform sampler2D painted : source_color, filter_nearest, repeat_disable, hint_default_white;
 uniform float glow = 0.0;
 /// Körner je Meter im Modell und Streckung je Achse (Holzmaserung läuft längs).
 uniform vec3 grain_scale = vec3(9.0);
@@ -43,7 +45,8 @@ void fragment() {
 	vec3 cell = floor(model_position * grain_scale + 0.013);
 	float fine = hash(cell + 100.0) - 0.5;
 	float broad = value_noise(cell * 0.13 + 50.0) - 0.5;
-	ALBEDO = albedo.rgb * (1.0 + fine * grain + broad * 2.0 * patches);
+	vec3 base = albedo.rgb * texture(painted, UV).rgb;
+	ALBEDO = base * (1.0 + fine * grain + broad * 2.0 * patches);
 	ROUGHNESS = 1.0;
-	EMISSION = albedo.rgb * glow;
+	EMISSION = base * glow;
 }

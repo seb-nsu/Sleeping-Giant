@@ -2,6 +2,14 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, neuer Brom
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| E-02 Look des Riesen | Blockbench-Modell mit PS1-Shader | Sebastian: „mache ihn neu“. Damit ist E-02 entschieden. |
+| Gestalt | Troll mit rostrotem Bart, Hauern, zwei Augen, Moos und Bäumen auf dem Körper | Vorschlag von Claude, wartet auf Sebastians Urteil. |
+| Textur | gemalt, 1024 × 512, von `tools/modelle/brom.py` berechnet | Keine KI-Bilder, kostet nichts. Die übrigen Modelle behalten die berechnete Körnung. |
+
 ## 23.12.2026, Phase 3, Block 3
 
 Anlass ist Sebastians Hinweis: Der Riese wirkt immer noch klein, ein Lauf soll länger dauern. Die Umsetzung ist mein Vorschlag.
