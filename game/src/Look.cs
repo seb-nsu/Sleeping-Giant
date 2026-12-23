@@ -21,7 +21,7 @@ public static class Look
                 if (mesh.Mesh.SurfaceGetMaterial(i) is StandardMaterial3D flat)
                 {
                     mesh.SetSurfaceOverrideMaterial(i, flat.AlbedoTexture is { } painted
-                        ? Painted(painted, child.Name.ToString().StartsWith("Auge") ? 0.3f : 0)
+                        ? Painted(painted, Glow(child.Name))
                         : Material(flat.ResourceName, flat.AlbedoColor));
                 }
             }
@@ -30,15 +30,30 @@ public static class Look
         return node;
     }
 
-    /// <summary>Material mit gemalter Textur, zum Beispiel für Brom aus Blockbench.</summary>
+    /// <summary>Wie stark ein gemaltes Teil von selbst leuchtet. Entscheidet der Name aus Blockbench.</summary>
+    private static float Glow(string part) => part switch
+    {
+        _ when part.StartsWith("Auge") => 0.3f,
+        _ when part.StartsWith("Gold") || part.StartsWith("Ladung") => 0.22f,
+        _ when part.StartsWith("Glut") || part.StartsWith("Licht") => 0.8f,
+        _ => 0,
+    };
+
+    /// <summary>Material mit gemalter Textur aus Blockbench.</summary>
     private static ShaderMaterial Painted(Texture2D texture, float glow)
     {
+        var key = $"{texture.GetInstanceId()} {glow}";
+        if (Cache.TryGetValue(key, out var known))
+        {
+            return known;
+        }
+
         var material = new ShaderMaterial { Shader = Surface };
         material.SetShaderParameter("painted", texture);
         material.SetShaderParameter("grain", 0f);
         material.SetShaderParameter("patches", 0f);
         material.SetShaderParameter("glow", glow);
-        return material;
+        return Cache[key] = material;
     }
 
     /// <summary>Material zu einem Farbnamen aus tools/modelle/graubox.py.</summary>

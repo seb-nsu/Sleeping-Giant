@@ -44,6 +44,12 @@ REIHEN = {
     "horn": farben("3a3025", "5b4c38", "7d6b4e", "a08d69", "bfae88", "d9cba6", "ece2c3"),
     "auge": farben("4a3a24", "7a6236", "ab8f52", "d0b878", "e6d59c", "f2e7bd", "faf4da"),
     "nadel": farben("0c1a18", "12271f", "1a3728", "254a32", "33603d", "467849", "5f9058"),
+    "rot": farben("2a0f10", "4c1715", "74231b", "9c3524", "bf5030", "d87848", "eda877"),
+    "gold": farben("5a3208", "8a5410", "b97a18", "e0a024", "f7c53c", "ffe070", "fff6bd"),
+    "holz": farben("24140c", "3c2314", "583620", "774c2c", "956740", "b18557", "cda878"),
+    "stein": farben("1d2126", "31373d", "485057", "616a70", "7d868a", "9ba2a3", "bcc0bd"),
+    "wolle": farben("4a4038", "6b5f52", "8c7e6c", "aa9c86", "c5b8a0", "ddd2bb", "f0e8d6"),
+    "gesicht": farben("4a2418", "743c28", "9c5a3e", "c07c58", "d99a74", "ebb893", "f8d5b6"),
     "pilz": farben("35100c", "571a12", "7c281a", "a03a24", "bf5233", "d87a55", "edb394"),
 }
 BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) + 0.5) / 16
@@ -662,26 +668,27 @@ def groesse(f):
     return max(4, round(lang * f.dichte * 0.90)), max(6, round(um * f.dichte * 0.90))
 
 
-def packen(massen):
-    """Regale: hohe Stücke zuerst, mit einem Bildpunkt Rand."""
+def packen(massen, atlas):
+    """Regale: hohe Stücke zuerst, mit einem Bildpunkt Rand. Passt es nicht, kommt None."""
     orte, x, y, zeile = {}, 0, 0, 0
     for i in sorted(range(len(massen)), key=lambda i: -massen[i][0]):
         h, b = massen[i][0] + 2, massen[i][1] + 2
-        if x + b > ATLAS[0]:
+        if x + b > atlas[0]:
             x, y, zeile = 0, y + zeile, 0
         orte[i] = (x + 1, y + 1)
         x, zeile = x + b, max(zeile, h)
-    assert y + zeile <= ATLAS[1], f"Atlas zu klein: {y + zeile} Zeilen"
-    return orte, y + zeile
+    return (orte, y + zeile) if y + zeile <= atlas[1] else None
 
 
-def main():
-    ziel = Path(sys.argv[1])
-    alle = teile()
+def bauen(ziel, name, alle, atlanten, gruppe=None, glatt=True):
+    """Malt alle Teile und schreibt ein Blockbench-Projekt. Es nimmt den ersten Atlas, in den alles passt.
+
+    gruppe: (Name, Drehpunkt) für die Teile, die eine Gruppe nennen.
+    """
     welt = []
-    for name, dreh, winkel, flaechen, _ in alle:
+    for _, dreh, winkel, flaechen, _ in alle:
         for f in flaechen:
-            if name[:4] in ("Auge", "Lid", "Lid2"):
+            if winkel:
                 w = math.radians(winkel)
                 m = np.array([[math.cos(w), -math.sin(w), 0], [math.sin(w), math.cos(w), 0], [0, 0, 1]])
                 welt.append(f.p @ m.T + dreh)
@@ -690,8 +697,9 @@ def main():
     ziele = np.concatenate([dreiecke(p) for p, (n, *_) in zip(welt, [(t[0],) for t in alle for _ in t[3]]) if n not in ("Finger", "Lid", "Lid2")])
     flache = [f for t in alle for f in t[3]]
     massen = [groesse(f) for f in flache]
-    orte, zeilen = packen(massen)
-    atlas = np.zeros((ATLAS[1], ATLAS[0], 3))
+    breite, hoehe_ = next(a for a in atlanten if packen(massen, a))
+    orte, zeilen = packen(massen, (breite, hoehe_))
+    atlas = np.zeros((hoehe_, breite, 3))
     for i, (f, p) in enumerate(zip(flache, welt)):
         h, b = massen[i]
         ao = verdeckung(p.reshape(-1, 3), normalen(p).reshape(-1, 3), ziele)
@@ -700,7 +708,7 @@ def main():
         atlas[y - 1:y + h + 1, x - 1:x + b + 1] = bild
 
     elemente, kinder, i = [], [], 0
-    for name, dreh, winkel, flaechen, _ in alle:
+    for teil, dreh, winkel, flaechen, _ in alle:
         lokal = np.zeros(3) if winkel else np.array(dreh)
         ecken, seiten = {}, {}
         for f in flaechen:
@@ -726,27 +734,30 @@ def main():
                             uv[e] = [round(ox + (s + 0.5 if pol else ss) / (p.shape[1] - 1) * b, 3), round(oy + zz / (p.shape[0] - 1) * h, 3)]
                     if len(folge) >= 3:
                         seiten[f"f{len(seiten):x}"] = {"uv": uv, "vertices": folge, "texture": 0}
-        kennung = str(uuid.uuid5(uuid.NAMESPACE_URL, "brom/" + name))
-        elemente.append({"name": name, "color": 0, "origin": [round(float(v) * EINHEIT, 4) for v in dreh], "rotation": [0, 0, winkel], "shading": "smooth", "export": True,
+        kennung = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/{teil}"))
+        elemente.append({"name": teil, "color": 0, "origin": [round(float(v) * EINHEIT, 4) for v in dreh], "rotation": [0, 0, winkel], "shading": "smooth" if glatt else "flat", "export": True,
                          "visibility": True, "locked": False, "render_order": "default", "allow_mirror_modeling": True, "vertices": ecken, "faces": seiten, "type": "mesh", "uuid": kennung})
         kinder.append(kennung)
 
     puffer = io.BytesIO()
     Image.fromarray(np.clip(atlas, 0, 255).astype(np.uint8)).save(puffer, "PNG", optimize=True)
-    gruppe = str(uuid.uuid5(uuid.NAMESPACE_URL, "brom/Kopf"))
-    im_kopf = [k for k, t in zip(kinder, alle) if t[4]]
+    gruppen, aussen = [], kinder
+    if gruppe:
+        kennung = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/{gruppe[0]}"))
+        drin = [k for k, t in zip(kinder, alle) if t[4]]
+        aussen = [k for k in kinder if k not in drin] + [{"uuid": kennung, "isOpen": True, "children": drin}]
+        gruppen = [{"name": gruppe[0], "uuid": kennung, "export": True, "visibility": True, "origin": [v * EINHEIT for v in gruppe[1]], "rotation": [0, 0, 0], "color": 0}]
     projekt = {
-        "meta": {"format_version": "5.0", "model_format": "free", "box_uv": False}, "name": "brom", "resolution": {"width": ATLAS[0], "height": ATLAS[1]}, "elements": elemente,
-        "groups": [{"name": "Kopf", "uuid": gruppe, "export": True, "visibility": True, "origin": [4.6 * EINHEIT, 0.8 * EINHEIT, -0.3 * EINHEIT], "rotation": [0, 0, 0], "color": 0}],
-        "outliner": [k for k in kinder if k not in im_kopf] + [{"uuid": gruppe, "isOpen": True, "children": im_kopf}],
-        "textures": [{"name": "brom", "id": "0", "width": ATLAS[0], "height": ATLAS[1], "uv_width": ATLAS[0], "uv_height": ATLAS[1], "render_mode": "default", "render_sides": "auto", "visible": True,
-                      "internal": True, "saved": True, "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, "brom/textur")), "source": "data:image/png;base64," + base64.b64encode(puffer.getvalue()).decode()}],
+        "meta": {"format_version": "5.0", "model_format": "free", "box_uv": False}, "name": name, "resolution": {"width": breite, "height": hoehe_}, "elements": elemente,
+        "groups": gruppen, "outliner": aussen,
+        "textures": [{"name": name, "id": "0", "width": breite, "height": hoehe_, "uv_width": breite, "uv_height": hoehe_, "render_mode": "default", "render_sides": "auto", "visible": True,
+                      "internal": True, "saved": True, "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{name}/textur")), "source": "data:image/png;base64," + base64.b64encode(puffer.getvalue()).decode()}],
     }
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(json.dumps(projekt), encoding="utf-8")
     ziel.with_suffix(".png").write_bytes(puffer.getvalue())
-    print(f"{ziel}: {sum(len(e['faces']) for e in elemente)} Flächen, Atlas {zeilen} von {ATLAS[1]} Zeilen belegt")
+    print(f"{ziel}: {sum(len(e['faces']) for e in elemente)} Flächen, Atlas {zeilen} von {hoehe_} Zeilen belegt")
 
 
 if __name__ == "__main__":
-    main()
+    bauen(Path(sys.argv[1]), "brom", teile(), [ATLAS], ("Kopf", (4.6, 0.8, -0.3)))

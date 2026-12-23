@@ -8,7 +8,8 @@ Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste obe
 | --- | --- | --- |
 | E-02 Look des Riesen | Blockbench-Modell mit PS1-Shader | Sebastian: „mache ihn neu“. Damit ist E-02 entschieden. |
 | Gestalt | Troll mit rostrotem Bart, Hauern, zwei Augen, Moos und Bäumen auf dem Körper | Vorschlag von Claude, wartet auf Sebastians Urteil. |
-| Textur | gemalt, 1024 × 512, von `tools/modelle/brom.py` berechnet | Keine KI-Bilder, kostet nichts. Die übrigen Modelle behalten die berechnete Körnung. |
+| Textur | gemalt, 1024 × 512, von `tools/modelle/brom.py` berechnet | Keine KI-Bilder, kostet nichts. Nur die Kulisse behält die berechnete Körnung. |
+| Maschinen, Wagen, Lager | im selben Stil neu, eigener Stand in Git | Sonst wirken sie neben Brom wie Platzhalter. Hängt an Sebastians Urteil zu Brom. |
 
 ## 23.12.2026, Phase 3, Block 3
 
