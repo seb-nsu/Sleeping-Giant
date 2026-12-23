@@ -21,7 +21,8 @@ public sealed class TestRun
     private readonly double _speed;
     private readonly bool _clicks;
     private int _wait = 3;
-    private int _frame;
+    private int _step;
+    private long _nextStep;
 
     private TestRun(string[] args)
     {
@@ -58,7 +59,8 @@ public sealed class TestRun
         new SendCart(0, 1, "brustkorb"), new SendCart(0, 2, "brustkorb"), new SendCart(0, 3, "schulter"),
     ];
 
-    /// <summary>Bedienung prüfen: jeder Schritt löst ein Eingabeereignis aus, 20 Bilder später muss es gewirkt haben.</summary>
+    /// <summary>Bedienung prüfen: jeder Schritt löst ein Eingabeereignis aus, eine halbe Sekunde Spielzeit später
+    /// muss es gewirkt haben. Gezählt wird in Spielschritten, damit die Bildrate keine Rolle spielt.</summary>
     public void Clicks(Node scene, RunState state, Func<string, Vector2> zone, Func<int, Vector2> machine)
     {
         if (!_clicks)
@@ -66,7 +68,11 @@ public sealed class TestRun
             return;
         }
 
-        var (step, frame) = (_frame / 20, _frame++ % 20);
+        if (state.Tick < _nextStep)
+        {
+            return;
+        }
+
         (string Name, Action Do, Func<bool> Worked)[] steps =
         [
             ("Warten", () => { }, () => true),
@@ -80,20 +86,22 @@ public sealed class TestRun
                 () => state.Carts.Any(c => c is { RouteZone: "schulter", IsDriving: true })),
             ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
-        if (step >= steps.Length)
+        if (_step > 0 && !steps[_step - 1].Worked())
+        {
+            GD.PrintErr($"ERROR: Klick-Test: {steps[_step - 1].Name}");
+            scene.GetTree().Quit(1);
+        }
+        else if (_step == steps.Length)
         {
             GD.Print("Klick-Test bestanden");
             scene.GetTree().Quit();
         }
-        else if (frame == 0)
+        else
         {
-            steps[step].Do();
+            steps[_step++].Do();
         }
-        else if (frame == 19 && !steps[step].Worked())
-        {
-            GD.PrintErr($"ERROR: Klick-Test: {steps[step].Name}");
-            scene.GetTree().Quit(1);
-        }
+
+        _nextStep = state.Tick + 5;
 
         void Key(Key key) => Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
 

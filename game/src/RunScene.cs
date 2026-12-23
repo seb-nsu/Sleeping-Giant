@@ -31,6 +31,7 @@ public partial class RunScene : Node3D
     private double _pending;
     private double _untilPick;
     private float _shake;
+    private Vector2 _mouse;
     private string? _tool;
     private int? _cart;
 
@@ -69,8 +70,7 @@ public partial class RunScene : Node3D
             Tick();
         }
 
-        var mouse = GetViewport().GetMousePosition();
-        var digging = DigZone(mouse) is not null;
+        var digging = DigZone(_mouse) is not null;
         _untilPick -= delta;
         if (digging && _untilPick <= 0)
         {
@@ -88,7 +88,7 @@ public partial class RunScene : Node3D
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);
         _hud.Show(_engine, _state, _tool, _cart is not null);
-        var zone = _state.Result is null ? ZoneAt(mouse) : null;
+        var zone = _state.Result is null ? ZoneAt(_mouse) : null;
         _hud.ShowZone(zone, zone is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(zone)));
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
@@ -100,7 +100,7 @@ public partial class RunScene : Node3D
 
     private void Tick()
     {
-        if (DigZone(GetViewport().GetMousePosition()) is { } zone)
+        if (DigZone(_mouse) is { } zone)
         {
             _commands.Add(new Dig(_state.Tick, zone));
         }
@@ -166,6 +166,15 @@ public partial class RunScene : Node3D
         }
 
         _hud.ShowResult(result, best);
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        // Position aus den Ereignissen statt vom Betriebssystem, damit der Klick-Test auch im Fenster stimmt.
+        if (@event is InputEventMouse mouse)
+        {
+            _mouse = mouse.Position;
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
