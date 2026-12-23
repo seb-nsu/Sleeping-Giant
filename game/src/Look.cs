@@ -40,7 +40,7 @@ public static class Look
     };
 
     /// <summary>Material mit gemalter Textur aus Blockbench.</summary>
-    private static ShaderMaterial Painted(Texture2D texture, float glow)
+    public static ShaderMaterial Painted(Texture2D texture, float glow = 0)
     {
         var key = $"{texture.GetInstanceId()} {glow}";
         if (Cache.TryGetValue(key, out var known))
@@ -56,7 +56,7 @@ public static class Look
         return Cache[key] = material;
     }
 
-    /// <summary>Material zu einem Farbnamen aus tools/modelle/graubox.py.</summary>
+    /// <summary>Material zu einem Farbnamen, für einfarbige Teile ohne Textur.</summary>
     public static ShaderMaterial Material(string name, Color color)
     {
         if (Cache.TryGetValue(name, out var known))

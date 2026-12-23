@@ -68,5 +68,5 @@ in 720p und hochgerechnet. Für die Endfassung in voller Auflösung neu aufnehme
 ## Offen
 
 - Titel entscheiden, danach Marken und andere Shops prüfen.
-- Lizenz der ACE-Step-Gewichte klären, bevor die Seite online geht.
-- Kapselbild (halb offenes Auge), Screenshots, Steam-Konto und App-ID.
+- Kapselbild und Screenshots liegen als Entwurf in `assets/sleeping-giant/referenzen/steam-entwurf-2026-12-23` (außerhalb des Repos), Urteil steht aus.
+- Steam-Konto und App-ID.

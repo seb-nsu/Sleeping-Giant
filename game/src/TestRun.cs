@@ -78,7 +78,7 @@ public sealed class TestRun
         var stock = _full ? data.Balance.Limits : data.Balance.Reference;
         return shop.NewProfile() with
         {
-            Gold = 5000, Runs = _laterRun ? 1 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+            Gold = 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
         };
     }

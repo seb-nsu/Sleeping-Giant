@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using GiantCore.Random;
 
@@ -10,6 +11,12 @@ public partial class Scenery : Node3D
     private const float Edge = -9;
 
     private static readonly Vector2 SkySize = new(80, 24);
+
+    // Größe von boden.png in Metern, siehe BODEN in tools/modelle/kulisse.py.
+    private static readonly Vector2 Painted = new(48, 20);
+
+    // Grubenlampen am Gleis und am Lager (x, z).
+    private static readonly Vector2[] Lanterns = [new(-3.55f, 3.75f), new(-1.35f, 3.78f), new(1.3f, 3.78f), new(2.95f, 3.2f)];
     private int _roll;
 
     public override void _Ready()
@@ -25,36 +32,56 @@ public partial class Scenery : Node3D
         });
         AddChild(new WorldEnvironment
         {
-            Environment = new Environment
+            Environment = new Godot.Environment
             {
-                BackgroundMode = Environment.BGMode.Color,
+                BackgroundMode = Godot.Environment.BGMode.Color,
                 BackgroundColor = new Color(0.02f, 0.03f, 0.08f),
-                AmbientLightSource = Environment.AmbientSource.Color,
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
                 AmbientLightColor = new Color(0.50f, 0.55f, 0.75f),
                 AmbientLightEnergy = 0.55f,
             },
         });
-        AddChild(new MeshInstance3D
-        {
-            Mesh = new PlaneMesh { Size = new Vector2(90, 40) },
-            Position = new Vector3(0, 0, Edge + 20),
-            MaterialOverride = Look.Material("boden", new Color(0.13f, 0.21f, 0.12f)),
-        });
+        // Unter dem gemalten Stück liegt einfarbige Wiese, falls die Kamera beim Aufstehen weiter hinaussieht.
+        AddGround(new Vector2(90, 40), -0.02f, Look.Material("boden", new Color(0.09f, 0.15f, 0.09f)));
+        AddGround(Painted, 0, Look.Painted(GD.Load<Texture2D>("res://assets/modelle/boden.png")));
 
         AddSky();
         var hills = Look.Load("berge");
-        (hills.Position, hills.Scale) = (new Vector3(0, 0, Edge - 1), new Vector3(0.75f, 0.42f, 0.42f));
+        hills.Position = new Vector3(0, 0, Edge - 1);
         AddChild(hills);
 
         // Waldrand hinter Brom, davor Wiese. Der Weg der Wagen bleibt frei.
-        Scatter("tanne", 220, new Rect2(-24, Edge + 0.3f, 46, 4.6f), 0.4f, 0.75f);
-        Scatter("fels", 14, new Rect2(-14, -3.6f, 28, 1.2f), 0.35f, 0.8f);
-        Scatter("gras", 90, new Rect2(-14, 2.4f, 10.5f, 4), 0.4f, 0.8f);
-        Scatter("gras", 90, new Rect2(4.6f, 2.2f, 10, 4.4f), 0.4f, 0.8f);
-        Scatter("fels", 7, new Rect2(-14, 3, 9.5f, 3), 0.3f, 0.65f);
-        Scatter("fels", 6, new Rect2(5, 3, 8, 3), 0.3f, 0.65f);
-        Scatter("tanne", 16, new Rect2(-15, 2.9f, 8.5f, 2.5f), 0.35f, 0.65f);
+        Scatter(["tanne", "tanne", "fichte"], 230, new Rect2(-24, Edge + 0.3f, 48, 4.6f), 0.45f, 0.95f);
+        Scatter(["stumpf"], 9, new Rect2(-20, -5.2f, 40, 1.4f), 0.5f, 0.8f);
+        Scatter(["fels"], 14, new Rect2(-14, -3.6f, 28, 1.2f), 0.35f, 0.8f);
+        foreach (var meadow in new[] { new Rect2(-14, 2.4f, 10, 4), new Rect2(4.6f, 2.2f, 10, 4.4f), new Rect2(-0.9f, 4.1f, 6, 2.4f) })
+        {
+            Scatter(["gras", "gras", "blumen"], 70, meadow, 0.4f, 0.75f);
+            Scatter(["pilze"], 3, meadow, 0.4f, 0.65f);
+            Scatter(["fels"], 6, meadow, 0.25f, 0.6f);
+        }
+
+        Scatter(["tanne", "fichte"], 16, new Rect2(-15, 2.9f, 8.5f, 2.5f), 0.4f, 0.75f);
+        Scatter(["tanne", "fichte"], 8, new Rect2(7.5f, 2.6f, 7, 2.5f), 0.4f, 0.75f);
+        foreach (var at in Lanterns)
+        {
+            AddLantern(at);
+        }
+
         AddFireflies();
+    }
+
+    private void AddGround(Vector2 size, float height, Material material) => AddChild(new MeshInstance3D
+    {
+        Mesh = new PlaneMesh { Size = size }, Position = new Vector3(0, height, Edge + size.Y / 2), MaterialOverride = material,
+    });
+
+    private void AddLantern(Vector2 at)
+    {
+        var post = Look.Load("laterne");
+        (post.Position, post.Scale) = (new Vector3(at.X, 0, at.Y), Vector3.One * 0.42f);
+        post.AddChild(new OmniLight3D { Position = new Vector3(0.22f, 0.72f, 0.12f), LightColor = new Color(1, 0.66f, 0.30f), LightEnergy = 0.9f, OmniRange = 1.5f });
+        AddChild(post);
     }
 
     private void AddSky()
@@ -74,11 +101,12 @@ public partial class Scenery : Node3D
         });
     }
 
-    private void Scatter(string model, int count, Rect2 area, float small, float big)
+    /// <summary>Streut Modelle in eine Fläche. Mehrfach genannte kommen öfter vor.</summary>
+    private void Scatter(string[] models, int count, Rect2 area, float small, float big)
     {
         for (var i = 0; i < count; i++)
         {
-            var node = Look.Load(model);
+            var node = Look.Load(models[Math.Min((int)(Roll() * models.Length), models.Length - 1)]);
             node.Position = new Vector3(area.Position.X + Roll() * area.Size.X, 0, area.Position.Y + Roll() * area.Size.Y);
             node.RotateY(Roll() * Mathf.Tau);
             node.Scale = Vector3.One * Mathf.Lerp(small, big, Roll());

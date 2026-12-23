@@ -2,6 +2,14 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Kulisse, Kapselbild und Musiklizenz
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Kulisse | neu im Stil von Brom, mit Grubenlampen am Gleis | Vorschlag von Claude, Urteil steht aus. Die alten Blender-Modelle wirkten daneben wie Platzhalter. |
+| Kapselbild | Broms Kopf mit einem halb offenen Auge über der winzigen Mine, aus den Spielmodellen gerendert | Motiv aus dem Konzept. Keine KI-Bilder, keine Kosten. Entwurf, Urteil steht aus. |
+| Musik aus ACE-Step 1.5 | darf im Spiel verkauft werden | Der Anbieter nennt für die Gewichte MIT und erlaubt kommerzielle Nutzung der Musik ausdrücklich ([Modellseite](https://huggingface.co/ACE-Step/Ace-Step1.5), gelesen am 23.12.2026). Rest an Unsicherheit: Im Repo der Gewichte fehlt die Lizenzdatei, ein [Nutzer hat danach gefragt](https://huggingface.co/ACE-Step/Ace-Step1.5/discussions/27). Keine Rechtsberatung. |
+
 ## 23.12.2026, neuer Brom
 
 | Thema | Entscheidung | Grund |
