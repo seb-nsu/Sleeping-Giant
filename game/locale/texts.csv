@@ -80,3 +80,6 @@ ZONE_BEIN,Bein,Leg
 ZONE_KOPF,Gesicht,Face
 ITEM_BEIN,Zone Bein,Leg zone
 INFO_BEIN,"Weit weg vom Lager, aber dort zuckt er selten.","Far from storage, but he rarely twitches there."
+OPTIONS_CREDITS,Lizenzen und KI-Hinweis,Licences and AI notice
+CREDITS_BACK,Zurück,Back
+CREDITS_AI,"Mit KI erzeugt: die Musik (ACE-Step 1.5) und einige Geräusche (Stable Audio 3, Powered by Stability AI).","Made with AI: the music (ACE-Step 1.5) and some sound effects (Stable Audio 3, Powered by Stability AI)."

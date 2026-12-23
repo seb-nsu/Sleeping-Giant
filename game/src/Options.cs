@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Text.Json;
 using Godot;
 
 namespace SleepingGiant;
@@ -14,7 +16,9 @@ public partial class Options : CanvasLayer
     private static bool s_loaded;
 
     private readonly Action? _changed;
-    private Button _back = null!;
+    private Button _back = null!, _credits = null!, _creditsBack = null!;
+    private Control _menu = null!, _creditsPage = null!;
+    private RichTextLabel _creditsText = null!;
 
     /// <param name="changed">Wird nach jeder Änderung gerufen.</param>
     public Options(Action? changed = null) => _changed = changed;
@@ -77,6 +81,9 @@ public partial class Options : CanvasLayer
         _back = new Button { Text = "OPTIONS_BACK" };
         _back.Pressed += Toggle;
         box.AddChild(_back);
+        _credits = new Button { Text = "OPTIONS_CREDITS" };
+        _credits.Pressed += () => ShowCredits(true);
+        box.AddChild(_credits);
         var quit = new Button { Text = "OPTIONS_QUIT" };
         quit.Pressed += () =>
         {
@@ -84,6 +91,40 @@ public partial class Options : CanvasLayer
             Music.Quit(this);
         };
         box.AddChild(quit);
+
+        _menu = panel;
+        _creditsPage = new PanelContainer { Visible = false };
+        center.AddChild(_creditsPage);
+        var page = new VBoxContainer();
+        page.AddThemeConstantOverride("separation", 14);
+        _creditsPage.AddChild(page);
+        // Der Lizenztext von Godot ist sehr lang, deshalb wird er erst beim Öffnen und nebenbei gesetzt.
+        _creditsText = new RichTextLabel { CustomMinimumSize = new Vector2(1000, 540), Threaded = true, FocusMode = Control.FocusModeEnum.All };
+        page.AddChild(_creditsText);
+        _creditsBack = new Button { Text = "CREDITS_BACK" };
+        _creditsBack.Pressed += () => ShowCredits(false);
+        page.AddChild(_creditsBack);
+    }
+
+    /// <summary>Lizenzen aus game/data/lizenzen.json und der Hinweis auf KI-Inhalte.</summary>
+    public void ShowCredits(bool show)
+    {
+        (_menu.Visible, _creditsPage.Visible) = (!show, show);
+        if (!show)
+        {
+            _credits.GrabFocus();
+            return;
+        }
+
+        if (_creditsText.Text.Length == 0)
+        {
+            using var json = JsonDocument.Parse(FileAccess.GetFileAsString("res://data/lizenzen.json"));
+            var parts = json.RootElement.GetProperty("teile").EnumerateArray()
+                .Select(p => $"{p.GetProperty("name").GetString()}\n\n{p.GetProperty("text").GetString()}");
+            _creditsText.Text = string.Join("\n\n----------\n\n", parts.Prepend(Tr("CREDITS_AI")));
+        }
+
+        _creditsBack.GrabFocus();
     }
 
     public void Toggle()
@@ -109,7 +150,14 @@ public partial class Options : CanvasLayer
         if (Visible && IsToggle(@event))
         {
             GetViewport().SetInputAsHandled();
-            Toggle();
+            if (_creditsPage.Visible)
+            {
+                ShowCredits(false);
+            }
+            else
+            {
+                Toggle();
+            }
         }
     }
 

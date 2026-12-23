@@ -174,7 +174,7 @@ public sealed class TestRun
                 () => _viewBefore > 0 && zone("brustkorb").X > 300),
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
-            ("Escape hält an und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
+            ("Escape hält an, schließt die Lizenzen und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
             ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
         if (_step > 0 && !steps[_step - 1].Worked())
@@ -204,8 +204,13 @@ public sealed class TestRun
                 _paused = scene.GetTree().Paused;
                 if (_paused)
                 {
-                    Photograph(scene);
-                    Key(Godot.Key.Escape);
+                    scene.GetChildren().OfType<Options>().Single().ShowCredits(true);
+                    scene.GetTree().CreateTimer(0.5).Timeout += () =>
+                    {
+                        Photograph(scene);
+                        Key(Godot.Key.Escape); // Schließt die Lizenzen, das nächste die Pause.
+                        Key(Godot.Key.Escape);
+                    };
                 }
             };
         }

@@ -1,19 +1,22 @@
 using System;
+using System.Linq;
 using Godot;
 using GiantCore.Random;
 
 namespace SleepingGiant;
 
 /// <summary>
-/// Alle Töne der Graubox, beim Start berechnet. Herz und Atem tragen die Unruhe, deshalb liegen sie nie unter
-/// anderen Geräuschen. Die Musik liegt in <see cref="Music"/>.
+/// Töne im Lauf. Alles, woran man Brom liest, wird beim Start berechnet: Herz, Atem und die Vorzeichen brauchen genaue
+/// Zeiten. Die übrigen Geräusche sind Dateien aus tools/ton/geraeusche.py. Die Musik liegt in <see cref="Music"/>.
 /// </summary>
 public partial class SynthAudio : Node
 {
     private const int Rate = 22050;
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!, _creak = null!;
-    private AudioStreamPlayer _sigh = null!, _rumble = null!, _coin = null!, _pick = null!, _crash = null!, _bell = null!, _box = null!;
+    private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
     private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
+    private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [];
+    private int _turn;
     private double _untilBeat;
     private double _untilCreak;
 
@@ -23,15 +26,14 @@ public partial class SynthAudio : Node
         _heart = Add(Tone(0.45, t => Beat(t, 62) + 0.75 * Beat(t - 0.17, 78)), 0);
         _inhale = Add(Noise(2, 0.20, 0.045, loop: true), -80);
         _exhale = Add(Noise(2, 0.075, 0.012, loop: true), -80);
-        _drill = Add(Tone(0.5, t => 0.25 * Math.Sign(Math.Sin(t * Math.Tau * 44)) * (0.6 + 0.4 * Math.Sin(t * Math.Tau * 22)), loop: true), -80);
-        _sigh = Add(Shape(Noise01(1.5, 0.10, 0.015), t => Math.Sin(Math.PI * Math.Min(1, t / 1.5)) * 1.1,
-            t => 0.22 * Math.Sin(Math.Tau * (190 * t - 32 * t * t))), 0);
+        _drill = Add(Load("bohrer_1", loop: true), -80);
+        _sigh = Add(Load("seufzer_1"), 0);
         _rumble = Add(Shape(Noise01(3, 0.02, 0.002), t => Math.Min(1, t / 2.6) * 1.2, _ => 0), 0);
         _creak = Add(Tone(0.55, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * (34 + 60 * t))), 14)
             * Math.Sin(t * Math.Tau * 410) * Math.Sin(Math.PI * t / 0.55)), -4);
-        _coin = Add(Tone(0.4, t => 0.3 * Math.Exp(-t * 11) * (Math.Sin(t * Math.Tau * 1660) + 0.6 * Math.Sin(t * Math.Tau * 2490))), -10);
-        _pick = Add(Shape(Noise01(0.09, 0.6, 0.2), t => Math.Exp(-t * 60), t => 0.3 * Math.Exp(-t * 45) * Math.Sin(t * Math.Tau * 900)), -14);
-        _crash = Add(Shape(Noise01(1.1, 0.12, 0.004), t => 1.6 * Math.Exp(-t * 4), t => 0.6 * Math.Exp(-t * 7) * Math.Sin(t * Math.Tau * 45)), 0);
+        _coin = [.. new[] { "muenze_1", "muenze_2", "muenze_3" }.Select(f => Add(Load(f), -10))];
+        _pick = [.. new[] { "hacke_1", "hacke_2", "hacke_3" }.Select(f => Add(Load(f), -14))];
+        _crash = [.. new[] { "einschlag_1", "einschlag_2" }.Select(f => Add(Load(f), 0))];
         _bell = Add(Tone(2.5, t => 0.3 * Math.Exp(-t * 1.8) * (Math.Sin(t * Math.Tau * 520) + 0.6 * Math.Sin(t * Math.Tau * 1248)
             + 0.35 * Math.Exp(-t * 3) * Math.Sin(t * Math.Tau * 2080))), 0);
         _box = Add(Tone(10, MusicBox), -2);
@@ -39,8 +41,7 @@ public partial class SynthAudio : Node
         _knuckles = Add(Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3)))), -3);
         _grip = Add(Shape(Noise01(0.5, 0.2, 0.01), t => 1.2 * Math.Exp(-t * 11), t => 0.7 * Math.Exp(-t * 9) * Math.Sin(t * Math.Tau * 70)), -3);
         _vein = Add(Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637)), -6);
-        _roar = Add(Shape(Noise01(3.2, 0.25, 0.01), t => 0.9 * Math.Sin(Math.PI * Math.Min(1, t / 3.2)) * (0.7 + 0.3 * Math.Sin(t * Math.Tau * 23)),
-            t => 0.5 * Math.Sin(Math.PI * Math.Min(1, t / 3.2)) * Math.Tanh(3 * Math.Sin(Math.Tau * (78 * t - 7 * t * t)))), 0);
+        _roar = Add(Load("gebruell_1"), 0);
         _inhale.Play();
         _exhale.Play();
         _drill.Play();
@@ -50,11 +51,11 @@ public partial class SynthAudio : Node
 
     public void Rumble() => _rumble.Play();
 
-    public void Coin() => _coin.Play();
+    public void Coin() => Next(_coin);
 
-    public void Pick() => _pick.Play();
+    public void Pick() => Next(_pick);
 
-    public void Crash() => _crash.Play();
+    public void Crash() => Next(_crash);
 
     public void Knuckles() => _knuckles.Play();
 
@@ -109,7 +110,17 @@ public partial class SynthAudio : Node
         }
     }
 
-    private AudioStreamPlayer Add(AudioStreamWav stream, float db)
+    /// <summary>Fassungen wechseln sich ab, damit sich ein häufiges Geräusch nicht abnutzt.</summary>
+    private void Next(AudioStreamPlayer[] takes) => takes[_turn++ % takes.Length].Play();
+
+    private static AudioStreamOggVorbis Load(string file, bool loop = false)
+    {
+        var stream = GD.Load<AudioStreamOggVorbis>($"res://assets/geraeusche/{file}.ogg");
+        stream.Loop = loop;
+        return stream;
+    }
+
+    private AudioStreamPlayer Add(AudioStream stream, float db)
     {
         var player = new AudioStreamPlayer { Stream = stream, VolumeDb = db };
         AddChild(player);
