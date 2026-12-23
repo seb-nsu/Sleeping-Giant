@@ -15,8 +15,13 @@ namespace SleepingGiant;
 /// </summary>
 public partial class RunScene : Node3D
 {
-    // Kamera im Lauf und am Ende des Aufstehens: Position und Bildhöhe in Metern.
-    private static readonly (Vector3 Position, float Size) Lying = (new(2.35f, 6.75f, 20), 7.9f);
+    // Neigung der Kamera und ihr Abstand, dazu die Bildhöhe in Metern: am Anfang, ganz nah und ganz Brom.
+    private const float Pitch = -14, Distance = 20, NormalSize = 5.2f, NearSize = 3.6f, FarSize = 10;
+
+    // So weit ist die Welt links und rechts zu sehen.
+    private const float WorldLeft = -10.5f, WorldRight = 9.5f;
+
+    // Bildmitte und Bildhöhe am Ende des Aufstehens.
     private static readonly (Vector3 Position, float Size) Standing = (new(-1.2f, 11.9f, 20), 21.5f);
 
     private readonly GiantView _giant = new();
@@ -25,7 +30,7 @@ public partial class RunScene : Node3D
     private readonly Hud _hud = new();
     private readonly CanvasLayer _pixels = Look.Pixels();
     private Options _options = null!;
-    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = Lying.Size };
+    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = NormalSize };
     private readonly List<Command> _commands = [];
     private readonly TestRun? _test = Session.Test;
     private RunEngine _engine = null!;
@@ -33,6 +38,10 @@ public partial class RunScene : Node3D
     private double _pending;
     private double _breathBefore;
     private double? _standing;
+    private (Vector3 Position, float Size) _lying;
+    private float _viewX = 0.9f;
+    private float _viewSize = NormalSize;
+    private float _shownX = 0.9f;
     private double _untilPick;
     private float _shake;
     private Vector2 _mouse;
@@ -55,6 +64,7 @@ public partial class RunScene : Node3D
         _hud.ToolPressed += Select;
         _hud.RetreatPressed += () => _commands.Add(new Retreat(_state.Tick));
         _hud.ContinuePressed += GoToWorkshop;
+        _hud.PlacePressed += place => _viewX = PlaceCenter(place).X;
     }
 
     public override void _Process(double delta)
@@ -68,6 +78,7 @@ public partial class RunScene : Node3D
         }
 
         MovePointer((float)delta);
+        MoveCamera((float)delta);
         var digging = DigZone(_mouse) is not null;
         _untilPick -= delta;
         if (digging && _untilPick <= 0)
@@ -93,13 +104,14 @@ public partial class RunScene : Node3D
         _hud.Show(_engine, _state, _tool, _cart is not null);
         var zone = _state.Result is null ? ZoneAt(_mouse) : null;
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
+        _hud.ShowEdges(_state.Unsecured.Keys.Append("kopf").Select(place => (place, _state.Result is null ? SideOf(place) : 0, Alert(place))));
         _hud.ShowZone(zone, zone is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(zone)));
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
         var t = Time.GetTicksMsec() / 1000f;
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
-        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _mouse);
+        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse);
     }
 
     /// <summary>Brom ist wach und steht auf, die Kamera fährt mit hoch. Danach kommt die Abrechnung.</summary>
@@ -115,7 +127,7 @@ public partial class RunScene : Node3D
         float Way(double from, double to) => Mathf.SmoothStep(0, 1, (float)Math.Clamp((now - from) / (to - from), 0, 1));
         _giant.StandUp(Way(0.3, 2.1), Way(2.3, 4.2));
         var pull = Way(0.2, 3.8);
-        (_camera.Position, _camera.Size) = (Lying.Position.Lerp(Standing.Position, pull), Mathf.Lerp(Lying.Size, Standing.Size, pull));
+        (_camera.Position, _camera.Size) = (_lying.Position.Lerp(Standing.Position, pull), Mathf.Lerp(_lying.Size, Standing.Size, pull));
         if (before < 4.1 && now >= 4.1)
         {
             _audio.Crash();
@@ -127,6 +139,40 @@ public partial class RunScene : Node3D
             _hud.ResultVisible = true;
         }
     }
+
+    /// <summary>Brom ist breiter als das Bild: A und D oder der rechte Stick fahren an ihm entlang, das Mausrad zoomt.</summary>
+    private void MoveCamera(float delta)
+    {
+        if (_standing is not null)
+        {
+            return;
+        }
+
+        float Held(params Key[] keys) => keys.Any(k => Input.IsPhysicalKeyPressed(k)) ? 1 : 0;
+        var turn = Held(Key.D, Key.Right) - Held(Key.A, Key.Left) + Pad.View().X;
+        _viewSize = Mathf.Clamp(_viewSize * (1 + Pad.View().Y * delta), NearSize, FarSize);
+        var half = _viewSize * GetViewport().GetVisibleRect().Size.Aspect() / 2;
+        _viewX = Mathf.Clamp(_viewX + turn * _viewSize * 1.1f * delta, Mathf.Min(WorldLeft + half, 0), Mathf.Max(WorldRight - half, 0));
+        var follow = 1 - Mathf.Exp(-9 * delta);
+        _shownX = Mathf.Lerp(_shownX, _viewX, follow);
+        _camera.Size = Mathf.Lerp(_camera.Size, _viewSize, follow);
+        // Der Boden vor dem Lager bleibt bei jedem Zoom knapp über der Leiste.
+        var angle = Mathf.DegToRad(-Pitch);
+        var middle = 0.37f * _camera.Size - 1.1f;
+        _camera.Position = new Vector3(_shownX, (middle + Distance * Mathf.Sin(angle)) / Mathf.Cos(angle), Distance);
+    }
+
+    private Vector3 PlaceCenter(string place) => place == "kopf" ? _giant.EyePosition : _mine.ZoneCenter(place);
+
+    /// <summary>Unter 0, wenn der Ort links außerhalb des Bilds liegt, über 0 rechts, sonst 0.</summary>
+    private int SideOf(string place)
+    {
+        var x = _camera.UnprojectPosition(PlaceCenter(place)).X / GetViewport().GetVisibleRect().Size.X;
+        return x < 0.02f ? -1 : x > 0.98f ? 1 : 0;
+    }
+
+    private bool Alert(string place) => _state.Veins.Any(v => v.ZoneKey == place)
+        || _state.Giant.Omens.Any(o => o.Kind == OmenKind.Twitch && o.ZoneKey == place);
 
     /// <summary>Gamepad: Der Stick bewegt einen Zeiger, über Wagen und Maschinen läuft er langsamer.</summary>
     private void MovePointer(float delta)
@@ -219,6 +265,7 @@ public partial class RunScene : Node3D
         }
 
         (_standing, _shake) = (0, 1);
+        _lying = (_camera.Position, _camera.Size);
         _mine.Clear(_state);
         _audio.Roar();
     }
@@ -231,6 +278,11 @@ public partial class RunScene : Node3D
         {
             _mouse = mouse.Position;
         }
+
+        if (@event is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Middle))
+        {
+            _viewX -= motion.Relative.X * _camera.Size / GetViewport().GetVisibleRect().Size.Y;
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -242,6 +294,9 @@ public partial class RunScene : Node3D
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
                 CancelOrTake(_mouse);
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+                _viewSize = Mathf.Clamp(_viewSize * (wheel.ButtonIndex == MouseButton.WheelUp ? 0.88f : 1.14f), NearSize, FarSize);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
                 Press(key.Keycode);
@@ -399,6 +454,7 @@ public partial class RunScene : Node3D
         {
             "schulter" => new Vector2(0.85f, 0.95f),
             "hand" => new Vector2(0.85f, 0.55f),
+            "bein" => new Vector2(1.5f, 0.75f),
             _ => new Vector2(1.9f, 1.1f),
         } * pixels;
         return _state.Unsecured.Keys
@@ -451,8 +507,10 @@ public partial class RunScene : Node3D
 
     private void BuildWorld()
     {
-        _camera.Position = Lying.Position;
-        _camera.RotationDegrees = new Vector3(-14, 0, 0);
+        _camera.RotationDegrees = new Vector3(Pitch, 0, 0);
+        (_viewX, _viewSize) = _test?.View ?? (_viewX, _viewSize);
+        (_shownX, _camera.Size) = (_viewX, _viewSize);
+        MoveCamera(0);
         AddChild(_camera);
         AddChild(new Scenery());
         AddChild(_pixels);

@@ -30,14 +30,19 @@ public static class Pad
     }
 
     /// <summary>Linker Stick mit runder Totzone. Kleine Ausschläge bleiben fein, damit man genau zielen kann.</summary>
-    public static Vector2 Stick()
+    public static Vector2 Stick() => Read(JoyAxis.LeftX, JoyAxis.LeftY);
+
+    /// <summary>Rechter Stick: seitwärts fahren, hoch und runter zoomen.</summary>
+    public static Vector2 View() => Read(JoyAxis.RightX, JoyAxis.RightY);
+
+    private static Vector2 Read(JoyAxis x, JoyAxis y)
     {
         if (!Active)
         {
             return Vector2.Zero;
         }
 
-        var raw = new Vector2(Input.GetJoyAxis(_device, JoyAxis.LeftX), Input.GetJoyAxis(_device, JoyAxis.LeftY));
+        var raw = new Vector2(Input.GetJoyAxis(_device, x), Input.GetJoyAxis(_device, y));
         var force = Mathf.Clamp((raw.Length() - DeadZone) / (1 - DeadZone), 0, 1);
         return raw.Normalized() * force * force;
     }

@@ -2,6 +2,18 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Phase 3, Block 3
+
+Anlass ist Sebastians Hinweis: Der Riese wirkt immer noch klein, ein Lauf soll länger dauern. Die Umsetzung ist mein Vorschlag.
+
+| Thema | Gewählt | Grund |
+| --- | --- | --- |
+| Brom ist größer als das Bild | Kamera fährt an ihm entlang und zoomt, Maschinen und Bäume sind kleiner | Weicht vom Konzept ab (ein Bildschirm). Knöpfe am Bildrand zeigen, wo gerade eine Ader offen ist oder ein Muskel sich spannt. |
+| Laufdauer | bis zum Morgen 12 statt 8 Minuten \[Startwert\] | Broms Schlafzyklus, sein Zug zur Ruhe, die Träume und der Lärm sind um das 1,5-Fache gestreckt. |
+| Neue Zone Bein | in der Werkstatt für 1500 Gold, 12 Sekunden Weg, zuckt selten \[Startwert\] | Mehr Fläche zum Abbauen. Weicht vom Konzept ab, das für die Demo drei Zonen nennt. |
+| Obergrenzen | 8 Hacken, 10 Bohrer, 4 Dämpfer, 10 Wagen \[Startwert\] | Mit 12 Bohrern und 12 Wagen zog sich der letzte Kauf bis etwa Lauf 39. |
+| Erster Lauf | bleibt unter 4 Minuten | Im Konzept fest. |
+
 ## 23.12.2026, Phase 3, Block 2
 
 Auf „baue weiter“ von Sebastian ohne Rückfrage gewählt, alles umkehrbar:

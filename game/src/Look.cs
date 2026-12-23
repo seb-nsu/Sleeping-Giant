@@ -38,9 +38,9 @@ public static class Look
 
         var (scale, grain, patches, glow) = name switch
         {
-            "haut" or "haut_hell" => (new Vector3(11, 11, 11), 0.16f, 0.45f, 0f),
-            "hose" => (new Vector3(7, 20, 20), 0.24f, 0.35f, 0f),
-            "moos" or "bart" or "nadel" or "gras" => (new Vector3(14, 14, 14), 0.5f, 0.35f, 0f),
+            "haut" or "haut_hell" => (new Vector3(17, 17, 17), 0.16f, 0.45f, 0f),
+            "hose" => (new Vector3(11, 30, 30), 0.24f, 0.35f, 0f),
+            "moos" or "bart" or "nadel" or "gras" => (new Vector3(21, 21, 21), 0.5f, 0.35f, 0f),
             "boden" => (new Vector3(6, 6, 6), 0.3f, 0.5f, 0f),
             "holz" => (new Vector3(4, 26, 26), 0.4f, 0.2f, 0f),
             "auge" or "iris" or "schwarz" or "ferne" => (Vector3.One, 0f, 0f, name == "iris" ? 0.35f : 0f),

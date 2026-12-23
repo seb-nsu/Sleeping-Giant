@@ -37,7 +37,7 @@ public partial class Music : Node
             ((AudioStreamPlayer)player).Stop();
         }
 
-        tree.CreateTimer(0.15).Timeout += () => tree.Quit(exitCode);
+        tree.CreateTimer(0.4).Timeout += () => tree.Quit(exitCode);
     }
 
     public override void _Ready()

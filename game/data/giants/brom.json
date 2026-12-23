@@ -2,9 +2,9 @@
   "id": 1,
   "key": "brom",
   "startUnrest": 15,
-  "cycle": { "seconds": 120, "low": 10, "high": 50 },
-  "pull": 0.10,
-  "dream": { "chancePerSecond": 0.02, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
+  "cycle": { "seconds": 180, "low": 10, "high": 50 },
+  "pull": 0.0667,
+  "dream": { "chancePerSecond": 0.0133, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
   "phases": [
     { "key": "tief", "from": 0, "yield": 1.0 },
     { "key": "unruhig", "from": 40, "yield": 1.5 },
@@ -18,8 +18,9 @@
   "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 20 },
   "turnOver": null,
   "zones": [
-    { "key": "brustkorb", "noise": 1.0, "twitchWeight": 1, "cartSeconds": 8, "traits": ["atemtakt"] },
-    { "key": "schulter", "noise": 1.0, "twitchWeight": 2, "cartSeconds": 10, "traits": ["zuckt_oft"] },
-    { "key": "hand", "noise": 1.2, "twitchWeight": 1, "cartSeconds": 6, "traits": ["schliesst_sich"] }
+    { "key": "brustkorb", "noise": 0.667, "twitchWeight": 1, "cartSeconds": 8, "traits": ["atemtakt"] },
+    { "key": "schulter", "noise": 0.667, "twitchWeight": 2, "cartSeconds": 10, "traits": ["zuckt_oft"] },
+    { "key": "hand", "noise": 0.8, "twitchWeight": 1, "cartSeconds": 6, "traits": ["schliesst_sich"] },
+    { "key": "bein", "noise": 0.6, "twitchWeight": 0.5, "cartSeconds": 12, "traits": ["zuckt_selten"] }
   ]
 }

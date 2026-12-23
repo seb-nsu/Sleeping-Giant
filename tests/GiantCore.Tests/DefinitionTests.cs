@@ -22,17 +22,17 @@ public class DefinitionTests
 
     [Theory]
     [InlineData(0, 10)]
-    [InlineData(300, 30)]
-    [InlineData(600, 50)]
-    [InlineData(1200, 10)]
-    public void Cycle_Brom_SwingsBetween10And50In120Seconds(long tick, double expected) =>
+    [InlineData(450, 30)]
+    [InlineData(900, 50)]
+    [InlineData(1800, 10)]
+    public void Cycle_Brom_SwingsBetween10And50In180Seconds(long tick, double expected) =>
         Assert.Equal(expected, Giants.Brom.Cycle.RestAt(tick), 9);
 
     [Fact]
     public void ZoneAmplifier_SeveralSources_AddsEachWithItsZoneFactor()
     {
         NoiseSource[] sources = [new("hand", 1.0), new("hand", 0.5), new("brustkorb", 2.0)];
-        Assert.Equal(1.5 * 1.2 + 2.0, ZoneAmplifier.Total(Giants.Brom, sources), 9);
+        Assert.Equal(1.5 * 0.8 + 2.0 * 0.667, ZoneAmplifier.Total(Giants.Brom, sources), 9);
         Assert.Throws<ArgumentException>(() => ZoneAmplifier.Total(Giants.Brom, [new NoiseSource("ohr", 1)]));
     }
 

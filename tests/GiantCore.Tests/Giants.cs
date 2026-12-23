@@ -13,8 +13,8 @@ internal static class Giants
     /// <summary>Brom ohne Traumstöße, damit Tests einzelne Regeln ohne Zufall prüfen.</summary>
     public static GiantDefinition Dreamless => Brom with { Dream = Brom.Dream with { ChancePerSecond = 0 } };
 
-    /// <summary>Brom ohne Träume und mit festem Ruhewert.</summary>
-    public static GiantDefinition Flat(double rest) => Dreamless with { Cycle = new Cycle(120, rest, rest) };
+    /// <summary>Brom ohne Träume, mit festem Ruhewert und rundem Zug zur Ruhe, unabhängig vom Balancing.</summary>
+    public static GiantDefinition Flat(double rest) => Dreamless with { Cycle = new Cycle(120, rest, rest), Pull = 0.1 };
 
     public static TheoryData<string> AllKeys() =>
         new(Directory.GetFiles(Folder, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!));

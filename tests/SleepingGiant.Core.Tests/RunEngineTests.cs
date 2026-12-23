@@ -89,7 +89,7 @@ public class RunEngineTests
     public void Drill_SwitchedOff_MinesNothingAndIsQuiet()
     {
         var engine = Calm();
-        var (state, _) = Play(engine, engine.Start(1, false), 600, s => s.Tick == 0
+        var (state, _) = Play(engine, engine.Start(1, false), 1200, s => s.Tick == 0
             ? [new PlaceMachine(0, "bohrer", "brustkorb"), new SetDrill(0, 1, false)] : []);
         Assert.Equal(0, state.Unsecured["brustkorb"]);
         Assert.Equal(10, state.Giant.Unrest, 1);
@@ -157,7 +157,7 @@ public class RunEngineTests
         var engine = new RunEngine(Data, Reference);
         double mined = 0;
         RunState? last = null;
-        var (state, events) = Play(engine, engine.Start(seed, false), 6000, s =>
+        var (state, events) = Play(engine, engine.Start(seed, false), 8000, s =>
         {
             // Abgebautes Gold unabhängig vom Kern mitzählen: 9 + 5 Gold/s mal Phasenfaktor, mit offener Ader doppelt.
             if (s.Evacuation is null)
@@ -232,8 +232,8 @@ public class RunEngineTests
         start = start with { Giant = start.Giant with { Unrest = 60, SpentTwitches = [60] } };
         var (after, _) = Play(engine, start, 100, s => s.Tick == 0 ? [new UseTool(0, "spieluhr")] : []);
         Assert.Empty(after.Effects);
-        // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 25 nur rund 16 an.
-        Assert.InRange(after.Giant.Unrest, 43, 46);
+        // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 25 nur rund 18 an.
+        Assert.InRange(after.Giant.Unrest, 40.5, 43);
     }
 
     [Fact]
@@ -362,8 +362,8 @@ public class RunEngineTests
     public void Run_NobodyActs_EndsInTheMorning()
     {
         var engine = Calm();
-        var (state, _) = Play(engine, engine.Start(1, false), 6000);
-        Assert.Equal((EndReason.Morning, 492), (state.Result!.Reason, state.Result.Seconds));
+        var (state, _) = Play(engine, engine.Start(1, false), 8000);
+        Assert.Equal((EndReason.Morning, 732), (state.Result!.Reason, state.Result.Seconds));
     }
 
     [Fact]

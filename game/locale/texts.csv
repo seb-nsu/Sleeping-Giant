@@ -53,8 +53,8 @@ ITEM_SEUFZER,Feines Ohr,Keen ear
 INFO_SEUFZER,Du hörst den Seufzer vor einem Traum früher.,You hear the sigh before a dream sooner.
 ITEM_ZWEITE_SPIELUHR,Zweite Feder,Second spring
 INFO_ZWEITE_SPIELUHR,Die Spieluhr spielt zweimal je Lauf.,The music box plays twice per run.
-HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\nNur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\nOnly gold in storage counts."
-HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nNur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nOnly gold in storage counts."
+HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\nMit A und D fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\nA and D move along him, the mouse wheel zooms. Only gold in storage counts."
+HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nDer rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nThe right stick moves along him. Only gold in storage counts."
 HINT_PLACE,Zone anklicken. Rechtsklick bricht ab.,Click a zone. Right click cancels.
 HINT_PLACE_PAD,Mit A eine Zone wählen. B bricht ab.,Choose a zone with A. B cancels.
 HINT_CART,"Zone anklicken. Rechtsklick bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.","Click a zone. Right click cancels.\nCarts to the chest are faster when they leave as he breathes out."
@@ -76,3 +76,7 @@ OPTION_FULLSCREEN,Vollbild,Fullscreen
 OPTION_PIXELS,Grobe Bildpunkte,Coarse pixels
 OPTIONS_BACK,Weiter,Continue
 OPTIONS_QUIT,Spiel beenden,Quit game
+ZONE_BEIN,Bein,Leg
+ZONE_KOPF,Gesicht,Face
+ITEM_BEIN,Zone Bein,Leg zone
+INFO_BEIN,"Weit weg vom Lager, aber dort zuckt er selten.","Far from storage, but he rarely twitches there."

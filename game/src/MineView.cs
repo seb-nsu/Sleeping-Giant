@@ -12,7 +12,7 @@ namespace SleepingGiant;
 public partial class MineView : Node3D
 {
     /// <summary>Verkleinert alles außer Brom. Je kleiner, desto riesiger wirkt er.</summary>
-    private const float Small = 0.42f;
+    private const float Small = 0.25f;
 
     private static readonly Vector3 Storage = new(-2.9f, 0, 3.9f);
 
@@ -35,6 +35,12 @@ public partial class MineView : Node3D
             new(-1.2f, 2.1f), new(-0.85f, 2f), new(-1.5f, 1.95f), new(-1.2f, 1.75f), new(-1.5f, 2.3f),
         ],
         [new(-1.35f, 2.45f)]),
+        ["bein"] = (new(-4.9f, 0.75f),
+        [
+            new(-4.9f, 0.4f), new(-4.4f, 0.4f), new(-5.4f, 0.4f), new(-4.65f, 0.15f), new(-5.15f, 0.15f), new(-3.95f, 0.35f), new(-5.8f, 0.35f),
+            new(-4.2f, 0.1f),
+        ],
+        [new(-4.4f, 0.85f), new(-5.5f, 0.8f)]),
     };
 
     private readonly Dictionary<string, (Vector3 Pile, Vector3[] Slots, Vector3[] Veins)> _places = [];
@@ -89,7 +95,7 @@ public partial class MineView : Node3D
             _nuggets++;
             var nugget = new MeshInstance3D
             {
-                Mesh = new SphereMesh { Radius = 0.07f, Height = 0.13f, RadialSegments = 5, Rings = 2 },
+                Mesh = new SphereMesh { Radius = 0.045f, Height = 0.08f, RadialSegments = 5, Rings = 2 },
                 MaterialOverride = Look.Material("gold", new Color(1, 0.66f, 0.08f)),
             };
             AddChild(nugget);
@@ -243,7 +249,7 @@ public partial class MineView : Node3D
     }
 
     private static Vector3 Parked(Cart cart) =>
-        Storage + new Vector3(0.62f + 0.34f * ((cart.Id - 1) % 6), 0, 0.15f + 0.3f * ((cart.Id - 1) / 6));
+        Storage + new Vector3(0.4f + 0.21f * ((cart.Id - 1) % 6), 0, 0.1f + 0.19f * ((cart.Id - 1) / 6));
 
     private Vector3 Travel(Cart cart, float now, Vector3 parked)
     {
@@ -252,8 +258,8 @@ public partial class MineView : Node3D
             return parked;
         }
 
-        var top = _giant.Follow(cart.RouteZone!, _places[cart.RouteZone!].Pile) + new Vector3(0, 0, 0.18f);
-        Vector3[] path = [parked, new(top.X - 0.4f, 0, 3.4f), new(top.X, 0.4f, 2.9f), top];
+        var top = _giant.Follow(cart.RouteZone!, _places[cart.RouteZone!].Pile) + new Vector3(0, 0, 0.12f);
+        Vector3[] path = [parked, new(top.X - 0.4f, 0, 3.4f), cart.RouteZone == "bein" ? new(top.X, 0.5f, 1.35f) : new(top.X, 0.4f, 2.9f), top];
         var way = Mathf.Clamp((now - cart.StartTick) / (cart.DueTick - cart.StartTick), 0, 1);
         if (cart.Phase == CartPhase.Returning)
         {

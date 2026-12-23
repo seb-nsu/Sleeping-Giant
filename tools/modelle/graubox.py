@@ -128,7 +128,7 @@ def bewachsen(obj, baeume, pilze=()):
     teile = [t for x, y, h in baeume for t in baum((x, y, oben(obj, x, y) - 0.04), h)]
     for x, y in pilze:
         z = oben(obj, x, y)
-        teile += [kegel((x, y, z + 0.05), 0.03, 0.025, 0.14, farbe="wolle", ecken=5), kegel((x, y, z + 0.15), 0.1, 0.015, 0.09, farbe="pilz", ecken=7)]
+        teile += [kegel((x, y, z + 0.05), 0.03, 0.02, 0.1, farbe="wolle", ecken=5), kegel((x, y, z + 0.11), 0.07, 0.01, 0.06, farbe="pilz", ecken=7)]
     return verbinden([obj, *teile], obj.name, (0, 0, 0))
 
 
@@ -146,8 +146,10 @@ def brom():
         kugel((-8.7, -0.5, 0.9), (0.45, 0.5, 0.95), (0, -12, 0)),     # Füße
         kugel((-8.6, 0.9, 1.0), (0.45, 0.5, 1.0), (0, -12, 0)),
     ], "Beine", 900, "hose", moos=0.86)
-    rumpf = bewachsen(rumpf, [(-2.5, 0.5, 0.5), (-2.15, 0.15, 0.36), (-1.7, 0.8, 0.44)], [(-1.75, -0.25), (-2.9, -0.2)])
-    beine = bewachsen(beine, [(-5.1, 0.9, 0.55), (-4.6, 1.1, 0.42), (-5.6, 1.0, 0.4), (-4.4, -0.35, 0.34), (-7.1, 1.0, 0.45)], [(-5.0, -0.4), (-6.6, -0.45)])
+    # Viele kleine Bäume: Er soll wie eine Landschaft wirken, auf der ein Wald steht.
+    rumpf = bewachsen(rumpf, [(-3.2 + 0.23 * i, 0.55 + 0.5 * math.sin(i * 2.3), 0.24 + 0.05 * (i % 3)) for i in range(8)], [(-1.75, -0.25), (-2.9, -0.2)])
+    beine = bewachsen(beine, [(-5.9 + 0.17 * i, 1.0 + 0.28 * math.sin(i * 1.9), 0.24 + 0.05 * (i % 4)) for i in range(11)]
+                      + [(-7.8 + 0.3 * i, 1.0 + 0.2 * math.sin(i * 2.6), 0.26) for i in range(5)], [(-6.4, -0.4), (-6.9, -0.45)])
     brust = verschmelzen([
         kugel((1.2, 0.2, 1.35), (2.4, 1.75, 1.6)),
         kugel((0.4, -0.5, 1.2), (1.6, 1.3, 1.3)),

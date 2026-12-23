@@ -41,7 +41,7 @@ public class WorkshopTests
             profile = Shop.Buy(profile, "hacke");
         }
 
-        Assert.Equal((6, Offer.Owned), (profile.Machines["hacke"], Shop.Check(profile, "hacke")));
+        Assert.Equal((8, Offer.Owned), (profile.Machines["hacke"], Shop.Check(profile, "hacke")));
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 {
-  "runSeconds": 480,
+  "runSeconds": 720,
   "recallSeconds": 3,
   "twitchLoss": 0.5,
   "slowMotion": 0.7,
@@ -8,9 +8,9 @@
   "vein": { "seconds": 20, "yield": 2 },
   "exhaleSpeed": 1.3,
   "zones": ["brustkorb", "schulter"],
-  "zoneOffers": [{ "key": "hand", "cost": 600 }],
+  "zoneOffers": [{ "key": "hand", "cost": 600 }, { "key": "bein", "cost": 1500 }],
   "start": { "machines": { "hacke": 1, "bohrer": 1 }, "carts": 1 },
-  "limits": { "machines": { "hacke": 6, "bohrer": 8, "daempfer": 3 }, "carts": 8 },
+  "limits": { "machines": { "hacke": 8, "bohrer": 10, "daempfer": 4 }, "carts": 10 },
   "priceGrowth": 2.4,
   "reference": { "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
 }

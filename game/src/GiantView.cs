@@ -131,6 +131,7 @@ public partial class GiantView : Node3D
 
         Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta));
         Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f);
+        Set("Beine", Vector3.One, Shake("bein", delta));
         Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f);
 
         // Finger zucken ab „unruhig“.
@@ -158,6 +159,7 @@ public partial class GiantView : Node3D
         "brustkorb" => "Brustkorb",
         "schulter" => "Schulter",
         "hand" => "Hand",
+        "bein" => "Beine",
         _ => throw new ArgumentException($"Kein Körperteil für Zone '{zone}'."),
     };
 

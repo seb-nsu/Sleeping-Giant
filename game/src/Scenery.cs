@@ -47,13 +47,13 @@ public partial class Scenery : Node3D
         AddChild(hills);
 
         // Waldrand hinter Brom, davor Wiese. Der Weg der Wagen bleibt frei.
-        Scatter("tanne", 110, new Rect2(-24, Edge + 0.3f, 46, 4.2f), 0.7f, 1.25f);
-        Scatter("fels", 14, new Rect2(-14, -3.6f, 28, 1.2f), 0.6f, 1.3f);
-        Scatter("gras", 90, new Rect2(-14, 2.6f, 11, 4), 0.7f, 1.3f);
-        Scatter("gras", 90, new Rect2(4.6f, 2.2f, 10, 4.4f), 0.7f, 1.3f);
-        Scatter("fels", 7, new Rect2(-14, 3, 9.5f, 3), 0.5f, 1);
-        Scatter("fels", 6, new Rect2(5, 3, 8, 3), 0.5f, 1);
-        Scatter("tanne", 9, new Rect2(-15, 3.2f, 8.5f, 2.5f), 0.7f, 1.1f);
+        Scatter("tanne", 220, new Rect2(-24, Edge + 0.3f, 46, 4.6f), 0.4f, 0.75f);
+        Scatter("fels", 14, new Rect2(-14, -3.6f, 28, 1.2f), 0.35f, 0.8f);
+        Scatter("gras", 90, new Rect2(-14, 2.4f, 10.5f, 4), 0.4f, 0.8f);
+        Scatter("gras", 90, new Rect2(4.6f, 2.2f, 10, 4.4f), 0.4f, 0.8f);
+        Scatter("fels", 7, new Rect2(-14, 3, 9.5f, 3), 0.3f, 0.65f);
+        Scatter("fels", 6, new Rect2(5, 3, 8, 3), 0.3f, 0.65f);
+        Scatter("tanne", 16, new Rect2(-15, 2.9f, 8.5f, 2.5f), 0.35f, 0.65f);
         AddFireflies();
     }
 
@@ -94,7 +94,7 @@ public partial class Scenery : Node3D
         ScaleAmountCurve = Swell(),
         Mesh = new SphereMesh
         {
-            Radius = 0.022f, Height = 0.044f, RadialSegments = 4, Rings = 2,
+            Radius = 0.014f, Height = 0.028f, RadialSegments = 4, Rings = 2,
             Material = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.85f, 1, 0.4f) },
         },
     });

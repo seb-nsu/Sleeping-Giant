@@ -6,7 +6,7 @@ namespace GiantCore.Tests;
 
 public class GiantTests
 {
-    private const long FullRun = 4800;
+    private const long FullRun = 7200;
 
     [Fact]
     public void Advance_SameSeedAndNoise_GivesSameEventLog()
@@ -90,7 +90,7 @@ public class GiantTests
     public void Dream_SighComesFirstAndPulsesKeepTheirDistance()
     {
         var def = Giants.Brom;
-        var events = Enumerable.Range(0, 50)
+        var events = Enumerable.Range(0, 400)
             .SelectMany(seed => Giants.Run(def, _ => 0, (ulong)seed, FullRun).SelectMany(s => s.Events).Append(new StoodUp(-1)))
             .ToList();
         var pulses = 0;
@@ -115,8 +115,8 @@ public class GiantTests
             }
         }
 
-        // 2 % pro Sekunde plus 6,5 s Vorlauf und Pause: im Mittel alle rund 56 s, also rund 8,5 je Lauf.
-        Assert.InRange(pulses / 50.0, 7.5, 9.5);
+        // 1,33 % pro Sekunde plus 6,5 s Vorlauf und Pause: im Mittel alle rund 82 s, also rund 8,8 je Lauf.
+        Assert.InRange(pulses / 400.0, 8.3, 9.3);
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class GiantTests
     [Theory]
     [InlineData(0, 6)]
     [InlineData(50, 3.85)]
-    public void Breath_TakesTheConceptSeconds(double rest, double seconds)
+    public void Breath_TakesTheConfiguredSeconds(double rest, double seconds)
     {
         var def = Giants.Flat(rest) with { StartUnrest = rest };
         var steps = Giants.Run(def, _ => 0, 1, 600);

@@ -22,10 +22,13 @@ public partial class Hud : CanvasLayer
     private readonly PanelContainer _panel = new();
     private readonly SubViewportContainer _eye = new() { Stretch = true };
     private readonly HBoxContainer _bar = new();
+    private readonly VBoxContainer _left = new(), _right = new();
+    private readonly Dictionary<string, Button> _edges = [];
     private Button _retreat = null!, _next = null!;
 
     public event Action<string>? ToolPressed;
     public event Action? RetreatPressed;
+    public event Action<string>? PlacePressed;
     public event Action? ContinuePressed;
 
     /// <summary>Die Abrechnung. Nach dem Erwachen erscheint sie erst, wenn Brom steht.</summary>
@@ -47,7 +50,8 @@ public partial class Hud : CanvasLayer
         Put(root, _storage, Control.LayoutPreset.TopLeft, new Vector2(24, 52), 32);
         _storage.AddThemeColorOverride("font_color", Style.Gold);
         // Rechts unten, damit der Hinweis weder das Lager noch den Weg der Wagen verdeckt.
-        Put(root, _hint, Control.LayoutPreset.BottomRight, new Vector2(-600, -170), 16);
+        Put(root, _hint, Control.LayoutPreset.BottomRight, new Vector2(-690, -170), 16);
+        _hint.GrowVertical = Control.GrowDirection.Begin;
         (_hint.OffsetRight, _hint.OffsetBottom, _hint.VerticalAlignment, _hint.HorizontalAlignment, _hint.AutowrapMode) =
             (-24, -88, VerticalAlignment.Bottom, HorizontalAlignment.Right, TextServer.AutowrapMode.WordSmart);
         Put(root, _zone, Control.LayoutPreset.TopLeft, Vector2.Zero, 20);
@@ -67,6 +71,17 @@ public partial class Hud : CanvasLayer
         bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
         _retreat = MakeButton(() => RetreatPressed?.Invoke());
         bar.AddChild(_retreat);
+
+        foreach (var (side, preset) in new[] { (_left, Control.LayoutPreset.CenterLeft), (_right, Control.LayoutPreset.CenterRight) })
+        {
+            side.AddThemeConstantOverride("separation", 8);
+            side.MouseFilter = Control.MouseFilterEnum.Ignore;
+            root.AddChild(side);
+            side.SetAnchorsAndOffsetsPreset(preset);
+            side.GrowVertical = Control.GrowDirection.Both;
+        }
+
+        (_left.OffsetLeft, _right.OffsetLeft, _right.OffsetRight, _right.GrowHorizontal) = (12, -12, -12, Control.GrowDirection.Begin);
 
         // Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.
         var viewport = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible };
@@ -128,8 +143,41 @@ public partial class Hud : CanvasLayer
         _hint.Text = Tr((state.Evacuation is not null ? "HINT_EVACUATE" : cartSelected || selected == "wagen" ? "HINT_CART" : selected is null ? "HINT_DIG" : "HINT_PLACE")
             + (Pad.Active ? "_PAD" : ""));
         _hint.Visible = _bar.Visible = _timer.Visible = state.Result is null;
-        _eye.Visible = state.Evacuation is not null && state.Result is null;
+        // Ist sein Gesicht im Bild, braucht es das zweite Fenster nicht.
+        _eye.Visible = state.Evacuation is not null && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
     }
+
+    /// <summary>
+    /// Knöpfe am Bildrand für alles, was gerade außerhalb des Bilds liegt. Ein Ausrufezeichen meldet nur, was man dort
+    /// auch sehen könnte: eine offene Ader oder einen Muskel, der sich spannt.
+    /// </summary>
+    /// <param name="places">Ort, Seite (unter 0 links, über 0 rechts, 0 im Bild) und ob dort etwas geschieht.</param>
+    public void ShowEdges(IEnumerable<(string Place, int Side, bool Alert)> places)
+    {
+        foreach (var (place, side, alert) in places)
+        {
+            if (!_edges.TryGetValue(place, out var button))
+            {
+                button = _edges[place] = MakeButton(() => PlacePressed?.Invoke(place));
+                _left.AddChild(button);
+            }
+
+            button.Visible = side != 0;
+            var parent = side > 0 ? _right : _left;
+            if (side != 0 && button.GetParent() != parent)
+            {
+                button.Reparent(parent);
+            }
+
+            var name = Tr($"ZONE_{place.ToUpperInvariant()}") + (alert ? " !" : "");
+            button.Text = side < 0 ? $"◄ {name}" : $"{name} ►";
+            button.Modulate = alert ? new Color(1.6f, 1.35f, 0.7f) : Colors.White;
+        }
+    }
+
+    /// <summary>Mitte des Randknopfs, für den Klick-Test. Ist er nicht zu sehen, ein Punkt außerhalb.</summary>
+    public Vector2 EdgeCenter(string place) =>
+        _edges.TryGetValue(place, out var button) && button.Visible ? button.GetGlobalRect().GetCenter() : new Vector2(-1, -1);
 
     /// <summary>Zeiger für das Gamepad, null blendet ihn aus.</summary>
     public void ShowPointer(Vector2? at)
