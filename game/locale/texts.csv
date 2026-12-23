@@ -63,6 +63,8 @@ HINT_EVACUATE_PAD,Mit A einen Wagen wählen und dann eine Zone: Er holt noch ein
 TOOLS_AND_ZONES,Werkzeuge und Zonen,Tools and zones
 ITEM_DAEMPFER,Dämpfer,Damper
 INFO_DAEMPFER,Dämpft allen Lärm in seiner Zone. Einer je Zone.,Muffles all noise in its zone. One per zone.
+ITEM_SEILBAHN,Seilbahn,Ropeway
+INFO_SEILBAHN,"Bringt von selbst und fast lautlos Gold ins Lager, auch wenn er aufwacht. Eine je Zone.","Brings gold to the storehouse on its own and almost silently, even when he wakes. One per zone."
 ITEM_HAND,Zone Hand,Hand zone
 INFO_HAND,"Kurzer Weg zum Lager, aber sie schließt sich in jedem Traum.","Close to storage, but it closes in every dream."
 OPTIONS,Pause,Paused

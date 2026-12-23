@@ -56,6 +56,7 @@ public partial class RunScene : Node3D
         AddChild(_audio);
         AddChild(_hud);
         _mine.Setup(_giant, _state);
+        _mine.BucketArrived += _audio.Coin;
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
         _hud.EyeCamera.LookAt(_giant.EyePosition);
         _hud.ToolPressed += Select;
@@ -335,6 +336,9 @@ public partial class RunScene : Node3D
             case Key.Key4:
                 Select("daempfer");
                 break;
+            case Key.Key5:
+                Select("seilbahn");
+                break;
             case Key.Q:
                 Select("glocke");
                 break;
@@ -387,6 +391,9 @@ public partial class RunScene : Node3D
             case JoyButton.DpadRight:
                 Select("daempfer");
                 break;
+            case JoyButton.DpadDown:
+                Select("seilbahn");
+                break;
             case JoyButton.LeftShoulder:
                 Select("glocke");
                 break;
@@ -438,7 +445,7 @@ public partial class RunScene : Node3D
             _commands.Add(new SendCart(_state.Tick, chosen, zone));
             (_tool, _cart) = (null, null);
         }
-        else if (zone is not null && _tool is "hacke" or "bohrer" or "daempfer")
+        else if (zone is not null && _tool is not null && _engine.Data.Machines.ContainsKey(_tool))
         {
             _commands.Add(new PlaceMachine(_state.Tick, _tool!, zone!));
             if (_engine.Remaining(_state, _tool!) <= 1)

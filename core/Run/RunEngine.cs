@@ -57,6 +57,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         work.Mine();
         work.DriveCarts();
+        work.Haul();
         work.AdvanceGiant();
         work.CheckEnd();
         return work.Finish();
@@ -107,7 +108,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         {
             if (_evacuation is not null || !_unsecured.ContainsKey(c.ZoneKey)
                 || engine.Remaining(state with { Machines = _machines }, c.MachineKey) <= 0
-                || (DampsZone(c.MachineKey) && _machines.Any(m => m.ZoneKey == c.ZoneKey && DampsZone(m.Key))))
+                || (_data.Machines[c.MachineKey].OnePerZone && _machines.Any(m => m.ZoneKey == c.ZoneKey && m.Key == c.MachineKey)))
             {
                 return false;
             }
@@ -117,9 +118,6 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             _events.Add(new MachinePlaced(_tick, machine));
             return true;
         }
-
-        /// <summary>Zwei Dämpfer in einer Zone würden nichts zusätzlich bringen, deshalb geht nur einer.</summary>
-        private bool DampsZone(string key) => _data.Machines[key].ZoneNoise < 1;
 
         private bool Take(TakeMachine c)
         {
@@ -218,7 +216,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
             var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds;
             // Eingeklemmte Maschinen stehen still und machen keinen Lärm.
-            foreach (var machine in _machines.Where(m => m.On && !IsClosed(m.ZoneKey)))
+            foreach (var machine in _machines.Where(m => m.On && _data.Machines[m.Key].Haul == 0 && !IsClosed(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
                 Work(machine.ZoneKey, def.Yield, def.Noise);
@@ -245,6 +243,19 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 {
                     _noise.Add(new NoiseSource(zone, _data.Cart.Noise));
                 }
+            }
+        }
+
+        /// <summary>Seilbahnen fahren dauernd, auch in der Evakuierung. Ohne Gold laufen sie leer und machen keinen Lärm.</summary>
+        public void Haul()
+        {
+            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Haul > 0 && !IsClosed(m.ZoneKey) && _unsecured[m.ZoneKey] > 0))
+            {
+                var def = _data.Machines[machine.Key];
+                var load = Math.Min(def.Haul * SimTime.StepSeconds, _unsecured[machine.ZoneKey]);
+                _unsecured[machine.ZoneKey] -= load;
+                _secured += load;
+                _noise.Add(new NoiseSource(machine.ZoneKey, def.Noise));
             }
         }
 

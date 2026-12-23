@@ -10,7 +10,7 @@
   "zones": ["brustkorb", "schulter"],
   "zoneOffers": [{ "key": "hand", "cost": 600 }, { "key": "bein", "cost": 1500 }],
   "start": { "machines": { "hacke": 1, "bohrer": 1 }, "carts": 1 },
-  "limits": { "machines": { "hacke": 8, "bohrer": 10, "daempfer": 4 }, "carts": 10 },
+  "limits": { "machines": { "hacke": 8, "bohrer": 10, "daempfer": 4, "seilbahn": 2 }, "carts": 10 },
   "priceGrowth": 2.4,
   "reference": { "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
 }

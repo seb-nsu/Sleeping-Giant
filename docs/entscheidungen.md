@@ -110,7 +110,7 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Wege an Brom | Gleise am Boden, Fördertürme mit Hebebühnen, Hängebrücken, Rampe zur Hand, vier Leitern mit Bergleuten | Sebastian fragte nach Leitern und Wegen. Vorher schwebten die Wagen frei hinauf. |
 | Regeln | unverändert, nur Anzeige (`game/src/WorksView.cs`) | Fahrzeiten kommen weiter aus dem Kern. |
 | Aufstehen | Türme kippen um, Brücken und Leitern stürzen ab | Sonst stünden sie ohne Brom in der Luft. |
-| Seilbahn | als Nächstes | Im Konzept vorgesehen (1,5 Gold je Sekunde, leise, 200 Gold), ändert Spielwerte und braucht den Bot-Vergleich. |
+| Seilbahn | siehe eigener Abschnitt unten | |
 
 ## 23.12.2026, Aufstehen neu animiert
 
@@ -120,3 +120,13 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Ablauf | abstützen, hinsetzen, zum Spieler schauen, Hände auf die Knie, hochstemmen, mit zwei Schritten umdrehen, brüllen, herabsehen | Man soll das Gewicht spüren. |
 | Dauer | knapp 10 statt 5,6 Sekunden \[Startwert\], ein Klick überspringt es | Große Körper bewegen sich langsam, beim zehnten Mal will man es abkürzen. |
 | Zweiter Arm | Spiegelbild des ersten, nur beim Aufstehen | Von vorn fehlte er sonst. |
+
+## 23.12.2026, Seilbahn in der Demo
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Seilbahn | schon in der Demo, statt erst im Release | Sebastian: „ja baue die seilbahn ein“. |
+| Ertrag | 3 statt 1,5 Gold je Sekunde \[Startwert\] | Ein Wagen schafft inzwischen rund 3. Laut Bot-Vergleich bringt eine Seilbahn knapp so viel wie ein Wagen. |
+| Preis | 1500, die zweite 3600 Gold \[Startwert\], höchstens zwei, eine je Zone | Die Preise im Konzept (200) stammen aus der Zeit vor den langen Läufen. |
+| Lärm | 0,1 und nur, solange sie Gold trägt | Leise ist ihr Vorteil gegenüber dem Wagen (0,3). |
+| Evakuierung | läuft weiter, hält nur vor der geschlossenen Hand | Sie braucht keinen Befehl, dafür kann man sie nicht umlenken. |

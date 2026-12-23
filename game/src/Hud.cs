@@ -12,7 +12,7 @@ public partial class Hud : CanvasLayer
     // Tasten auf Tastatur und Gamepad.
     private static readonly Dictionary<string, (string Key, string Pad)> Keys = new()
     {
-        ["hacke"] = ("1", "←"), ["bohrer"] = ("2", "↑"), ["wagen"] = ("3", "X"), ["daempfer"] = ("4", "→"),
+        ["hacke"] = ("1", "←"), ["bohrer"] = ("2", "↑"), ["wagen"] = ("3", "X"), ["daempfer"] = ("4", "→"), ["seilbahn"] = ("5", "↓"),
         ["glocke"] = ("Q", "LB"), ["spieluhr"] = ("E", "RB"),
     };
 

@@ -19,21 +19,23 @@ var folder = Option("daten", "game/data");
 var failed = new List<string>();
 Directory.CreateDirectory(Option("out", "sim-out"));
 using var csv = new StreamWriter(Path.Combine(Option("out", "sim-out"), "bots.csv"));
-csv.WriteLine("riese;wagen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
+csv.WriteLine("riese;wagen;seilbahnen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
 
 foreach (var giant in Directory.GetFiles(Path.Combine(folder, "giants"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order())
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), giant);
     var stock = data.Balance.Reference;
     Console.WriteLine($"\n{giant}: {runs} Läufe je Strategie, {string.Join(", ", stock.Machines.Select(m => $"{m.Value} {m.Key}"))}");
-    Console.WriteLine("| Wagen | Zonen | beste Bohrgrenze | Gold/min | Erwachen | vorsichtig (40) | blinde Gier | Gier: Erwachen | Manipulator |");
-    Console.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+    Console.WriteLine("| Wagen | Seilbahnen | Zonen | beste Bohrgrenze | Gold/min | Erwachen | vorsichtig (40) | blinde Gier | Gier: Erwachen | Manipulator |");
+    Console.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 
-    // Jede Wagenzahl mit den Zonen vom Anfang und einmal mit allen, die es zu kaufen gibt.
-    foreach (var (carts, zones) in new[] { stock.Carts, stock.Carts + 1, stock.Carts + 2 }
-                 .SelectMany(c => new[] { data.Balance.Zones, [.. data.Balance.Zones, .. data.Balance.ZoneOffers.Select(z => z.Key)] }, (c, z) => (c, z)))
+    // Jede Wagenzahl mit den Zonen vom Anfang und einmal mit allen, die es zu kaufen gibt, dazu eine und zwei Seilbahnen.
+    IReadOnlyList<string> all = [.. data.Balance.Zones, .. data.Balance.ZoneOffers.Select(z => z.Key)];
+    foreach (var (carts, ropes, zones) in new[] { stock.Carts, stock.Carts + 1, stock.Carts + 2 }
+                 .SelectMany(c => new[] { data.Balance.Zones, all }, (c, z) => (c, 0, z)).Append((stock.Carts, 1, all)).Append((stock.Carts, 2, all)))
     {
-        var engine = new RunEngine(data.WithZones([.. zones]), new Loadout(stock.Machines, carts, data.Tools.Keys.ToArray()));
+        var machines = new Dictionary<string, int>(stock.Machines) { ["seilbahn"] = ropes };
+        var engine = new RunEngine(data.WithZones([.. zones]), new Loadout(machines, carts, data.Tools.Keys.ToArray()));
         var readers = Enumerable.Range(6, 14).Select(i => i * 5)
             .Select(limit => (Limit: limit, Result: Measure($"Phasenleser {limit}", engine, carts, giant, limit, false))).ToArray();
         var greedy = Measure("Blinde Gier", engine, carts, giant, double.PositiveInfinity, false);
@@ -41,7 +43,7 @@ foreach (var giant in Directory.GetFiles(Path.Combine(folder, "giants"), "*.json
         var careful = readers.Single(r => r.Limit == 40).Result.Gold / best.Result.Gold;
         var manipulator = Measure("Manipulator", engine, carts, giant, best.Limit, true);
         var greed = greedy.Gold / best.Result.Gold;
-        Console.WriteLine($"| {carts} | {zones.Count} | {best.Limit} | {best.Result.Gold:0} | {best.Result.Woke:0} % | {100 * careful:0} % | {100 * greed:0} %"
+        Console.WriteLine($"| {carts} | {ropes} | {zones.Count} | {best.Limit} | {best.Result.Gold:0} | {best.Result.Woke:0} % | {100 * careful:0} % | {100 * greed:0} %"
             + $" | {greedy.Woke:0} % | {100 * manipulator.Gold / best.Result.Gold:0} % |");
 
         var dream = (From: data.Giant.Phases.Single(p => p.Key == "traum").From, To: data.Giant.Phases.Single(p => p.Key == "schwelle").From);
@@ -54,7 +56,7 @@ foreach (var giant in Directory.GetFiles(Path.Combine(folder, "giants"), "*.json
         {
             if (!ok)
             {
-                failed.Add($"{giant}, {carts} Wagen, {zones.Count} Zonen: {message}");
+                failed.Add($"{giant}, {carts} Wagen, {ropes} Seilbahnen, {zones.Count} Zonen: {message}");
             }
         }
     }
@@ -94,7 +96,7 @@ return failed.Count == 0 ? 0 : 1;
     var gold = results.Average(r => r.Secured / ((r.Seconds + Overhead) / 60));
     var woke = 100.0 * results.Count(r => r.Reason == EndReason.Woke) / runs;
     csv.WriteLine(string.Create(CultureInfo.InvariantCulture,
-        $"{giant};{carts};{engine.Data.Giant.Zones.Count};{name};{gold:0.0};{woke:0};{results.Average(r => r.Seconds):0}"));
+        $"{giant};{carts};{engine.Loadout.Machines.GetValueOrDefault("seilbahn")};{engine.Data.Giant.Zones.Count};{name};{gold:0.0};{woke:0};{results.Average(r => r.Seconds):0}"));
     return (gold, woke);
 }
 
@@ -114,7 +116,9 @@ static RunResult Play(RunEngine engine, ulong seed, double limit, bool useTools,
             var index = 0;
             foreach (var (key, count) in engine.Loadout.Machines)
             {
-                commands.AddRange(Enumerable.Range(0, count).Select(_ => new PlaceMachine(0, key, ZoneFor(index++))));
+                // Was es je Zone nur einmal gibt, kommt zuerst dorthin, wo auch die Bohrer stehen.
+                commands.AddRange(Enumerable.Range(0, count).Select(i => new PlaceMachine(0, key,
+                    engine.Data.Machines[key].OnePerZone ? zones[(zones.Length - i) % zones.Length] : ZoneFor(index++))));
             }
 
             commands.AddRange(state.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(i))));

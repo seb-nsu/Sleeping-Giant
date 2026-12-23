@@ -35,7 +35,7 @@ Restless sleep makes every machine dig faster. Ring the bell to stir him on purp
 Carts need time for every trip. When he wakes, you have twelve seconds to decide which cart goes out once more.
 
 **Every run builds the next**
-Buy pickaxes, drills, dampers and carts, open new parts of his body, and learn to sense his twitches earlier.
+Buy pickaxes, drills, dampers, carts and ropeways, open new parts of his body, and learn to sense his twitches earlier.
 
 ### Deutsch
 
@@ -49,7 +49,7 @@ Unruhiger Schlaf lässt jede Maschine schneller graben. Weck ihn mit der Glocke 
 Wagen brauchen Zeit für jeden Weg. Wacht er auf, bleiben dir zwölf Sekunden für die Entscheidung, welcher Wagen noch einmal losfährt.
 
 **Jeder Lauf baut den nächsten**
-Kaufe Hacken, Bohrer, Dämpfer und Wagen, öffne neue Stellen auf seinem Körper und lerne, sein Zucken früher zu spüren.
+Kaufe Hacken, Bohrer, Dämpfer, Wagen und Seilbahnen, öffne neue Stellen auf seinem Körper und lerne, sein Zucken früher zu spüren.
 
 ## Angaben
 

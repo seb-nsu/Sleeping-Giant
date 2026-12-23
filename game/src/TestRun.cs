@@ -91,7 +91,7 @@ public sealed class TestRun
 
     public IEnumerable<Command> Play(RunState s) => s.Tick != 0 || _clicks ? [] :
     [
-        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, m.Key == "daempfer" ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
+        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key].OnePerZone ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
 

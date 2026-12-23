@@ -43,6 +43,13 @@ public partial class MineView : Node3D
         [new(-4.4f, 0.85f), new(-5.5f, 0.8f)]),
     };
 
+    // Hier steht der Mast der Seilbahn, neben dem Haufen und frei von Adern.
+    private static readonly Dictionary<string, Vector2> Masts = new()
+    {
+        ["brustkorb"] = new(0.5f, 1.2f), ["schulter"] = new(3.0f, 1.45f), ["hand"] = new(-0.7f, 2.3f), ["bein"] = new(-4.15f, 0.6f),
+    };
+
+    private readonly Dictionary<string, Vector3> _masts = [];
     private readonly Dictionary<string, (Vector3 Pile, Vector3[] Slots, Vector3[] Veins)> _places = [];
     private readonly Dictionary<string, Node3D> _piles = [];
     private readonly Dictionary<int, Node3D> _machines = [];
@@ -51,10 +58,14 @@ public partial class MineView : Node3D
     private readonly Dictionary<int, Node3D> _veins = [];
     private readonly List<Flight> _flights = [];
     private readonly WorksView _works = new();
+    private readonly RopeView _ropes = new();
     private int _nuggets;
     private bool _cleared;
     private GiantView _giant = null!;
     private float _time;
+
+    /// <summary>Ein voller Kübel der Seilbahn ist am Lager.</summary>
+    public event Action? BucketArrived;
 
     /// <summary>Etwas fliegt im Bogen und verschwindet eine Sekunde nach der Landung.</summary>
     private sealed record Flight(Node3D Node, Vector3 From, Vector3 To, float Height, float Start, float Seconds);
@@ -68,10 +79,14 @@ public partial class MineView : Node3D
         {
             Vector3 Stand(Vector2 p) => new(p.X, giant.HeightAt(zone, p.X, p.Y) - 0.01f, p.Y);
             _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray(), Layout[zone].Veins.Select(Stand).ToArray());
+            _masts[zone] = Stand(Masts[zone]);
             _piles[zone] = Load("haufen");
         }
 
         AddChild(_works);
+        AddChild(_ropes);
+        _ropes.Setup(Storage + new Vector3(-0.42f, 0, -0.1f));
+        _ropes.Arrived += () => BucketArrived?.Invoke();
         _works.Setup(giant, _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f)), Storage.X + 0.3f);
         foreach (var cart in state.Carts)
         {
@@ -112,6 +127,7 @@ public partial class MineView : Node3D
     {
         _cleared = true;
         _works.Collapse();
+        _ropes.Collapse();
         foreach (var machine in state.Machines)
         {
             Fly(_machines[machine.Id], _machines[machine.Id].Position, Storage + new Vector3(0, 0.3f, 0.3f), 2.2f, machine.Id % 8 * 0.07f, 1.1f);
@@ -178,6 +194,7 @@ public partial class MineView : Node3D
         {
             _machines[gone].QueueFree();
             _machines.Remove(gone);
+            _ropes.Remove(gone);
         }
 
         ShowVeins(state);
@@ -187,6 +204,13 @@ public partial class MineView : Node3D
             if (!_machines.TryGetValue(machine.Id, out var node))
             {
                 node = _machines[machine.Id] = Load(machine.Key);
+            }
+
+            if (machine.Key == "seilbahn")
+            {
+                node.Position = _giant.Follow(machine.ZoneKey, _masts[machine.ZoneKey]);
+                _ropes.Show(machine.Id, node, state.Unsecured[machine.ZoneKey] > 0 && state.Giant.Hand.ClosedZone != machine.ZoneKey, delta);
+                continue;
             }
 
             node.Position = _giant.Follow(machine.ZoneKey, SlotOf(machine, state));

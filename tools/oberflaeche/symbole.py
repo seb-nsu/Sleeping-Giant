@@ -99,6 +99,11 @@ def rad(mantel, dick=0.16, speichen="holz"):
 
 # ---------- Symbole ----------
 
+def seilbahn():
+    """Voller Kübel am schrägen Seil."""
+    return [Flaeche(f.p, f.malen, DICHTE) for f in aus(m.gondel())] + [zylinder((-0.62, -0.16, 0), (0.62, 0.16, 0), 0.035, einfach("wolle", 0.75), 6)]
+
+
 def glocke():
     profil = [(0.62, 0.10), (0.58, 0.22), (0.40, 0.30), (0.05, 0.36), (-0.20, 0.46), (-0.32, 0.60), (-0.40, 0.62)]
     return [prisma([((0, y, 0), r, r) for y, r in profil], einfach("messing", 0.62), 14), ball((0, -0.44, 0.10), (0.13, 0.13, 0.13), einfach("eisen", 0.6)),
@@ -191,6 +196,7 @@ KOPF = BROM["Gesicht"]
 
 SYMBOLE = {
     "hacke": (lambda: aus(m.hacke()), (8, -22, 0)), "bohrer": (lambda: aus(m.bohrer()), (12, -30, 0)), "wagen": (lambda: aus(m.wagen()), (22, -30, 0)), "daempfer": (lambda: aus(m.daempfer()), (18, -28, 0)),
+    "seilbahn": (seilbahn, (14, -24, 0)),
     "glocke": (glocke, (8, 0, -10)), "spieluhr": (spieluhr, (20, -20, 0)), "bohrkopf": (bohrkopf, (10, 0, -38)), "oel": (oel, (12, 0, 0)), "handschuhe": (handschuhe, (4, -14, 12)),
     "grosse_wagen": (lambda: aus(m.wagen(), "Kasten") + [ball((0.17 * x, 0.44 + 0.15 * y, 0.10 * z), (0.13, 0.11, 0.12), m.gold, 4, 6, 0.5, m=dreh(20 * x + 50 * y, 40 * z, 30)) for y in range(4) for x in range(-2 + y // 2, 3 - y // 2) for z in ((-1, 1) if y < 2 else (0,))], (16, -30, 0)),
     "leise_raeder": (lambda: rad(m.streifen("wolle", "flicken", 0, 0.22), 0.20), (6, -30, 0)), "schnelle_raeder": (lambda: rad(einfach("gold", 0.62), 0.11, "rot"), (6, -30, 0)),

@@ -347,7 +347,28 @@ def leiter():
     return [teil("Leiter", f + [balken((-0.32, y, 0.03), (0.32, y, 0.03), 0.045, 0.85) for y in np.arange(0.14, 2.0, 0.286)])]
 
 
-MODELLE = (bohrer, hacke, daempfer, wagen, lager, haufen, ader, gleis, turm, turmkopf, buehne, steg, leiter)
+def seilbahn():
+    """Mast der Seilbahn mit liegendem Umlenkrad in 2,2 m Höhe. Die Seile laufen links und rechts am Rad vorbei."""
+    f = [balken((0.42 * x, 0, 0.40 * z), (0.09 * x, 2.02, 0.09 * z), 0.09, 0.62 if z > 0 else 0.42) for x in (-1, 1) for z in (-1, 1)]
+    for y, w in ((0.55, 0.36), (1.25, 0.23)):
+        f += [balken((-w, y, w * s), (w, y, w * s), 0.05, 0.7) for s in (-1, 1)] + [balken((w * s, y, -w), (w * s, y, w), 0.05, 0.5) for s in (-1, 1)]
+    f += [quader((0, 2.04, 0), (0.42, 0.12, 0.42), einfach("eisen", 0.5)), quader((0, 0.06, 0), (1.1, 0.10, 1.0), latten(achse=0, breite=0.16))]
+    f += [balken((0, 2.6, 0), (0, 2.02, 0), 0.05), quader((0.17, 2.52, 0), (0.32, 0.20, 0.03), einfach("rot", 0.7), dreh(z=-6))]
+    drehrad = [zylinder((0, 2.14, 0), (0, 2.26, 0), 0.42, rad, 12)] + [quader((0.30 * math.cos(a), 2.28, 0.30 * math.sin(a)), (0.10, 0.05, 0.10), einfach("messing", 0.8)) for a in (0, 2.09, 4.19)]
+    return [teil("Mast", f), teil("Umlenkrad", drehrad, (0, 2.2, 0))]
+
+
+def gondel():
+    """Kübel am Bügel. Der Ursprung liegt auf dem Seil."""
+    f = [quader((0, 0, 0), (0.22, 0.10, 0.09), einfach("eisen", 0.6)), zylinder((0, 0, 0), (0, -0.36, 0), 0.035, einfach("eisen", 0.5), 5)]
+    f += [zylinder((0, -0.34, 0), (0.27 * s, -0.62, 0), 0.03, einfach("eisen", 0.55), 5) for s in (-1, 1)]
+    f += [bahn([((0, -1.06, 0), 0.17, 0.19), ((0, -0.85, 0), 0.24, 0.27), ((0, -0.62, 0), 0.27, 0.30), ((0, -0.66, 0), 0.22, 0.25), ((0, -0.72, 0), 0.05, 0.05)], latten(achse=1, breite=0.12), 8, DICHTE)]
+    f += [bahn([((0, -0.67, 0), 0.285, 0.315), ((0, -0.60, 0), 0.29, 0.32)], einfach("messing", 0.7), 8, DICHTE, spitze=(False, False))]
+    ladung = [ball((0.12 * x, -0.58 + 0.05 * (x == 0), 0.11 * z), (0.12, 0.10, 0.11), gold, 4, 6, 0.5, m=dreh(40 * x, 50 * z, 30)) for x, z in ((-1, 0), (1, 0), (0, 1), (0, -1), (0, 0))]
+    return [teil("Kuebel", f), teil("Ladung", ladung, (0, -0.6, 0))]
+
+
+MODELLE = (bohrer, hacke, daempfer, wagen, lager, haufen, ader, gleis, turm, turmkopf, buehne, steg, leiter, seilbahn, gondel)
 
 if __name__ == "__main__":
     ordner, wahl = Path(sys.argv[1]), sys.argv[2:]

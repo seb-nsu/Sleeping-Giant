@@ -14,11 +14,11 @@ public partial class OfferCard : Button
     public OfferCard(string key)
     {
         _key = key;
-        CustomMinimumSize = new Vector2(0, 78);
+        CustomMinimumSize = new Vector2(0, 70);
         ClipContents = false;
         _icon = Style.Icon($"symbol_{Picture(key)}", 72);
         AddChild(_icon);
-        _icon.Position = new Vector2(6, 0);
+        _icon.Position = new Vector2(6, -4);
         _icon.PivotOffset = new Vector2(36, 36);
         _name.AddThemeFontOverride("font", Style.Display);
         _name.AddThemeFontSizeOverride("font_size", 15);
@@ -29,10 +29,10 @@ public partial class OfferCard : Button
         text.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (text.OffsetLeft, text.OffsetRight, text.OffsetBottom) = (79, -2, -8);
         AddChild(_badge);
-        _badge.Position = new Vector2(50, 38);
+        _badge.Position = new Vector2(50, 32);
         AddChild(_count);
         _count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        (_count.HorizontalAlignment, _count.VerticalAlignment, _count.OffsetRight, _count.OffsetBottom) = (HorizontalAlignment.Right, VerticalAlignment.Bottom, -10, -12);
+        (_count.HorizontalAlignment, _count.VerticalAlignment, _count.OffsetRight, _count.OffsetBottom) = (HorizontalAlignment.Right, VerticalAlignment.Bottom, -10, -10);
     }
 
     public OfferCard()

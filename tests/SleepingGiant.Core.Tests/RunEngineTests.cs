@@ -329,6 +329,57 @@ public class RunEngineTests
         Assert.Single(events.OfType<CommandRejected>());
     }
 
+    /// <summary>Ruhiger Riese mit zwei Seilbahnen und drei offenen Zonen, in jeder liegen 30 Gold. Kein Wagen hat einen Auftrag.</summary>
+    private static (RunEngine Engine, RunState Start) WithRopeways()
+    {
+        var engine = new RunEngine(Calm().Data.WithZones(["brustkorb", "schulter", "hand"]), Reference with { Machines = new Dictionary<string, int> { ["seilbahn"] = 2 } });
+        var start = engine.Start(1, false);
+        return (engine, start with { Unsecured = start.Unsecured.ToDictionary(z => z.Key, _ => 30.0) });
+    }
+
+    [Fact]
+    public void Ropeway_BringsGoldHomeWithoutCarts()
+    {
+        var (engine, start) = WithRopeways();
+        var (state, _) = Play(engine, start, 50, s => s.Tick == 0 ? [new PlaceMachine(0, "seilbahn", "brustkorb")] : []);
+        Assert.Equal(15, state.Secured, 6);
+        Assert.Equal(15, state.Unsecured["brustkorb"], 6);
+        Assert.Equal(30, state.Unsecured["schulter"], 6);
+
+        (state, _) = Play(engine, state, 100);
+        Assert.Equal(30, state.Secured, 6);
+        Assert.Equal(0, state.Unsecured["brustkorb"], 6);
+    }
+
+    [Fact]
+    public void Ropeway_GoesOncePerZone()
+    {
+        var (engine, start) = WithRopeways();
+        var step = engine.Step(start, [new PlaceMachine(0, "seilbahn", "brustkorb"), new PlaceMachine(0, "seilbahn", "brustkorb"), new PlaceMachine(0, "seilbahn", "schulter")]);
+        Assert.Equal(["brustkorb", "schulter"], step.State.Machines.Select(m => m.ZoneKey));
+        Assert.Single(step.Events.OfType<CommandRejected>());
+    }
+
+    [Fact]
+    public void Ropeway_StopsAtTheClosedHandButRunsDuringEvacuation()
+    {
+        var (engine, start) = WithRopeways();
+        var shut = start with { Giant = start.Giant with { Hand = new HandState(false, "hand", 1000) } };
+        var (state, _) = Play(engine, shut, 50, s => s.Tick == 0 ? [new PlaceMachine(0, "seilbahn", "hand"), new PlaceMachine(0, "seilbahn", "schulter"), new Retreat(0)] : []);
+        Assert.NotNull(state.Evacuation);
+        Assert.Equal(30, state.Unsecured["hand"], 6);
+        Assert.Equal(15, state.Secured, 6);
+    }
+
+    [Fact]
+    public void Ropeway_IsOnlyHeardWhileItCarriesGold()
+    {
+        var (engine, start) = WithRopeways();
+        double Unrest(double gold) => Play(engine, start with { Unsecured = start.Unsecured.ToDictionary(z => z.Key, _ => gold) }, 90,
+            s => s.Tick == 0 ? [new PlaceMachine(0, "seilbahn", "brustkorb")] : []).State.Giant.Unrest;
+        Assert.True(Unrest(30) > Unrest(0) + 0.1);
+    }
+
     [Fact]
     public void Damper_CutsNoiseOfItsZoneOnlyAndGoesOncePerZone()
     {

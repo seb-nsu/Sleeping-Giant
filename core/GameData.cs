@@ -7,8 +7,13 @@ using SleepingGiant.Core.Tools;
 
 namespace SleepingGiant.Core;
 
-/// <summary>Maschine aus machines.json. Lärm und Ertrag pro Sekunde, <see cref="ZoneNoise"/> unter 1 dämpft allen Lärm ihrer Zone.</summary>
-public sealed record MachineDefinition(int Id, string Key, double Noise, double ZoneNoise, double Yield, double Cost, bool Switchable);
+/// <summary>Maschine aus machines.json. Lärm und Ertrag pro Sekunde, <see cref="ZoneNoise"/> unter 1 dämpft allen Lärm ihrer Zone,
+/// <see cref="Haul"/> bringt so viel Gold pro Sekunde ohne Wagen ins Lager.</summary>
+public sealed record MachineDefinition(int Id, string Key, double Noise, double ZoneNoise, double Yield, double Haul, double Cost, bool Switchable)
+{
+    /// <summary>Dämpfer und Seilbahn: Eine zweite in derselben Zone brächte nichts oder hätte keinen Platz.</summary>
+    public bool OnePerZone => ZoneNoise < 1 || Haul > 0;
+}
 
 public sealed record CartDefinition(int Id, string Key, double Noise, double Capacity, double Cost);
 
@@ -133,7 +138,7 @@ public sealed record GameData(
         Check(balance.ZoneOffers.All(o => o.Cost >= 0 && !open.Contains(o.Key) && giant.Zones.Any(z => z.Key == o.Key)),
             "zoneOffers: unbekannte oder schon offene Zone");
         Check(balance.Vein is { Seconds: > 0, Yield: >= 1 } && balance.ExhaleSpeed >= 1, "vein.seconds > 0, vein.yield und exhaleSpeed >= 1 erwartet");
-        Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1), "machines: zoneNoise über 0 und höchstens 1 erwartet");
+        Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1 && m.Haul >= 0), "machines: zoneNoise über 0 und höchstens 1, haul >= 0 erwartet");
         Check(stocks.All(s => s.Carts >= 0 && s.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0)),
             "start, limits, reference: unbekannte Maschine oder negative Anzahl");
         Check(balance.PriceGrowth >= 1, "priceGrowth muss mindestens 1 sein");
