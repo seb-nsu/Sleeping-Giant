@@ -22,7 +22,7 @@ public partial class RunScene : Node3D
     private readonly MineView _mine = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
-    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 11 };
+    private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 7.9f };
     private readonly List<Command> _commands = [];
     private readonly ConfigFile _profile = new();
     private readonly TestRun? _test = TestRun.FromCommandLine();
@@ -93,7 +93,7 @@ public partial class RunScene : Node3D
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
         var t = Time.GetTicksMsec() / 1000f;
-        (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.25f, Mathf.Sin(t * 67) * _shake * 0.25f);
+        (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state);
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)));
     }
@@ -251,7 +251,7 @@ public partial class RunScene : Node3D
             }
         }
         else if (_tool is null && _state.Machines
-                     .Where(m => m.Key == "bohrer" && _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at) < 26)
+                     .Where(m => m.Key == "bohrer" && _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at) < 20)
                      .MinBy(m => _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at)) is { } drill)
         {
             _commands.Add(new SetDrill(_state.Tick, drill.Id, !drill.On));
@@ -264,8 +264,9 @@ public partial class RunScene : Node3D
 
     private string? ZoneAt(Vector2 at)
     {
-        // Halbe Breite und Höhe der Zone auf dem Bildschirm, gemessen ab ihrer Mitte.
-        static Vector2 Size(string zone) => zone == "schulter" ? new(62, 78) : new(130, 85);
+        // Halbe Breite und Höhe der Zone in Metern, umgerechnet auf den Bildschirm.
+        var pixels = GetViewport().GetVisibleRect().Size.Y / _camera.Size;
+        Vector2 Size(string zone) => (zone == "schulter" ? new Vector2(0.85f, 0.95f) : new Vector2(1.9f, 1.1f)) * pixels;
         return _state.Unsecured.Keys
             .Select(z => (Zone: z, Distance: ((at - _camera.UnprojectPosition(_mine.ZoneCenter(z))) / Size(z)).Length()))
             .Where(z => z.Distance < 1)
@@ -276,7 +277,7 @@ public partial class RunScene : Node3D
 
     private int? NearestCart(Vector2 at) => _state.Carts
         .Select(c => (c.Id, Distance: _camera.UnprojectPosition(_mine.CartPosition(c.Id)).DistanceTo(at)))
-        .Where(c => c.Distance < 30)
+        .Where(c => c.Distance < 24)
         .OrderBy(c => c.Distance)
         .Select(c => (int?)c.Id)
         .FirstOrDefault();
@@ -296,7 +297,7 @@ public partial class RunScene : Node3D
 
     private void BuildWorld()
     {
-        _camera.Position = new Vector3(-0.6f, 7.2f, 20);
+        _camera.Position = new Vector3(2.35f, 6.75f, 20);
         _camera.RotationDegrees = new Vector3(-14, 0, 0);
         AddChild(_camera);
         AddChild(new DirectionalLight3D
@@ -306,7 +307,7 @@ public partial class RunScene : Node3D
         });
         AddChild(new OmniLight3D
         {
-            Position = new Vector3(-4.2f, 1.6f, 6), LightColor = new Color(1, 0.62f, 0.28f), LightEnergy = 2.5f, OmniRange = 5,
+            Position = new Vector3(-2.7f, 0.9f, 4.8f), LightColor = new Color(1, 0.62f, 0.28f), LightEnergy = 1.6f, OmniRange = 2.6f,
         });
         AddChild(new WorldEnvironment
         {
