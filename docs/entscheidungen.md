@@ -2,6 +2,17 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Phase 3, Block 2
+
+Auf „baue weiter“ von Sebastian ohne Rückfrage gewählt, alles umkehrbar:
+
+| Thema | Gewählt | Grund |
+| --- | --- | --- |
+| Look | PS1-Shader und grobe Bildpunkte auf den Blender-Modellen | Folgt der Empfehlung zu E-02, nur ohne Blockbench: Das war nicht erreichbar. E-02 bleibt offen, bis Sebastian den Stand gesehen hat. |
+| Texturen | aus dem Shader berechnet | Keine Bilddateien und keine UVs, neue Modelle passen sofort dazu. |
+| Musik | ACE-Step lokal, eine Schleife je Schlafphase | Konzept Abschnitt 5. Kostenlos, Herkunft in `docs/ki-protokoll.csv`. |
+| Escape | bricht erst die Auswahl ab, dann öffnet es die Pause | Mit Musik braucht das Spiel einen Lautstärkeregler. |
+
 ## 23.12.2026, Phase 3, Block 1
 
 | Thema | Entscheidung | Grund |

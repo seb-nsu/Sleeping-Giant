@@ -90,7 +90,7 @@ public partial class MineView : Node3D
             var nugget = new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.07f, Height = 0.13f, RadialSegments = 5, Rings = 2 },
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(1, 0.7f, 0.12f), Roughness = 0.5f },
+                MaterialOverride = Look.Material("gold", new Color(1, 0.66f, 0.08f)),
             };
             AddChild(nugget);
             Fly(nugget, from + new Vector3(Roll("x") * 0.5f, 0.1f, 0), new Vector3(from.X + Roll("to") * 2.4f, 0.06f, 3.1f + Roll("z")),
@@ -277,7 +277,7 @@ public partial class MineView : Node3D
 
     private Node3D Load(string model)
     {
-        var node = GD.Load<PackedScene>($"res://assets/modelle/{model}.glb").Instantiate<Node3D>();
+        var node = Look.Load(model);
         node.Scale = Vector3.One * Small;
         AddChild(node);
         return node;

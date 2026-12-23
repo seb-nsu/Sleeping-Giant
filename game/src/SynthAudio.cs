@@ -6,7 +6,7 @@ namespace SleepingGiant;
 
 /// <summary>
 /// Alle Töne der Graubox, beim Start berechnet. Herz und Atem tragen die Unruhe, deshalb liegen sie nie unter
-/// anderen Geräuschen. Ersatz durch aufgenommene oder erzeugte Töne kommt mit der Demo.
+/// anderen Geräuschen. Die Musik liegt in <see cref="Music"/>.
 /// </summary>
 public partial class SynthAudio : Node
 {
@@ -19,8 +19,6 @@ public partial class SynthAudio : Node
 
     public override void _Ready()
     {
-        // Reserve, damit Herz, Atem und Grollen zusammen nicht übersteuern.
-        AudioServer.SetBusVolumeDb(0, -7);
         // Obertöne im Herzschlag, damit er auch auf kleinen Lautsprechern zu hören ist.
         _heart = Add(Tone(0.45, t => Beat(t, 62) + 0.75 * Beat(t - 0.17, 78)), 0);
         _inhale = Add(Noise(2, 0.20, 0.045, loop: true), -80);

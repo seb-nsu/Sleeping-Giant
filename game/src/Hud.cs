@@ -39,15 +39,17 @@ public partial class Hud : CanvasLayer
 
     public override void _Ready()
     {
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = Style.Theme };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
         Put(root, _timer, Control.LayoutPreset.TopLeft, new Vector2(24, 16), 26);
         Put(root, _storage, Control.LayoutPreset.TopLeft, new Vector2(24, 52), 32);
-        _storage.AddThemeColorOverride("font_color", new Color(1, 0.8f, 0.3f));
-        Put(root, _hint, Control.LayoutPreset.BottomLeft, new Vector2(24, -138), 18);
-        (_hint.OffsetBottom, _hint.VerticalAlignment) = (-86, VerticalAlignment.Bottom);
+        _storage.AddThemeColorOverride("font_color", Style.Gold);
+        // Rechts unten, damit der Hinweis weder das Lager noch den Weg der Wagen verdeckt.
+        Put(root, _hint, Control.LayoutPreset.BottomRight, new Vector2(-600, -170), 16);
+        (_hint.OffsetRight, _hint.OffsetBottom, _hint.VerticalAlignment, _hint.HorizontalAlignment, _hint.AutowrapMode) =
+            (-24, -88, VerticalAlignment.Bottom, HorizontalAlignment.Right, TextServer.AutowrapMode.WordSmart);
         Put(root, _zone, Control.LayoutPreset.TopLeft, Vector2.Zero, 20);
 
         var bar = _bar;

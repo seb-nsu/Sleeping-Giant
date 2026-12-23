@@ -21,6 +21,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
   `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen.
 - `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
+- `tools/ton/musik.py`: macht aus ACE-Step-Rohlingen die Schleifen in `game/assets/musik/`; Herkunft in `docs/ki-protokoll.csv`.
 - `tools/modelle/graubox.py`: baut alle Modelle unter `game/assets/modelle/` mit Blender im Hintergrund neu.
 
 ## Arbeitsweise im Repo

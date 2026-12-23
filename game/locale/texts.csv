@@ -69,3 +69,10 @@ ITEM_DAEMPFER,Dämpfer,Damper
 INFO_DAEMPFER,Dämpft allen Lärm in seiner Zone. Einer je Zone.,Muffles all noise in its zone. One per zone.
 ITEM_HAND,Zone Hand,Hand zone
 INFO_HAND,"Kurzer Weg zum Lager, aber sie schließt sich in jedem Traum.","Close to storage, but it closes in every dream."
+OPTIONS,Pause,Paused
+OPTION_VOLUME,Lautstärke,Volume
+OPTION_MUSIC,Musik,Music
+OPTION_FULLSCREEN,Vollbild,Fullscreen
+OPTION_PIXELS,Grobe Bildpunkte,Coarse pixels
+OPTIONS_BACK,Weiter,Continue
+OPTIONS_QUIT,Spiel beenden,Quit game

@@ -23,6 +23,24 @@ public partial class GiantView : Node3D
     private float _open;
     private float _curl;
 
+    /// <summary>Atemwolke vor dem Mund. Zeigt das Ausatmen, nach dem sich die Wagen richten.</summary>
+    private readonly CpuParticles3D _puff = new()
+    {
+        Position = new Vector3(5.3f, 1, 1.75f), Amount = 14, Lifetime = 1.5, Emitting = false,
+        EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.12f,
+        Direction = new Vector3(-1, 0.35f, 0.8f), Spread = 14, Gravity = new Vector3(0, 0.15f, 0), InitialVelocityMin = 0.45f, InitialVelocityMax = 0.8f,
+        ScaleAmountMin = 0.6f, ScaleAmountMax = 1.3f, ScaleAmountCurve = Scenery.Swell(),
+        Mesh = new SphereMesh
+        {
+            Radius = 0.12f, Height = 0.2f, RadialSegments = 7, Rings = 3,
+            Material = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                AlbedoColor = new Color(0.80f, 0.87f, 1, 0.24f),
+            },
+        },
+    };
+
     /// <summary>Luftstrom: über 0 Einatmen, unter 0 Ausatmen, Betrag bis 1.</summary>
     public float AirFlow { get; private set; }
 
@@ -36,8 +54,9 @@ public partial class GiantView : Node3D
 
     public override void _Ready()
     {
-        var model = GD.Load<PackedScene>("res://assets/modelle/brom.glb").Instantiate<Node3D>();
+        var model = Look.Load("brom");
         AddChild(model);
+        AddChild(_puff);
         foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Auge", "Lid" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
@@ -107,6 +126,7 @@ public partial class GiantView : Node3D
         var u = unrest / 100;
         var lungs = (1 - Mathf.Cos(breath * Mathf.Tau)) / 2;
         AirFlow = Mathf.Sin(breath * Mathf.Tau);
+        _puff.Emitting = breath is > 0.5f and < 0.85f && !awake;
         var depth = Mathf.Lerp(0.085f, 0.03f, u);
 
         Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta));

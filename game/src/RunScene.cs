@@ -23,6 +23,8 @@ public partial class RunScene : Node3D
     private readonly MineView _mine = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
+    private readonly CanvasLayer _pixels = Look.Pixels();
+    private Options _options = null!;
     private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = Lying.Size };
     private readonly List<Command> _commands = [];
     private readonly TestRun? _test = Session.Test;
@@ -84,6 +86,7 @@ public partial class RunScene : Node3D
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
         _giant.Animate((float)delta, unrest, (float)breath, awake);
         _mine.Show(_state, (float)fraction, (float)delta);
+        Music.Play(this, _state.Result is null ? _state.Giant.PhaseKey : null);
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);
@@ -274,6 +277,9 @@ public partial class RunScene : Node3D
             case Key.Space:
                 _commands.Add(new Retreat(_state.Tick));
                 break;
+            case Key.Escape when _tool is null && _cart is null:
+                _options.Toggle();
+                break;
             case Key.Escape:
                 (_tool, _cart) = (null, null);
                 break;
@@ -295,6 +301,9 @@ public partial class RunScene : Node3D
                 break;
             case JoyButton.B:
                 CancelOrTake(_mouse);
+                break;
+            case JoyButton.Start:
+                _options.Toggle();
                 break;
             case JoyButton.X:
                 Select("wagen");
@@ -445,31 +454,10 @@ public partial class RunScene : Node3D
         _camera.Position = Lying.Position;
         _camera.RotationDegrees = new Vector3(-14, 0, 0);
         AddChild(_camera);
-        AddChild(new DirectionalLight3D
-        {
-            RotationDegrees = new Vector3(-48, -32, 0), LightColor = new Color(0.86f, 0.88f, 1), LightEnergy = 1.15f, ShadowEnabled = true,
-            ShadowBias = 0.12f, ShadowNormalBias = 3,
-        });
-        AddChild(new OmniLight3D
-        {
-            Position = new Vector3(-2.7f, 0.9f, 4.8f), LightColor = new Color(1, 0.62f, 0.28f), LightEnergy = 1.6f, OmniRange = 2.6f,
-        });
-        AddChild(new WorldEnvironment
-        {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.055f, 0.07f, 0.13f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.55f, 0.56f, 0.66f),
-                AmbientLightEnergy = 0.55f,
-            },
-        });
-        AddChild(new MeshInstance3D
-        {
-            Mesh = new PlaneMesh { Size = new Vector2(90, 40) },
-            Position = new Vector3(0, 0, 4),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.19f, 0.12f), Roughness = 1 },
-        });
+        AddChild(new Scenery());
+        AddChild(_pixels);
+        _pixels.Visible = Options.CoarsePixels;
+        _options = new Options(() => _pixels.Visible = Options.CoarsePixels);
+        AddChild(_options);
     }
 }

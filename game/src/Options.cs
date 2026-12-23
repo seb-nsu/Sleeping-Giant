@@ -1,0 +1,162 @@
+using System;
+using Godot;
+
+namespace SleepingGiant;
+
+/// <summary>Pause mit Einstellungen: Lautstärken, Vollbild und grobe Bildpunkte. Hält das Spiel an, solange sie offen ist.</summary>
+public partial class Options : CanvasLayer
+{
+    public const string MusicBus = "Musik";
+    private const string SavePath = "user://einstellungen.cfg";
+    private const string Section = "spiel";
+
+    private static readonly ConfigFile Saved = new();
+    private static bool s_loaded;
+
+    private readonly Action? _changed;
+    private Button _back = null!;
+
+    /// <param name="changed">Wird nach jeder Änderung gerufen.</param>
+    public Options(Action? changed = null) => _changed = changed;
+
+    public Options()
+        : this(null)
+    {
+    }
+
+    public static bool CoarsePixels => Get("grobe_punkte", true);
+
+    /// <summary>Legt den Bus für die Musik an und wendet die gespeicherten Einstellungen an. Beim Start einmal rufen.</summary>
+    public static void Setup()
+    {
+        if (s_loaded)
+        {
+            return;
+        }
+
+        s_loaded = true;
+        // Prüfläufe benutzen immer die Vorgaben, damit Einstellungen des Spielers sie nicht verändern.
+        if (Session.Test is null)
+        {
+            Saved.Load(SavePath);
+        }
+
+        AudioServer.AddBus();
+        AudioServer.SetBusName(AudioServer.BusCount - 1, MusicBus);
+        Apply();
+    }
+
+    public override void _Ready()
+    {
+        (Layer, ProcessMode, Visible) = (10, ProcessModeEnum.Always, false);
+        var shade = new ColorRect { Color = new Color(0, 0, 0, 0.6f), Theme = Style.Theme };
+        shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(shade);
+        var center = new CenterContainer();
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        shade.AddChild(center);
+        var panel = new PanelContainer();
+        center.AddChild(panel);
+        var margin = new MarginContainer();
+        foreach (var side in new[] { "left", "right", "top", "bottom" })
+        {
+            margin.AddThemeConstantOverride($"margin_{side}", 24);
+        }
+
+        panel.AddChild(margin);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
+        box.AddThemeConstantOverride("separation", 14);
+        margin.AddChild(box);
+        var title = new Label { Text = "OPTIONS" };
+        title.AddThemeFontSizeOverride("font_size", 32);
+        box.AddChild(title);
+        AddSlider(box, "OPTION_VOLUME", "lautstaerke", 1);
+        AddSlider(box, "OPTION_MUSIC", "musik", 0.7f);
+        AddSwitch(box, "OPTION_FULLSCREEN", "vollbild", false);
+        AddSwitch(box, "OPTION_PIXELS", "grobe_punkte", true);
+        _back = new Button { Text = "OPTIONS_BACK" };
+        _back.Pressed += Toggle;
+        box.AddChild(_back);
+        var quit = new Button { Text = "OPTIONS_QUIT" };
+        quit.Pressed += () =>
+        {
+            Toggle(); // Speichert die Einstellungen.
+            Music.Quit(this);
+        };
+        box.AddChild(quit);
+    }
+
+    public void Toggle()
+    {
+        Visible = !Visible;
+        GetTree().Paused = Visible;
+        if (Visible)
+        {
+            _back.GrabFocus();
+        }
+        else if (Session.Test is null)
+        {
+            var error = Saved.Save(SavePath);
+            if (error != Error.Ok)
+            {
+                GD.PushError($"Einstellungen nicht gespeichert: {error}");
+            }
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (Visible && IsToggle(@event))
+        {
+            GetViewport().SetInputAsHandled();
+            Toggle();
+        }
+    }
+
+    /// <summary>Escape, am Gamepad Menü oder Ansicht.</summary>
+    public static bool IsToggle(InputEvent e) =>
+        e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } or InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Start or JoyButton.Back };
+
+    private void AddSlider(VBoxContainer box, string text, string key, float fallback)
+    {
+        var row = new HBoxContainer();
+        row.AddChild(new Label { Text = text, CustomMinimumSize = new Vector2(210, 0) });
+        var slider = new HSlider
+        {
+            MinValue = 0, MaxValue = 1, Step = 0.05, Value = Get(key, fallback),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        slider.ValueChanged += v => Change(key, (float)v);
+        row.AddChild(slider);
+        box.AddChild(row);
+    }
+
+    private void AddSwitch(VBoxContainer box, string text, string key, bool fallback)
+    {
+        var button = new CheckButton { Text = text, ButtonPressed = Get(key, fallback) };
+        button.Toggled += on => Change(key, on);
+        box.AddChild(button);
+    }
+
+    private void Change(string key, Variant value)
+    {
+        Saved.SetValue(Section, key, value);
+        Apply();
+        _changed?.Invoke();
+    }
+
+    private static void Apply()
+    {
+        // Reserve, damit Herz, Atem, Grollen und Musik zusammen nicht übersteuern.
+        AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
+        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
+        var mode = Get("vollbild", false) ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
+        var now = DisplayServer.WindowGetMode();
+        if (now != mode && (mode == DisplayServer.WindowMode.Fullscreen || now == DisplayServer.WindowMode.Fullscreen))
+        {
+            DisplayServer.WindowSetMode(mode);
+        }
+    }
+
+    private static T Get<[MustBeVariant] T>(string key, T fallback) => Saved.GetValue(Section, key, Variant.From(fallback)).As<T>();
+}

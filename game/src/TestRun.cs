@@ -26,9 +26,10 @@ public sealed class TestRun
     private readonly bool _laterRun;
     private readonly bool _full;
     private readonly bool _pad;
-    private const int StepCount = 13;
+    private const int StepCount = 15;
     private int _workshopFrame;
     private Vector2 _pointerBefore;
+    private bool _paused;
     private int _wait = 3;
     private int _step;
     private long _nextStep;
@@ -94,14 +95,14 @@ public sealed class TestRun
                 break;
             case 10:
                 Photograph(scene);
-                scene.GetTree().Quit();
+                Music.Quit(scene);
                 break;
             case 20:
                 Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = true });
                 break;
             case 40:
                 GD.PrintErr("ERROR: Klick-Test: Eingabe startet keinen neuen Lauf");
-                scene.GetTree().Quit(1);
+                Music.Quit(scene, 1);
                 break;
         }
     }
@@ -135,7 +136,7 @@ public sealed class TestRun
             // Zweiter Lauf, also hat die Werkstatt funktioniert, wenn auch der Kauf stimmt.
             var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
             GD.Print(bought ? "Klick-Test bestanden" : "ERROR: Klick-Test: Kauf in der Werkstatt");
-            scene.GetTree().Quit(bought ? 0 : 1);
+            Music.Quit(scene, bought ? 0 : 1);
             return;
         }
 
@@ -160,12 +161,14 @@ public sealed class TestRun
             ("Gamepad: Stick bewegt den Zeiger", () => { _pointerBefore = pointer; Stick(1); }, () => pointer.X > _pointerBefore.X + 20),
             ("Stick loslassen", () => Stick(0), () => true),
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
+            ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
+            ("Escape hält an und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
             ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
         if (_step > 0 && !steps[_step - 1].Worked())
         {
             GD.PrintErr($"ERROR: Klick-Test: {steps[_step - 1].Name}");
-            scene.GetTree().Quit(1);
+            Music.Quit(scene, 1);
         }
         else if (_step == steps.Length)
         {
@@ -179,6 +182,21 @@ public sealed class TestRun
         }
 
         _nextStep = state.Tick + 5;
+
+        // Während der Pause zählen keine Spielschritte, deshalb kommt das zweite Escape über einen Zeitgeber.
+        void Pause()
+        {
+            Key(Godot.Key.Escape);
+            scene.GetTree().CreateTimer(0.3).Timeout += () =>
+            {
+                _paused = scene.GetTree().Paused;
+                if (_paused)
+                {
+                    Photograph(scene);
+                    Key(Godot.Key.Escape);
+                }
+            };
+        }
 
         void Button(JoyButton button)
         {
@@ -212,7 +230,7 @@ public sealed class TestRun
         {
             Photograph(scene);
             GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}");
-            scene.GetTree().Quit();
+            Music.Quit(scene);
         }
     }
 }

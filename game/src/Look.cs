@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace SleepingGiant;
+
+/// <summary>PS1-Look: ersetzt die einfachen Materialien der Modelle und legt grobe Bildpunkte über das 3D-Bild.</summary>
+public static class Look
+{
+    private static readonly Shader Surface = GD.Load<Shader>("res://shaders/spatial_welt_ps1.gdshader");
+    private static readonly Dictionary<string, ShaderMaterial> Cache = [];
+
+    /// <summary>Lädt ein Modell mit fertigen Materialien.</summary>
+    public static Node3D Load(string model)
+    {
+        var node = GD.Load<PackedScene>($"res://assets/modelle/{model}.glb").Instantiate<Node3D>();
+        foreach (var child in node.FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            var mesh = (MeshInstance3D)child;
+            for (var i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
+            {
+                if (mesh.Mesh.SurfaceGetMaterial(i) is StandardMaterial3D flat)
+                {
+                    mesh.SetSurfaceOverrideMaterial(i, Material(flat.ResourceName, flat.AlbedoColor));
+                }
+            }
+        }
+
+        return node;
+    }
+
+    /// <summary>Material zu einem Farbnamen aus tools/modelle/graubox.py.</summary>
+    public static ShaderMaterial Material(string name, Color color)
+    {
+        if (Cache.TryGetValue(name, out var known))
+        {
+            return known;
+        }
+
+        var (scale, grain, patches, glow) = name switch
+        {
+            "haut" or "haut_hell" => (new Vector3(11, 11, 11), 0.16f, 0.45f, 0f),
+            "hose" => (new Vector3(7, 20, 20), 0.24f, 0.35f, 0f),
+            "moos" or "bart" or "nadel" or "gras" => (new Vector3(14, 14, 14), 0.5f, 0.35f, 0f),
+            "boden" => (new Vector3(6, 6, 6), 0.3f, 0.5f, 0f),
+            "holz" => (new Vector3(4, 26, 26), 0.4f, 0.2f, 0f),
+            "auge" or "iris" or "schwarz" or "ferne" => (Vector3.One, 0f, 0f, name == "iris" ? 0.35f : 0f),
+            "gold" => (new Vector3(16, 16, 16), 0.3f, 0.1f, 0.22f),
+            "glut" => (new Vector3(16, 16, 16), 0.2f, 0f, 0.8f),
+            _ => (new Vector3(16, 16, 16), 0.22f, 0.15f, 0f),
+        };
+        var material = new ShaderMaterial { Shader = Surface };
+        material.SetShaderParameter("albedo", color);
+        material.SetShaderParameter("grain_scale", scale);
+        material.SetShaderParameter("grain", grain);
+        material.SetShaderParameter("patches", patches);
+        material.SetShaderParameter("glow", glow);
+        return Cache[name] = material;
+    }
+
+    /// <summary>Ebene mit groben Bildpunkten. Liegt unter der Oberfläche, damit Schrift scharf bleibt.</summary>
+    public static CanvasLayer Pixels()
+    {
+        var rect = new ColorRect
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/canvas_fx_ps1.gdshader") },
+        };
+        rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var layer = new CanvasLayer { Layer = 0 };
+        layer.AddChild(rect);
+        return layer;
+    }
+}

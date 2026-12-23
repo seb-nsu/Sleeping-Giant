@@ -11,11 +11,13 @@ public partial class WorkshopScene : Control
     private readonly Dictionary<string, Button> _offers = [];
     private readonly Label _gold = new();
     private readonly Button _start = new();
+    private readonly Options _options = new();
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var background = new ColorRect { Color = new Color(0.075f, 0.085f, 0.13f) };
+        Theme = Style.Theme;
+        var background = new ColorRect { Color = new Color(0.085f, 0.06f, 0.055f) };
         AddChild(background);
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
@@ -30,7 +32,7 @@ public partial class WorkshopScene : Control
         title.AddThemeFontSizeOverride("font_size", 34);
         head.AddChild(title);
         _gold.AddThemeFontSizeOverride("font_size", 32);
-        _gold.AddThemeColorOverride("font_color", new Color(1, 0.8f, 0.3f));
+        _gold.AddThemeColorOverride("font_color", Style.Gold);
         head.AddChild(_gold);
 
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -50,6 +52,8 @@ public partial class WorkshopScene : Control
         page.AddChild(_start);
         _start.GrabFocus();
         _start.Text = Tr(Pad.Active ? "START_RUN_PAD" : "START_RUN");
+        AddChild(_options);
+        Music.Play(this, "werkstatt");
         Refresh();
     }
 
@@ -64,6 +68,12 @@ public partial class WorkshopScene : Control
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (Options.IsToggle(@event) && @event is not InputEventJoypadButton { ButtonIndex: JoyButton.Start })
+        {
+            _options.Toggle();
+            return;
+        }
+
         // Eingabe greift, wenn ein gesperrter Knopf den Fokus hat und sie deshalb nicht annimmt. Auf dem Gamepad
         // startet dafür nur die Menü-Taste, sonst begänne A auf einem zu teuren Angebot aus Versehen den Lauf.
         if (@event is InputEventKey ? @event.IsActionPressed("ui_accept") : @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Start })

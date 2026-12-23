@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P tools/modelle/graubox.py -- [vorschau.png]
 
-Schreibt brom, bohrer, hacke, daempfer, wagen, lager, haufen und ader als .glb nach game/assets/modelle/.
+Schreibt brom, bohrer, hacke, daempfer, wagen, lager, haufen, ader, tanne, fels, gras und berge als .glb nach game/assets/modelle/.
 Brom liegt entlang der X-Achse, der Kopf rechts, die Kamera schaut von vorn (Blender -Y, Godot +Z).
 Bewegliche Teile sind eigene Objekte mit passendem Drehpunkt: Rumpf, Beine, Brustkorb, Schulter, Hand, Finger, Kopf, Auge, Lid.
 """
@@ -20,6 +20,8 @@ FARBEN = {
     "bart": (0.55, 0.50, 0.42), "auge": (0.93, 0.86, 0.62), "iris": (0.75, 0.33, 0.05), "schwarz": (0.02, 0.02, 0.02),
     "mund": (0.16, 0.10, 0.09), "hose": (0.30, 0.22, 0.16), "holz": (0.40, 0.24, 0.11), "eisen": (0.35, 0.38, 0.43),
     "gold": (1.0, 0.66, 0.08), "rot": (0.62, 0.13, 0.08), "stoff": (0.15, 0.30, 0.55), "gesicht": (0.80, 0.56, 0.40),
+    "nadel": (0.07, 0.17, 0.11), "stamm": (0.20, 0.13, 0.08), "stein": (0.27, 0.29, 0.31), "gras": (0.16, 0.27, 0.12),
+    "ferne": (0.055, 0.075, 0.13), "pilz": (0.70, 0.20, 0.12), "guertel": (0.17, 0.11, 0.07),
     "glut": (1.0, 0.72, 0.15), "wolle": (0.72, 0.66, 0.55),
 }
 LEUCHTET = {"glut": 0.5}
@@ -108,6 +110,28 @@ def verschmelzen(teile, name, flaechen, farbe="haut", voxel=0.13, moos=0.0):
     return o
 
 
+def baum(ort, hoehe):
+    """Kleine Tanne. Auf Brom gesetzt zeigt sie, wie groß er ist."""
+    x, y, z = ort
+    return [kegel((x, y, z + 0.1 * hoehe), 0.05 * hoehe, 0.04 * hoehe, 0.3 * hoehe, farbe="stamm", ecken=5)] + [
+        kegel((x, y, z + (0.32 + 0.22 * i) * hoehe), (0.27 - 0.06 * i) * hoehe, 0.02 * hoehe, 0.36 * hoehe, (0, 0, 25 * i), "nadel", 7) for i in range(3)]
+
+
+def oben(obj, x, y):
+    """Höchster Punkt der Oberfläche an einer Stelle."""
+    treffer, ort, *_ = obj.ray_cast(obj.matrix_world.inverted() @ Vector((x, y, 20)), Vector((0, 0, -1)))
+    assert treffer, f"{obj.name}: nichts bei {x}, {y}"
+    return (obj.matrix_world @ ort).z
+
+
+def bewachsen(obj, baeume, pilze=()):
+    teile = [t for x, y, h in baeume for t in baum((x, y, oben(obj, x, y) - 0.04), h)]
+    for x, y in pilze:
+        z = oben(obj, x, y)
+        teile += [kegel((x, y, z + 0.05), 0.03, 0.025, 0.14, farbe="wolle", ecken=5), kegel((x, y, z + 0.15), 0.1, 0.015, 0.09, farbe="pilz", ecken=7)]
+    return verbinden([obj, *teile], obj.name, (0, 0, 0))
+
+
 def brom():
     # Rumpf und Beine getrennt: Beim Aufstehen richtet sich erst der Rumpf auf, dann drücken die Beine ihn hoch.
     rumpf = verschmelzen([
@@ -122,6 +146,8 @@ def brom():
         kugel((-8.7, -0.5, 0.9), (0.45, 0.5, 0.95), (0, -12, 0)),     # Füße
         kugel((-8.6, 0.9, 1.0), (0.45, 0.5, 1.0), (0, -12, 0)),
     ], "Beine", 900, "hose", moos=0.86)
+    rumpf = bewachsen(rumpf, [(-2.5, 0.5, 0.5), (-2.15, 0.15, 0.36), (-1.7, 0.8, 0.44)], [(-1.75, -0.25), (-2.9, -0.2)])
+    beine = bewachsen(beine, [(-5.1, 0.9, 0.55), (-4.6, 1.1, 0.42), (-5.6, 1.0, 0.4), (-4.4, -0.35, 0.34), (-7.1, 1.0, 0.45)], [(-5.0, -0.4), (-6.6, -0.45)])
     brust = verschmelzen([
         kugel((1.2, 0.2, 1.35), (2.4, 1.75, 1.6)),
         kugel((0.4, -0.5, 1.2), (1.6, 1.3, 1.3)),
@@ -173,6 +199,27 @@ def brom():
         teil.parent = kopf
         teil.matrix_parent_inverse = kopf.matrix_world.inverted()
     return [rumpf, beine, brust, schulter, hand, finger, kopf, auge, lid]
+
+
+def tanne():
+    return [verbinden(baum((0, 0, 0), 1.0), "Tanne", (0, 0, 0))]
+
+
+def fels():
+    return [verbinden([kugel((0, 0, 0.08), (0.34, 0.26, 0.24), (10, 20, 30), "stein", 1),
+                       kugel((0.28, -0.08, 0.02), (0.17, 0.15, 0.13), (40, 0, 10), "stein", 1)], "Fels", (0, 0, 0))]
+
+
+def gras():
+    return [verbinden([kegel((0.07 * math.cos(i * 1.7), 0.05 * math.sin(i * 1.7), 0.08), 0.022, 0.0, 0.17 + 0.03 * (i % 3),
+                             (16 * math.sin(i * 1.7), 16 * math.cos(i * 1.7), 0), "gras", 3) for i in range(6)], "Gras", (0, 0, 0))]
+
+
+def berge():
+    """Bergkette als Kulisse, Zacken mit festen, ungleichen Höhen."""
+    hoehen = [2.1, 3.4, 2.6, 4.3, 3.0, 2.2, 3.7, 5.0, 3.3, 2.4, 3.9, 2.8, 4.5, 3.1, 2.0]
+    return [verbinden([kegel(((i - 7) * 4.6, (i % 3) * 0.8, h / 2 - 0.3), 3.9, 0.15, h, (0, 0, 37 * i), "ferne", 5)
+                       for i, h in enumerate(hoehen)], "Berge", (0, 0, 0))]
 
 
 def bohrer():
@@ -236,6 +283,9 @@ def haufen():
                       "Haufen", (0, 0, 0))]
 
 
+MODELLE = (brom, bohrer, hacke, daempfer, wagen, lager, haufen, ader, tanne, fels, gras, berge)
+
+
 def main():
     vorschau = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ZIEL.mkdir(parents=True, exist_ok=True)
@@ -243,9 +293,8 @@ def main():
              "wagen": (-2.6, -4.2, 0), "haufen": (2.2, -0.9, 2.75), "daempfer": (1.8, -0.4, 2.8), "ader": (0.6, -1.3, 2.5)}
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
-    for name, bauen in (("brom", brom), ("bohrer", bohrer), ("hacke", hacke), ("wagen", wagen), ("lager", lager), ("haufen", haufen),
-                         ("daempfer", daempfer), ("ader", ader)):
-        teile = bauen()
+    for bauen in MODELLE:
+        name, teile = bauen.__name__, bauen()
         bpy.ops.object.select_all(action="DESELECT")
         for t in teile:
             t.select_set(True)
@@ -254,7 +303,7 @@ def main():
         print(f"{name}: {sum(len(t.data.polygons) for t in teile)} Flächen, {', '.join(t.name for t in teile)}")
         for t in teile:
             if t.parent is None:
-                t.location += Vector(platz[name])
+                t.location += Vector(platz.get(name, (0, 60, 0)))
     if vorschau:
         szene = bpy.context.scene
         boden = quader((0, 0, -0.05), (40, 40, 0.1), farbe="moos")
