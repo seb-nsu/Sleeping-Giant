@@ -19,7 +19,8 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `giant-core/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
 - `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
 - `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
-- `core/`: Regeln eines Laufs (Maschinen, Gold, Wagen, Evakuierung), ohne Godot. `game/src/` zeigt nur an.
+  `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen.
+- `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
 - `tools/modelle/graubox.py`: baut alle Modelle unter `game/assets/modelle/` mit Blender im Hintergrund neu.
 
 ## Arbeitsweise im Repo

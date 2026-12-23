@@ -43,7 +43,7 @@ public partial class MineView : Node3D
         storage.Position = Storage;
         foreach (var zone in state.Unsecured.Keys)
         {
-            Vector3 Stand(Vector2 p) => new(p.X, giant.HeightAt(zone, p.X, p.Y) - 0.06f, p.Y);
+            Vector3 Stand(Vector2 p) => new(p.X, giant.HeightAt(zone, p.X, p.Y) - 0.01f, p.Y);
             _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray());
             _piles[zone] = Load("haufen");
         }

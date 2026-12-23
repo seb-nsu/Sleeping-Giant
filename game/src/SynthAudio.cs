@@ -12,7 +12,7 @@ public partial class SynthAudio : Node
 {
     private const int Rate = 22050;
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!, _creak = null!;
-    private AudioStreamPlayer _sigh = null!, _rumble = null!, _coin = null!, _pick = null!, _crash = null!;
+    private AudioStreamPlayer _sigh = null!, _rumble = null!, _coin = null!, _pick = null!, _crash = null!, _bell = null!, _box = null!;
     private double _untilBeat;
     private double _untilCreak;
 
@@ -33,6 +33,9 @@ public partial class SynthAudio : Node
         _coin = Add(Tone(0.4, t => 0.3 * Math.Exp(-t * 11) * (Math.Sin(t * Math.Tau * 1660) + 0.6 * Math.Sin(t * Math.Tau * 2490))), -10);
         _pick = Add(Shape(Noise01(0.09, 0.6, 0.2), t => Math.Exp(-t * 60), t => 0.3 * Math.Exp(-t * 45) * Math.Sin(t * Math.Tau * 900)), -14);
         _crash = Add(Shape(Noise01(1.1, 0.12, 0.004), t => 1.6 * Math.Exp(-t * 4), t => 0.6 * Math.Exp(-t * 7) * Math.Sin(t * Math.Tau * 45)), 0);
+        _bell = Add(Tone(2.5, t => 0.3 * Math.Exp(-t * 1.8) * (Math.Sin(t * Math.Tau * 520) + 0.6 * Math.Sin(t * Math.Tau * 1248)
+            + 0.35 * Math.Exp(-t * 3) * Math.Sin(t * Math.Tau * 2080))), 0);
+        _box = Add(Tone(10, MusicBox), -2);
         _inhale.Play();
         _exhale.Play();
         _drill.Play();
@@ -47,6 +50,27 @@ public partial class SynthAudio : Node
     public void Pick() => _pick.Play();
 
     public void Crash() => _crash.Play();
+
+    public void PlayTool(string key) => (key == "glocke" ? _bell : _box).Play();
+
+    /// <summary>Kleine Schlafmelodie, zehn Sekunden wie die Wirkung der Spieluhr.</summary>
+    private static double MusicBox(double t)
+    {
+        ReadOnlySpan<int> notes = [7, 4, 0, 4, 9, 7, 4, 2, 5, 4, 2, 0, 7, 4, 2, 0];
+        const double beat = 0.6;
+        double sum = 0;
+        for (var i = 0; i < notes.Length; i++)
+        {
+            var since = t - i * beat;
+            if (since is >= 0 and < 2)
+            {
+                var hertz = 1046.5 * Math.Pow(2, notes[i] / 12.0);
+                sum += Math.Exp(-since * 4) * (Math.Sin(since * Math.Tau * hertz) + 0.25 * Math.Sin(since * Math.Tau * hertz * 3));
+            }
+        }
+
+        return 0.22 * sum;
+    }
 
     public void Update(double delta, float unrest, float airFlow, int drills, bool ended)
     {

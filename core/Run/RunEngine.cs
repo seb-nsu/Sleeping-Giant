@@ -3,14 +3,17 @@ using GiantCore.Motion;
 using GiantCore.Noise;
 using GiantCore.Sleep;
 using SleepingGiant.Core.Mining;
+using SleepingGiant.Core.Tools;
 using SleepingGiant.Core.Transport;
 
 namespace SleepingGiant.Core.Run;
 
 /// <summary>Rechnet einen Lauf in Schritten von 0,1 s. Reine Funktionen, der übergebene Zustand bleibt unverändert.</summary>
-public sealed class RunEngine(GameData data)
+public sealed class RunEngine(GameData data, Loadout loadout)
 {
     public GameData Data => data;
+
+    public Loadout Loadout => loadout;
 
     public RunState Start(ulong seed, bool isFirstRun) => new(
         seed,
@@ -18,8 +21,10 @@ public sealed class RunEngine(GameData data)
         0,
         SleepState.Initial(data.Giant),
         [],
-        Enumerable.Range(1, data.Balance.Loadout.Carts)
+        Enumerable.Range(1, loadout.Carts)
             .Select(id => new Cart(id, null, CartPhase.Parked, null, 0, 0, 0, false)).ToArray(),
+        new Dictionary<string, int>(),
+        [],
         data.Giant.Zones.ToDictionary(z => z.Key, _ => 0.0),
         0,
         0,
@@ -28,7 +33,11 @@ public sealed class RunEngine(GameData data)
 
     /// <summary>Wie viele Maschinen dieser Art noch gesetzt werden können.</summary>
     public int Remaining(RunState state, string machineKey) =>
-        data.Balance.Loadout.Machines.GetValueOrDefault(machineKey) - state.Machines.Count(m => m.Key == machineKey);
+        loadout.Machines.GetValueOrDefault(machineKey) - state.Machines.Count(m => m.Key == machineKey);
+
+    /// <summary>Wie oft ein Werkzeug in diesem Lauf noch benutzt werden kann.</summary>
+    public int UsesLeft(RunState state, string toolKey) => loadout.Tools.Contains(toolKey)
+        ? data.Tools[toolKey].PerRun - state.ToolsUsed.GetValueOrDefault(toolKey) : 0;
 
     public RunStep Step(RunState state, IReadOnlyList<Command> commands)
     {
@@ -58,6 +67,8 @@ public sealed class RunEngine(GameData data)
         private readonly List<RunEvent> _events = [];
         private readonly List<Machine> _machines = [.. state.Machines];
         private readonly Cart[] _carts = [.. state.Carts];
+        private readonly Dictionary<string, int> _toolsUsed = new(state.ToolsUsed);
+        private readonly List<ToolEffect> _effects = [.. state.Effects];
         private readonly Dictionary<string, double> _unsecured = new(state.Unsecured);
         private readonly List<NoiseSource> _noise = [];
         private SleepState _giant = state.Giant;
@@ -75,6 +86,7 @@ public sealed class RunEngine(GameData data)
                 SetDrill c => Switch(c),
                 Dig c => StartDigging(c),
                 SendCart c => Send(c),
+                UseTool c => Use(c),
                 Retreat => TryRetreat(),
                 _ => false,
             };
@@ -146,6 +158,21 @@ public sealed class RunEngine(GameData data)
             return true;
         }
 
+        private bool Use(UseTool c)
+        {
+            if (_evacuation is not null || engine.UsesLeft(state with { ToolsUsed = _toolsUsed }, c.ToolKey) <= 0)
+            {
+                return false;
+            }
+
+            var tool = _data.Tools[c.ToolKey];
+            var ticks = tool.Seconds > 0 ? SimTime.ToTicks(tool.Seconds) : 1;
+            _toolsUsed[c.ToolKey] = _toolsUsed.GetValueOrDefault(c.ToolKey) + 1;
+            _effects.Add(new ToolEffect(c.ToolKey, tool.Unrest / ticks, ticks));
+            _events.Add(new ToolUsed(_tick, c.ToolKey));
+            return true;
+        }
+
         private bool TryRetreat()
         {
             if (_evacuation is not null)
@@ -167,18 +194,19 @@ public sealed class RunEngine(GameData data)
             var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds;
             foreach (var machine in _machines.Where(m => m.On))
             {
-                Work(_data.Machines[machine.Key], machine.ZoneKey);
+                var def = _data.Machines[machine.Key];
+                Work(machine.ZoneKey, def.Yield, def.Noise);
             }
 
             if (_digZone is not null)
             {
-                Work(_data.Machines["hacke"], _digZone);
+                Work(_digZone, _data.Balance.HandYield, _data.Machines["hacke"].Noise);
             }
 
-            void Work(MachineDefinition def, string zone)
+            void Work(string zone, double yield, double noise)
             {
-                _unsecured[zone] += def.Yield * factor;
-                _noise.Add(new NoiseSource(zone, def.Noise));
+                _unsecured[zone] += yield * factor;
+                _noise.Add(new NoiseSource(zone, noise));
             }
         }
 
@@ -240,7 +268,10 @@ public sealed class RunEngine(GameData data)
         public void AdvanceGiant()
         {
             var offset = state.IsFirstRun ? _data.Balance.FirstRun.RestOffsetAt(_tick) : 0;
-            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise), offset);
+            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise), offset, _effects.Sum(e => e.PerTick));
+            var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
+            _effects.Clear();
+            _effects.AddRange(running);
             var step = GiantCore.Giant.Advance(_giant, _data.Giant, input, state.Seed, _tick);
             _giant = step.State;
             foreach (var e in step.Events)
@@ -288,6 +319,8 @@ public sealed class RunEngine(GameData data)
                 Giant = _giant,
                 Machines = _machines,
                 Carts = _carts,
+                ToolsUsed = _toolsUsed,
+                Effects = _effects,
                 Unsecured = _unsecured,
                 Secured = _secured,
                 Dropped = _dropped,

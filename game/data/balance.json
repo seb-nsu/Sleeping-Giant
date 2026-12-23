@@ -3,6 +3,11 @@
   "recallSeconds": 3,
   "twitchLoss": 0.5,
   "slowMotion": 0.7,
+  "handYield": 1,
   "firstRun": { "fromSeconds": 120, "toSeconds": 240, "restRise": 120 },
-  "loadout": { "zones": ["brustkorb", "schulter"], "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
+  "zones": ["brustkorb", "schulter"],
+  "start": { "machines": { "hacke": 1, "bohrer": 1 }, "carts": 1 },
+  "limits": { "machines": { "hacke": 6, "bohrer": 8 }, "carts": 8 },
+  "priceGrowth": 2.4,
+  "reference": { "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
 }

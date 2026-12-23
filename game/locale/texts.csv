@@ -1,9 +1,11 @@
 keys,de,en
-RUN_TIMER,Morgen in %s,Morning in %s
-STORAGE,Im Lager: %d,In storage: %d
-MACHINE_HACKE,1  Hacke (%d),1  Pick (%d)
-MACHINE_BOHRER,2  Bohrer (%d),2  Drill (%d)
+RUN_TIMER,Morgen in {0},Morning in {0}
+STORAGE,Im Lager: {0},In storage: {0}
+MACHINE_HACKE,1  Hacke ({0}),1  Pick ({0})
+MACHINE_BOHRER,2  Bohrer ({0}),2  Drill ({0})
 CART,3  Wagen schicken,3  Send cart
+TOOL_GLOCKE,Q  Glocke ({0}),Q  Bell ({0})
+TOOL_SPIELUHR,E  Spieluhr ({0}),E  Music box ({0})
 RETREAT,Rückzug (Leertaste),Retreat (Space)
 ZONE_BRUSTKORB,Brustkorb,Chest
 ZONE_SCHULTER,Schulter,Shoulder
@@ -14,5 +16,47 @@ HINT_EVACUATE,Wagen anklicken und dann eine Zone: Er holt noch eine Ladung.,Clic
 WOKE_TITLE,Er ist aufgewacht!,He woke up!
 MORNING_TITLE,Es wird Morgen,Morning has come
 RETREAT_TITLE,Rückzug,Retreat
-RESULT,Gesichert: %d\nVerloren: %d\nBestwert: %d,Secured: %d\nLost: %d\nBest: %d
-AGAIN,Noch einmal (Eingabe),Again (Enter)
+RESULT_SECURED,Gesichert: {0},Secured: {0}
+RESULT_LOST,Verloren: {0},Lost: {0}
+RESULT_BEST,Bestwert: {0},Best: {0}
+TO_WORKSHOP,Zur Werkstatt (Eingabe),To the workshop (Enter)
+WORKSHOP,Werkstatt,Workshop
+GOLD,{0} Gold,{0} gold
+START_RUN,Nächster Lauf (Eingabe),Next run (Enter)
+EQUIPMENT,Ausrüstung,Equipment
+BRANCH_ABBAU,Abbau,Mining
+BRANCH_TRANSPORT,Transport,Transport
+BRANCH_SCHLAFKUNDE,Schlafkunde,Sleep lore
+OFFER_OWNED,gekauft,bought
+OFFER_FULL,mehr geht nicht,maximum
+OFFER_LOCKED,braucht {0},needs {0}
+ITEM_HACKE,Hacke,Pick
+INFO_HACKE,"Leise, bringt wenig.","Quiet, but slow."
+ITEM_BOHRER,Bohrer,Drill
+INFO_BOHRER,"Viermal so schnell wie die Hacke, viermal so laut.","Four times as fast as the pick, four times as loud."
+ITEM_WAGEN,Wagen,Cart
+INFO_WAGEN,Bringt Gold vom Riesen ins Lager.,Brings gold from the giant to storage.
+ITEM_GLOCKE,Glocke,Bell
+INFO_GLOCKE,Macht ihn sofort unruhiger. Zweimal je Lauf.,Makes him restless at once. Twice per run.
+ITEM_SPIELUHR,Spieluhr,Music box
+INFO_SPIELUHR,Beruhigt ihn zehn Sekunden lang.,Calms him for ten seconds.
+ITEM_BOHRKOPF,Harter Bohrkopf,Hard drill bit
+INFO_BOHRKOPF,Bohrer bringen ein Viertel mehr.,Drills yield a quarter more.
+ITEM_OEL,Bohreröl,Drill oil
+INFO_OEL,Bohrer sind etwas leiser.,Drills are a little quieter.
+ITEM_HANDSCHUHE,Handschuhe,Gloves
+INFO_HANDSCHUHE,Von Hand hacken bringt doppelt so viel.,Digging by hand yields twice as much.
+ITEM_GROSSE_WAGEN,Große Wagen,Big carts
+INFO_GROSSE_WAGEN,Jeder Wagen fasst 10 Gold mehr.,Each cart holds 10 more gold.
+ITEM_LEISE_RAEDER,Leise Räder,Quiet wheels
+INFO_LEISE_RAEDER,Wagen sind nur halb so laut.,Carts are half as loud.
+ITEM_SCHNELLE_RAEDER,Schnelle Räder,Fast wheels
+INFO_SCHNELLE_RAEDER,Wagen sind schneller zurück.,Carts return sooner.
+ITEM_NETZE,Fangnetze,Safety nets
+INFO_NETZE,Beim Zucken fällt weniger Gold herunter.,Twitches shake off less gold.
+ITEM_VORAHNUNG,Vorahnung,Foreboding
+INFO_VORAHNUNG,Du merkst ein Zucken zwei Sekunden früher.,You sense a twitch two seconds sooner.
+ITEM_SEUFZER,Feines Ohr,Keen ear
+INFO_SEUFZER,Du hörst den Seufzer vor einem Traum früher.,You hear the sigh before a dream sooner.
+ITEM_ZWEITE_SPIELUHR,Zweite Feder,Second spring
+INFO_ZWEITE_SPIELUHR,Die Spieluhr spielt zweimal je Lauf.,The music box plays twice per run.

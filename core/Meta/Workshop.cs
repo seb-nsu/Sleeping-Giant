@@ -1,0 +1,136 @@
+using System.Text.Json;
+using SleepingGiant.Core.Run;
+
+namespace SleepingGiant.Core.Meta;
+
+/// <summary>Upgrade aus upgrades.json: ändert genau einen Wert zu Wert × factor + add.</summary>
+public sealed record UpgradeDefinition(
+    int Id, string Key, string Branch, double Cost, string? Requires, string Stat, double Factor, double Add);
+
+/// <summary>Was der Spieler dauerhaft besitzt. Unveränderlich, jede Änderung ergibt ein neues Profil.</summary>
+public sealed record Profile(
+    int Version,
+    double Gold,
+    int Runs,
+    double Best,
+    IReadOnlyDictionary<string, int> Machines,
+    int Carts,
+    IReadOnlyList<string> Tools,
+    IReadOnlyList<string> Upgrades)
+{
+    public const int CurrentVersion = 1;
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        WriteIndented = true,
+    };
+
+    public string Save() => JsonSerializer.Serialize(this, Json);
+
+    /// <exception cref="InvalidDataException">Der Spielstand ist beschädigt oder stammt aus einer neueren Fassung.</exception>
+    public static Profile Load(string json)
+    {
+        try
+        {
+            var profile = JsonSerializer.Deserialize<Profile>(json, Json);
+            return profile?.Version == CurrentVersion
+                ? profile
+                : throw new InvalidDataException($"Spielstand hat Fassung {profile?.Version}, erwartet {CurrentVersion}.");
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException("Spielstand ist beschädigt.", e);
+        }
+    }
+
+    public Profile WithResult(RunResult result) =>
+        this with { Gold = Gold + result.Secured, Runs = Runs + 1, Best = Math.Max(Best, result.Secured) };
+}
+
+public enum Offer
+{
+    Available,
+    TooExpensive,
+
+    /// <summary>Ein anderes Upgrade fehlt noch.</summary>
+    Locked,
+
+    /// <summary>Schon gekauft oder Höchstzahl erreicht.</summary>
+    Owned,
+}
+
+/// <summary>Kaufen zwischen den Läufen. Schlüssel sind Maschinen, „wagen“, Werkzeuge oder Upgrades.</summary>
+public sealed class Workshop(GameData data)
+{
+    public Profile NewProfile() => new(
+        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], []);
+
+    public double Price(Profile profile, string key)
+    {
+        if (key == data.Cart.Key)
+        {
+            return Grown(data.Cart.Cost, profile.Carts - data.Balance.Start.Carts);
+        }
+
+        if (data.Machines.TryGetValue(key, out var machine))
+        {
+            return Grown(machine.Cost, Count(profile, key) - data.Balance.Start.Machines.GetValueOrDefault(key));
+        }
+
+        return data.Tools.TryGetValue(key, out var tool) ? tool.Cost : data.Upgrades[key].Cost;
+    }
+
+    public Offer Check(Profile profile, string key)
+    {
+        var limits = data.Balance.Limits;
+        var full = key == data.Cart.Key ? profile.Carts >= limits.Carts
+            : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
+            : profile.Tools.Contains(key) || profile.Upgrades.Contains(key);
+        if (full)
+        {
+            return Offer.Owned;
+        }
+
+        if (data.Upgrades.TryGetValue(key, out var upgrade) && upgrade.Requires is { } needed && !profile.Upgrades.Contains(needed))
+        {
+            return Offer.Locked;
+        }
+
+        return profile.Gold >= Price(profile, key) ? Offer.Available : Offer.TooExpensive;
+    }
+
+    public Profile Buy(Profile profile, string key)
+    {
+        if (Check(profile, key) != Offer.Available)
+        {
+            throw new InvalidOperationException($"'{key}' lässt sich gerade nicht kaufen.");
+        }
+
+        var paid = profile with { Gold = profile.Gold - Price(profile, key) };
+        if (key == data.Cart.Key)
+        {
+            return paid with { Carts = paid.Carts + 1 };
+        }
+
+        if (data.Machines.ContainsKey(key))
+        {
+            return paid with { Machines = new Dictionary<string, int>(paid.Machines) { [key] = Count(paid, key) + 1 } };
+        }
+
+        return data.Tools.ContainsKey(key)
+            ? paid with { Tools = [.. paid.Tools, key] }
+            : paid with { Upgrades = [.. paid.Upgrades, key] };
+    }
+
+    /// <summary>Spieldaten mit allen gekauften Upgrades und die Ausstattung für den nächsten Lauf.</summary>
+    public RunEngine Prepare(Profile profile) => new(
+        profile.Upgrades.Aggregate(data, (d, key) => d.With(data.Upgrades[key])),
+        new Loadout(profile.Machines, profile.Carts, profile.Tools));
+
+    private static int Count(Profile profile, string key) => profile.Machines.GetValueOrDefault(key);
+
+    private double Grown(double cost, int bought) => Math.Round(cost * Math.Pow(data.Balance.PriceGrowth, bought) / 5) * 5;
+}

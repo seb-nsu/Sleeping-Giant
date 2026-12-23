@@ -17,6 +17,8 @@ public sealed record GoldSecured(long Tick, int CartId, double Amount) : RunEven
 /// <summary>Beim Zucken heruntergefallen und verloren.</summary>
 public sealed record GoldDropped(long Tick, string ZoneKey, double Amount) : RunEvent(Tick);
 
+public sealed record ToolUsed(long Tick, string ToolKey) : RunEvent(Tick);
+
 public sealed record EvacuationStarted(long Tick, EndReason Reason, long EndTick) : RunEvent(Tick);
 
 public sealed record RunEnded(long Tick, RunResult Result) : RunEvent(Tick);

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using GiantCore;
+using SleepingGiant.Core.Meta;
+using SleepingGiant.Core.Tools;
 
 namespace SleepingGiant.Core;
 
@@ -15,11 +17,15 @@ public sealed record FirstRunRule(double FromSeconds, double ToSeconds, double R
         RestRise * Math.Clamp((SimTime.ToSeconds(tick) - FromSeconds) / (ToSeconds - FromSeconds), 0, 1);
 }
 
-/// <summary>Was für einen Lauf bereitsteht. Bis es die Werkstatt gibt, ist das für jeden Lauf gleich.</summary>
-public sealed record Loadout(IReadOnlyList<string> Zones, IReadOnlyDictionary<string, int> Machines, int Carts);
+/// <summary>Maschinen und Wagen: Anfangsbestand, Höchstzahl oder Vergleichsausstattung für den Bot-Simulator.</summary>
+public sealed record Stock(IReadOnlyDictionary<string, int> Machines, int Carts);
+
+/// <summary>Was für einen Lauf bereitsteht.</summary>
+public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Carts, IReadOnlyList<string> Tools);
 
 public sealed record Balance(
-    double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, FirstRunRule FirstRun, Loadout Loadout);
+    double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
+    IReadOnlyList<string> Zones, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
 
 /// <summary>Alle Spieldaten für einen Lauf auf einem bestimmten Riesen.</summary>
 public sealed record GameData(
@@ -28,6 +34,8 @@ public sealed record GameData(
     IReadOnlyDictionary<string, double> CartSeconds,
     IReadOnlyDictionary<string, MachineDefinition> Machines,
     CartDefinition Cart,
+    IReadOnlyDictionary<string, ToolDefinition> Tools,
+    IReadOnlyDictionary<string, UpgradeDefinition> Upgrades,
     Balance Balance)
 {
     private static readonly JsonSerializerOptions Json = new()
@@ -39,23 +47,78 @@ public sealed record GameData(
 
     private sealed record MachineFile(IReadOnlyList<MachineDefinition> Machines, CartDefinition Cart);
 
+    private sealed record ToolFile(IReadOnlyList<ToolDefinition> Tools);
+
+    private sealed record UpgradeFile(IReadOnlyList<UpgradeDefinition> Upgrades);
+
     private sealed record PhaseGold(string Key, double Yield);
 
     private sealed record ZoneGold(string Key, double CartSeconds);
 
     private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones);
 
-    public static GameData Parse(string giantJson, string machinesJson, string balanceJson)
+    /// <summary>Liest alle Dateien aus game/data über <paramref name="read"/>, damit das Spiel aus dem Export laden kann.</summary>
+    public static GameData Load(Func<string, string> read, string giant)
+    {
+        var giantJson = read($"giants/{giant}.json");
+        var machinesJson = read("machines.json");
+        var balanceJson = read("balance.json");
+        var tools = Read<ToolFile>(read("tools.json")).Tools;
+        var upgrades = Read<UpgradeFile>(read("upgrades.json")).Upgrades;
+        var data = Combine(giantJson, machinesJson, balanceJson, tools, upgrades);
+
+        Check(tools.All(t => t.PerRun > 0 && t.Seconds >= 0 && t.Cost >= 0), "tools: perRun > 0, seconds und cost >= 0 erwartet");
+        foreach (var upgrade in upgrades)
+        {
+            Check(upgrade.Requires is null || data.Upgrades.ContainsKey(upgrade.Requires), $"Upgrade '{upgrade.Key}': requires unbekannt");
+            data.With(upgrade); // Wirft, wenn der Wert nicht bekannt ist.
+        }
+
+        return data;
+    }
+
+    /// <summary>Dieselben Daten mit einem angewendeten Upgrade.</summary>
+    public GameData With(UpgradeDefinition upgrade)
+    {
+        double Change(double value) => value * upgrade.Factor + upgrade.Add;
+        var parts = upgrade.Stat.Split('.');
+        return parts switch
+        {
+            ["yield", "hand"] => this with { Balance = Balance with { HandYield = Change(Balance.HandYield) } },
+            ["yield", var key] when Machines.TryGetValue(key, out var m) => WithMachine(m with { Yield = Change(m.Yield) }),
+            ["noise", var key] when Machines.TryGetValue(key, out var m) => WithMachine(m with { Noise = Change(m.Noise) }),
+            ["cart", "capacity"] => this with { Cart = Cart with { Capacity = Change(Cart.Capacity) } },
+            ["cart", "noise"] => this with { Cart = Cart with { Noise = Change(Cart.Noise) } },
+            ["cart", "seconds"] => this with { CartSeconds = CartSeconds.ToDictionary(z => z.Key, z => Change(z.Value)) },
+            ["twitch", "loss"] => this with { Balance = Balance with { TwitchLoss = Change(Balance.TwitchLoss) } },
+            ["twitch", "omen"] => this with { Giant = Giant with { Twitch = Giant.Twitch with { OmenSeconds = Change(Giant.Twitch.OmenSeconds) } } },
+            ["dream", "omen"] => this with { Giant = Giant with { Dream = Giant.Dream with { OmenSeconds = Change(Giant.Dream.OmenSeconds) } } },
+            ["uses", var key] when Tools.TryGetValue(key, out var t) => this with
+            {
+                Tools = new Dictionary<string, ToolDefinition>(Tools) { [key] = t with { PerRun = (int)Change(t.PerRun) } },
+            },
+            _ => throw new InvalidDataException($"Upgrade '{upgrade.Key}': unbekannter Wert '{upgrade.Stat}'"),
+        };
+    }
+
+    private GameData WithMachine(MachineDefinition machine) =>
+        this with { Machines = new Dictionary<string, MachineDefinition>(Machines) { [machine.Key] = machine } };
+
+    private static GameData Combine(
+        string giantJson, string machinesJson, string balanceJson,
+        IReadOnlyList<ToolDefinition> tools, IReadOnlyList<UpgradeDefinition> upgrades)
     {
         var giant = GiantDefinition.Parse(giantJson);
         var gold = Read<GiantGold>(giantJson);
         var machines = Read<MachineFile>(machinesJson);
         var balance = Read<Balance>(balanceJson);
-        var open = balance.Loadout.Zones;
+        var open = balance.Zones;
+        var stocks = new[] { balance.Start, balance.Limits, balance.Reference };
 
-        Check(open.Count > 0 && open.All(k => giant.Zones.Any(z => z.Key == k)), "loadout.zones: unbekannte oder keine Zone");
-        Check(balance.Loadout.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0),
-            "loadout.machines: unbekannte Maschine oder negative Anzahl");
+        Check(open.Count > 0 && open.All(k => giant.Zones.Any(z => z.Key == k)), "zones: unbekannte oder keine Zone");
+        Check(stocks.All(s => s.Carts >= 0 && s.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0)),
+            "start, limits, reference: unbekannte Maschine oder negative Anzahl");
+        Check(balance.PriceGrowth >= 1, "priceGrowth muss mindestens 1 sein");
         Check(balance.TwitchLoss is >= 0 and <= 1, "twitchLoss muss zwischen 0 und 1 liegen");
         Check(balance.RunSeconds > 0 && balance.RecallSeconds > 0 && balance.SlowMotion > 0, "Zeiten müssen > 0 sein");
         Check(balance.FirstRun.ToSeconds > balance.FirstRun.FromSeconds, "firstRun: toSeconds > fromSeconds erwartet");
@@ -68,6 +131,8 @@ public sealed record GameData(
             gold.Zones.ToDictionary(z => z.Key, z => z.CartSeconds),
             machines.Machines.ToDictionary(m => m.Key),
             machines.Cart,
+            tools.ToDictionary(t => t.Key),
+            upgrades.ToDictionary(u => u.Key),
             balance);
     }
 

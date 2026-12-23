@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using SleepingGiant.Core;
+using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Run;
 
 namespace SleepingGiant;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
-/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf,
+/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
 /// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|ende.
 /// </summary>
@@ -20,6 +22,9 @@ public sealed class TestRun
     private readonly double _pictureAfter;
     private readonly double _speed;
     private readonly bool _clicks;
+    private readonly bool _laterRun;
+    private readonly bool _full;
+    private int _workshopFrame;
     private int _wait = 3;
     private int _step;
     private long _nextStep;
@@ -31,7 +36,9 @@ public sealed class TestRun
         _speed = Number("tempo", 20);
         _clicks = args.Contains("--klick-test");
         Seed = (ulong)Number("startwert", 1);
-        FirstRun = !args.Contains("--spaeter-lauf");
+        _laterRun = args.Contains("--spaeter-lauf");
+        StartsInWorkshop = args.Contains("--werkstatt");
+        _full = args.Contains("--voll");
         _picture = Value("bild");
         _pictureAt = Value("bild-bei");
         _pictureAfter = Number("bild-nach", 0);
@@ -39,11 +46,21 @@ public sealed class TestRun
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
     public double SpeedFor(RunState state) =>
-        _clicks ? 1 : _pictureAt == "evakuierung" && state.Evacuation is not null ? 2 : _speed;
+        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt == "evakuierung" && state.Evacuation is not null ? 2 : _speed;
 
     public ulong Seed { get; }
 
-    public bool FirstRun { get; }
+    public bool StartsInWorkshop { get; }
+
+    /// <summary>Vergleichsausstattung mit Werkzeugen, mit --voll alles, was es zu kaufen gibt.</summary>
+    public Profile Profile(GameData data, Workshop shop)
+    {
+        var stock = _full ? data.Balance.Limits : data.Balance.Reference;
+        return shop.NewProfile() with
+        {
+            Gold = 5000, Runs = _laterRun ? 1 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+        };
+    }
 
     public static TestRun? FromCommandLine()
     {
@@ -53,11 +70,49 @@ public sealed class TestRun
 
     public IEnumerable<Command> Play(RunState s) => s.Tick != 0 || _clicks ? [] :
     [
-        new PlaceMachine(0, "hacke", "brustkorb"), new PlaceMachine(0, "hacke", "schulter"),
-        new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "bohrer", "brustkorb"),
-        new PlaceMachine(0, "bohrer", "schulter"),
-        new SendCart(0, 1, "brustkorb"), new SendCart(0, 2, "brustkorb"), new SendCart(0, 3, "schulter"),
+        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, ZoneFor(i)))),
+        .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(i))),
     ];
+
+    private static string ZoneFor(int i) => i % 3 == 2 ? "schulter" : "brustkorb";
+
+    /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
+    public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
+    {
+        switch (++_workshopFrame)
+        {
+            case 10 when _clicks:
+                Mouse(scene, offer("handschuhe"), true);
+                Mouse(scene, offer("handschuhe"), false);
+                break;
+            case 10:
+                Photograph(scene);
+                scene.GetTree().Quit();
+                break;
+            case 20:
+                Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = true });
+                break;
+            case 40:
+                GD.PrintErr("ERROR: Klick-Test: Eingabe startet keinen neuen Lauf");
+                scene.GetTree().Quit(1);
+                break;
+        }
+    }
+
+    private void Photograph(Node scene)
+    {
+        if (_picture is not null)
+        {
+            scene.GetViewport().GetTexture().GetImage().SavePng(_picture);
+        }
+    }
+
+    private static void Mouse(Node scene, Vector2 at, bool pressed, MouseButton button = MouseButton.Left)
+    {
+        var screen = scene.GetViewport().GetFinalTransform() * at;
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = screen, GlobalPosition = screen });
+        Input.ParseInputEvent(new InputEventMouseButton { Position = screen, GlobalPosition = screen, ButtonIndex = button, Pressed = pressed });
+    }
 
     /// <summary>Bedienung prüfen: jeder Schritt löst ein Eingabeereignis aus, eine halbe Sekunde Spielzeit später
     /// muss es gewirkt haben. Gezählt wird in Spielschritten, damit die Bildrate keine Rolle spielt.</summary>
@@ -68,7 +123,16 @@ public sealed class TestRun
             return;
         }
 
-        if (state.Tick < _nextStep)
+        if (_workshopFrame > 0)
+        {
+            // Zweiter Lauf, also hat die Werkstatt funktioniert, wenn auch der Kauf stimmt.
+            var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
+            GD.Print(bought ? "Klick-Test bestanden" : "ERROR: Klick-Test: Kauf in der Werkstatt");
+            scene.GetTree().Quit(bought ? 0 : 1);
+            return;
+        }
+
+        if (state.Tick < _nextStep || (_step > 8 && state.Result is null))
         {
             return;
         }
@@ -76,14 +140,15 @@ public sealed class TestRun
         (string Name, Action Do, Func<bool> Worked)[] steps =
         [
             ("Warten", () => { }, () => true),
-            ("Taste 2 und Klick setzt Bohrer", () => { Key(Godot.Key.Key2); Mouse(zone("brustkorb"), true); Mouse(zone("brustkorb"), false); },
+            ("Taste 2 und Klick setzt Bohrer", () => { Key(Godot.Key.Key2); Mouse(scene, zone("brustkorb"), true); Mouse(scene, zone("brustkorb"), false); },
                 () => state.Machines is [{ Key: "bohrer", ZoneKey: "brustkorb" }]),
-            ("Rechtsklick bricht ab", () => Mouse(zone("schulter"), true, MouseButton.Right), () => state.Machines.Count == 1),
-            ("Halten hackt in der Schulter", () => Mouse(zone("schulter"), true), () => state.Unsecured["schulter"] > 0),
-            ("Loslassen", () => Mouse(zone("schulter"), false), () => true),
-            ("Klick schaltet Bohrer aus", () => { Mouse(machine(1), true); Mouse(machine(1), false); }, () => !state.Machines[0].On),
-            ("Taste 3 und Klick schickt Wagen", () => { Key(Godot.Key.Key3); Mouse(zone("schulter"), true); Mouse(zone("schulter"), false); },
+            ("Rechtsklick bricht ab", () => Mouse(scene, zone("schulter"), true, MouseButton.Right), () => state.Machines.Count == 1),
+            ("Halten hackt in der Schulter", () => Mouse(scene, zone("schulter"), true), () => state.Unsecured["schulter"] > 0),
+            ("Loslassen", () => Mouse(scene, zone("schulter"), false), () => true),
+            ("Klick schaltet Bohrer aus", () => { Mouse(scene, machine(1), true); Mouse(scene, machine(1), false); }, () => !state.Machines[0].On),
+            ("Taste 3 und Klick schickt Wagen", () => { Key(Godot.Key.Key3); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); },
                 () => state.Carts.Any(c => c is { RouteZone: "schulter", IsDriving: true })),
+            ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
         if (_step > 0 && !steps[_step - 1].Worked())
@@ -93,8 +158,9 @@ public sealed class TestRun
         }
         else if (_step == steps.Length)
         {
-            GD.Print("Klick-Test bestanden");
-            scene.GetTree().Quit();
+            Key(Godot.Key.Enter); // Zur Werkstatt, dort geht es in WorkshopFrame weiter.
+            _nextStep = long.MaxValue;
+            return;
         }
         else
         {
@@ -104,13 +170,6 @@ public sealed class TestRun
         _nextStep = state.Tick + 5;
 
         void Key(Key key) => Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
-
-        void Mouse(Vector2 at, bool pressed, MouseButton button = MouseButton.Left)
-        {
-            var screen = scene.GetViewport().GetFinalTransform() * at;
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = screen, GlobalPosition = screen });
-            Input.ParseInputEvent(new InputEventMouseButton { Position = screen, GlobalPosition = screen, ButtonIndex = button, Pressed = pressed });
-        }
     }
 
     public void AfterFrame(Node scene, RunState state)
@@ -124,11 +183,7 @@ public sealed class TestRun
         // Ein paar Bilder warten, damit die Anzeige zum Zustand passt.
         if (!_clicks && (due || state.Result is not null) && _wait-- <= 0)
         {
-            if (_picture is not null)
-            {
-                scene.GetViewport().GetTexture().GetImage().SavePng(_picture);
-            }
-
+            Photograph(scene);
             GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}");
             scene.GetTree().Quit();
         }

@@ -4,7 +4,6 @@ using System.Linq;
 using Godot;
 using GiantCore;
 using GiantCore.Motion;
-using SleepingGiant.Core;
 using SleepingGiant.Core.Run;
 using SleepingGiant.Core.Transport;
 
@@ -16,16 +15,13 @@ namespace SleepingGiant;
 /// </summary>
 public partial class RunScene : Node3D
 {
-    private const string ProfilePath = "user://profil.cfg";
-
     private readonly GiantView _giant = new();
     private readonly MineView _mine = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
     private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 7.9f };
     private readonly List<Command> _commands = [];
-    private readonly ConfigFile _profile = new();
-    private readonly TestRun? _test = TestRun.FromCommandLine();
+    private readonly TestRun? _test = Session.Test;
     private RunEngine _engine = null!;
     private RunState _state = null!;
     private double _pending;
@@ -37,15 +33,8 @@ public partial class RunScene : Node3D
 
     public override void _Ready()
     {
-        _engine = new RunEngine(GameData.Parse(
-            Read("giants/brom.json"), Read("machines.json"), Read("balance.json")));
-        if (_test is null)
-        {
-            _profile.Load(ProfilePath); // Fehlt beim ersten Start, dann bleibt das Profil leer.
-        }
-
-        var runs = (int)_profile.GetValue("profil", "laeufe", 0);
-        _state = _engine.Start(_test?.Seed ?? (ulong)(Time.GetUnixTimeFromSystem() * 1000), runs == 0 && _test is not { FirstRun: false });
+        _engine = Session.Workshop.Prepare(Session.Profile);
+        _state = _engine.Start(_test?.Seed ?? (ulong)(Time.GetUnixTimeFromSystem() * 1000), Session.Profile.Runs == 0);
 
         BuildWorld();
         AddChild(_giant);
@@ -57,7 +46,7 @@ public partial class RunScene : Node3D
         _hud.EyeCamera.LookAt(_giant.EyePosition);
         _hud.ToolPressed += Select;
         _hud.RetreatPressed += () => _commands.Add(new Retreat(_state.Tick));
-        _hud.AgainPressed += Restart;
+        _hud.ContinuePressed += GoToWorkshop;
     }
 
     public override void _Process(double delta)
@@ -139,6 +128,9 @@ public partial class RunScene : Node3D
                 _audio.Crash();
                 _shake = 1;
                 break;
+            case ToolUsed used:
+                _audio.PlayTool(used.ToolKey);
+                break;
             case EvacuationStarted:
                 _tool = null;
                 break;
@@ -153,19 +145,8 @@ public partial class RunScene : Node3D
 
     private void Finish(RunResult result)
     {
-        var best = Math.Max((int)_profile.GetValue("profil", "bestwert", 0), (int)result.Secured);
-        _profile.SetValue("profil", "bestwert", best);
-        _profile.SetValue("profil", "laeufe", (int)_profile.GetValue("profil", "laeufe", 0) + 1);
-        if (_test is null)
-        {
-            var error = _profile.Save(ProfilePath);
-            if (error != Error.Ok)
-            {
-                GD.PushError($"Profil nicht gespeichert: {error}");
-            }
-        }
-
-        _hud.ShowResult(result, best);
+        Session.Update(Session.Profile.WithResult(result));
+        _hud.ShowResult(result, (int)Session.Profile.Best);
     }
 
     public override void _Input(InputEvent @event)
@@ -206,6 +187,12 @@ public partial class RunScene : Node3D
             case Key.Key3:
                 Select("wagen");
                 break;
+            case Key.Q:
+                Select("glocke");
+                break;
+            case Key.E:
+                Select("spieluhr");
+                break;
             case Key.Space:
                 _commands.Add(new Retreat(_state.Tick));
                 break;
@@ -213,13 +200,19 @@ public partial class RunScene : Node3D
                 (_tool, _cart) = (null, null);
                 break;
             case Key.Enter or Key.KpEnter when _state.Result is not null:
-                Restart();
+                GoToWorkshop();
                 break;
         }
     }
 
     private void Select(string tool)
     {
+        if (_engine.Data.Tools.ContainsKey(tool))
+        {
+            _commands.Add(new UseTool(_state.Tick, tool)); // Werkzeuge wirken sofort, ohne Zone.
+            return;
+        }
+
         _cart = null;
         var usable = tool == "wagen" || (_state.Evacuation is null && _engine.Remaining(_state, tool) > 0);
         _tool = _tool == tool || !usable ? null : tool;
@@ -287,11 +280,11 @@ public partial class RunScene : Node3D
         .OrderBy(c => c.ZoneKey is null ? 0 : c.Phase == CartPhase.Parked ? 1 : c.ZoneKey != zone ? 2 : 3)
         .First().Id;
 
-    private void Restart()
+    private void GoToWorkshop()
     {
         if (_state.Result is not null)
         {
-            GetTree().ReloadCurrentScene();
+            GetTree().ChangeSceneToFile(Boot.WorkshopScene);
         }
     }
 
@@ -326,11 +319,5 @@ public partial class RunScene : Node3D
             Position = new Vector3(0, 0, 4),
             MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.13f, 0.19f, 0.12f), Roughness = 1 },
         });
-    }
-
-    private static string Read(string file)
-    {
-        var path = $"res://data/{file}";
-        return FileAccess.FileExists(path) ? FileAccess.GetFileAsString(path) : throw new InvalidOperationException($"{path} fehlt.");
     }
 }

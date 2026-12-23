@@ -17,7 +17,7 @@ public partial class Hud : CanvasLayer
 
     public event Action<string>? ToolPressed;
     public event Action? RetreatPressed;
-    public event Action? AgainPressed;
+    public event Action? ContinuePressed;
 
     public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.6f };
 
@@ -38,10 +38,10 @@ public partial class Hud : CanvasLayer
         root.AddChild(bar);
         bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
         (bar.OffsetLeft, bar.OffsetRight, bar.OffsetTop, bar.OffsetBottom) = (24, -24, -80, -24);
-        foreach (var key in new[] { "hacke", "bohrer", "wagen" })
+        foreach (var key in new[] { "hacke", "bohrer", "wagen", "glocke", "spieluhr" })
         {
             _tools[key] = MakeButton(() => ToolPressed?.Invoke(key));
-            _tools[key].ToggleMode = true;
+            _tools[key].ToggleMode = key is not ("glocke" or "spieluhr");
             bar.AddChild(_tools[key]);
         }
 
@@ -55,9 +55,9 @@ public partial class Hud : CanvasLayer
         viewport.AddChild(EyeCamera);
         _eye.AddChild(viewport);
         root.AddChild(_eye);
-        _eye.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _eye.Position = new Vector2(1280 - 24 - 340, 20);
-        _eye.Size = new Vector2(340, 210);
+        _eye.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _eye.Position = new Vector2(300, 20);
+        _eye.Size = new Vector2(320, 190);
         _eye.MouseFilter = Control.MouseFilterEnum.Ignore;
 
         var box = new VBoxContainer();
@@ -70,11 +70,11 @@ public partial class Hud : CanvasLayer
 
         _title.AddThemeFontSizeOverride("font_size", 34);
         _result.AddThemeFontSizeOverride("font_size", 24);
-        var again = MakeButton(() => AgainPressed?.Invoke());
-        again.Text = Tr("AGAIN");
+        var next = MakeButton(() => ContinuePressed?.Invoke());
+        next.Text = Tr("TO_WORKSHOP");
         box.AddChild(_title);
         box.AddChild(_result);
-        box.AddChild(again);
+        box.AddChild(next);
         margin.AddChild(box);
         _panel.AddChild(margin);
         var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -90,8 +90,10 @@ public partial class Hud : CanvasLayer
         _storage.Text = Format("STORAGE", (int)state.Secured);
         foreach (var (key, button) in _tools)
         {
-            var remaining = key == "wagen" ? 1 : engine.Remaining(state, key);
-            button.Text = key == "wagen" ? Tr("CART") : Format($"MACHINE_{key.ToUpperInvariant()}", remaining);
+            var isTool = engine.Data.Tools.ContainsKey(key);
+            var remaining = key == "wagen" ? 1 : isTool ? engine.UsesLeft(state, key) : engine.Remaining(state, key);
+            button.Visible = !isTool || engine.Loadout.Tools.Contains(key);
+            button.Text = key == "wagen" ? Tr("CART") : Format($"{(isTool ? "TOOL" : "MACHINE")}_{key.ToUpperInvariant()}", remaining);
             button.Disabled = state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null));
             button.SetPressedNoSignal(selected == key || (key == "wagen" && cartSelected));
         }
@@ -120,21 +122,11 @@ public partial class Hud : CanvasLayer
             EndReason.Morning => "MORNING_TITLE",
             _ => "RETREAT_TITLE",
         });
-        _result.Text = Format("RESULT", (int)result.Secured, (int)result.Lost, best);
+        _result.Text = string.Join("\n",
+            Format("RESULT_SECURED", (int)result.Secured), Format("RESULT_LOST", (int)result.Lost), Format("RESULT_BEST", best));
     }
 
-    /// <summary>Setzt Werte in einen übersetzten Text ein (%s, %d, in dieser Reihenfolge).</summary>
-    private string Format(string key, params object[] values)
-    {
-        var text = Tr(key).Replace("\\n", "\n");
-        foreach (var value in values)
-        {
-            var at = text.IndexOfAny(['%']);
-            text = text[..at] + value + text[(at + 2)..];
-        }
-
-        return text;
-    }
+    private string Format(string key, object value) => string.Format(Tr(key), value);
 
     private static void Put(Control root, Label label, Control.LayoutPreset preset, Vector2 position, int size)
     {

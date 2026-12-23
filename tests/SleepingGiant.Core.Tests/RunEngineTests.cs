@@ -7,9 +7,11 @@ namespace SleepingGiant.Core.Tests;
 
 public class RunEngineTests
 {
-    private static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", name));
+    internal static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", name));
 
-    private static GameData Data => GameData.Parse(Read("giants/brom.json"), Read("machines.json"), Read("balance.json"));
+    internal static GameData Data => GameData.Load(Read, "brom");
+
+    private static Loadout Reference => new(Data.Balance.Reference.Machines, Data.Balance.Reference.Carts, ["glocke", "spieluhr"]);
 
     /// <summary>Ohne Träume und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
     private static RunEngine Calm(double rest = 10)
@@ -22,7 +24,7 @@ public class RunEngineTests
                 Cycle = new Cycle(120, rest, rest),
                 Dream = data.Giant.Dream with { ChancePerSecond = 0 },
             },
-        });
+        }, Reference);
     }
 
     private static (RunState State, List<RunEvent> Events) Play(
@@ -51,7 +53,7 @@ public class RunEngineTests
     [Fact]
     public void Step_SameSeedAndCommands_GivesSameEventLog()
     {
-        var engine = new RunEngine(Data);
+        var engine = new RunEngine(Data, Reference);
         var a = Play(engine, engine.Start(5, false), 6000, Greedy);
         var b = Play(engine, engine.Start(5, false), 6000, Greedy);
         Assert.Equal(a.Events, b.Events);
@@ -61,7 +63,7 @@ public class RunEngineTests
     [Fact]
     public void Step_DoesNotChangeItsInput()
     {
-        var engine = new RunEngine(Data);
+        var engine = new RunEngine(Data, Reference);
         var start = engine.Start(1, false);
         engine.Step(start, Greedy(start).ToArray());
         Assert.Empty(start.Machines);
@@ -114,15 +116,15 @@ public class RunEngineTests
         IEnumerable<Command> Player(RunState s) => s.Tick == 0 ? [new SendCart(0, 1, "brustkorb")] : [];
 
         var (before, _) = Play(engine, start, 80, Player);
-        Assert.Equal((0, 20, 30), (before.Secured, before.Carts[0].Load, before.Unsecured["brustkorb"]));
+        Assert.Equal((0, 24, 26), (before.Secured, before.Carts[0].Load, before.Unsecured["brustkorb"]));
 
         var (after, events) = Play(engine, start, 81, Player);
-        Assert.Equal(20, after.Secured);
+        Assert.Equal(24, after.Secured);
         Assert.Equal(80, Assert.Single(events.OfType<GoldSecured>()).Tick);
-        Assert.Equal(CartPhase.Outbound, after.Carts[0].Phase); // 30 übrig: fährt von selbst wieder
+        Assert.Equal(CartPhase.Outbound, after.Carts[0].Phase); // 26 übrig: fährt von selbst wieder
 
         var (later, _) = Play(engine, start, 600, Player);
-        Assert.Equal((40, 10, CartPhase.Parked), (later.Secured, later.Unsecured["brustkorb"], later.Carts[0].Phase));
+        Assert.Equal((48, 2, CartPhase.Parked), (later.Secured, later.Unsecured["brustkorb"], later.Carts[0].Phase));
     }
 
     [Fact]
@@ -149,7 +151,7 @@ public class RunEngineTests
     [InlineData(3UL)]
     public void Run_Greedy_KeepsEveryMachineAndLosesNoGoldUnaccounted(ulong seed)
     {
-        var engine = new RunEngine(Data);
+        var engine = new RunEngine(Data, Reference);
         double mined = 0;
         RunState? last = null;
         var (state, events) = Play(engine, engine.Start(seed, false), 6000, s =>
@@ -205,6 +207,39 @@ public class RunEngineTests
     }
 
     [Fact]
+    public void Bell_PushesTwentyAtOnceAndWorksTwicePerRun()
+    {
+        var engine = Calm();
+        var start = engine.Start(1, false);
+        start = start with { Giant = start.Giant with { Unrest = 10 } };
+        var (once, _) = Play(engine, start, 1, _ => [new UseTool(0, "glocke")]);
+        Assert.Equal(30, once.Giant.Unrest, 6);
+
+        var (_, events) = Play(engine, start, 1, _ => [new UseTool(0, "glocke"), new UseTool(0, "glocke"), new UseTool(0, "glocke")]);
+        Assert.Equal(2, events.OfType<ToolUsed>().Count());
+        Assert.Single(events.OfType<CommandRejected>());
+    }
+
+    [Fact]
+    public void MusicBox_CalmsOverTenSecondsThenStops()
+    {
+        var engine = Calm(60);
+        var start = engine.Start(1, false);
+        start = start with { Giant = start.Giant with { Unrest = 60, SpentTwitches = [60] } };
+        var (after, _) = Play(engine, start, 100, s => s.Tick == 0 ? [new UseTool(0, "spieluhr")] : []);
+        Assert.Empty(after.Effects);
+        // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 25 nur rund 16 an.
+        Assert.InRange(after.Giant.Unrest, 43, 46);
+    }
+
+    [Fact]
+    public void Tool_NotOwned_IsRejected()
+    {
+        var engine = new RunEngine(Data, Reference with { Tools = [] });
+        Assert.Single(engine.Step(engine.Start(1, false), [new UseTool(0, "glocke")]).Events.OfType<CommandRejected>());
+    }
+
+    [Fact]
     public void Run_NobodyActs_EndsInTheMorning()
     {
         var engine = Calm();
@@ -215,7 +250,7 @@ public class RunEngineTests
     [Fact]
     public void FirstRun_EvenWithoutAnyNoise_WakesWithinFourMinutes()
     {
-        var engine = new RunEngine(Data);
+        var engine = new RunEngine(Data, Reference);
         for (ulong seed = 0; seed < 100; seed++)
         {
             var (state, events) = Play(engine, engine.Start(seed, true), 6000);
@@ -234,6 +269,6 @@ public class RunEngineTests
         var balance = Read("balance.json");
         Assert.Contains(find, balance);
         Assert.Throws<InvalidDataException>(() =>
-            GameData.Parse(Read("giants/brom.json"), Read("machines.json"), balance.Replace(find, replace)));
+            GameData.Load(name => name == "balance.json" ? balance.Replace(find, replace) : Read(name), "brom"));
     }
 }

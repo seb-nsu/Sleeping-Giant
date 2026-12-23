@@ -49,17 +49,20 @@ public partial class GiantView : Node3D
     public float HeightAt(string zone, float x, float z)
     {
         var node = (MeshInstance3D)Part(PartOf(zone)).Node;
-        var best = 0f;
-        foreach (var v in node.Mesh.GetFaces())
+        var faces = node.Mesh.GetFaces();
+        var from = node.GlobalTransform.AffineInverse() * new Vector3(x, 20, z);
+        var direction = node.GlobalTransform.Basis.Inverse() * Vector3.Down;
+        var best = float.NegativeInfinity;
+        for (var i = 0; i < faces.Length; i += 3)
         {
-            var p = node.GlobalTransform * v;
-            if (new Vector2(p.X - x, p.Z - z).Length() < 0.3f)
+            var hit = Geometry3D.RayIntersectsTriangle(from, direction, faces[i], faces[i + 1], faces[i + 2]);
+            if (hit.VariantType == Variant.Type.Vector3)
             {
-                best = Mathf.Max(best, p.Y);
+                best = Mathf.Max(best, (node.GlobalTransform * hit.AsVector3()).Y);
             }
         }
 
-        return best;
+        return float.IsFinite(best) ? best : throw new InvalidOperationException($"Kein Körper bei {zone} ({x}, {z}).");
     }
 
     /// <summary>Verschiebt einen Ruhepunkt so, wie sich die Zone gerade bewegt.</summary>

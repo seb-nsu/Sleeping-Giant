@@ -1,7 +1,7 @@
 {
   "machines": [
-    { "id": 1, "key": "hacke", "noise": 0.3, "yield": 1, "cost": 0, "switchable": false },
+    { "id": 1, "key": "hacke", "noise": 0.3, "yield": 1, "cost": 30, "switchable": false },
     { "id": 2, "key": "bohrer", "noise": 1.2, "yield": 4, "cost": 50, "switchable": true }
   ],
-  "cart": { "id": 3, "key": "wagen", "noise": 0.3, "capacity": 20, "cost": 40 }
+  "cart": { "id": 3, "key": "wagen", "noise": 0.3, "capacity": 24, "cost": 40 }
 }

@@ -35,6 +35,7 @@ jobs:
           dotnet build tests/GiantCore.Tests -warnaserror
           dotnet build tests/SleepingGiant.Core.Tests -warnaserror
           dotnet build tools/Simulation -c Release -warnaserror
+          dotnet build tools/Balancing -c Release -warnaserror
 
       - name: Tests mit Abdeckung
         run: |
@@ -54,6 +55,11 @@ jobs:
         run: |
           set -o pipefail
           dotnet run -c Release --no-build --project tools/Simulation -- --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Bot-Simulator (Balancing-Ziele)
+        run: |
+          set -o pipefail
+          dotnet run -c Release --no-build --project tools/Balancing -- --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:

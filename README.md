@@ -2,7 +2,7 @@
 
 Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und es zählt erst, wenn es von ihm herunter ist.
 
-Phase 1 ist gebaut: eine spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton. Stand 23.12.2026.
+Spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton, dazu Werkstatt mit zehn Upgrades, Glocke und Spieluhr. Stand 23.12.2026.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1`
 
@@ -10,6 +10,7 @@ Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.p
 dotnet test tests/GiantCore.Tests                      # Tests des Riesen, ohne Godot
 dotnet test tests/SleepingGiant.Core.Tests             # Tests der Laufregeln, ohne Godot
 dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV nach sim-out/
+dotnet run -c Release --project tools/Balancing        # Bot-Simulator: Balancing-Ziele und Weg durch die Werkstatt
 ```
 
 Godot 4.7.2 .NET und das .NET 10 SDK werden gebraucht. Das Godot-Projekt liegt unter `game/`.

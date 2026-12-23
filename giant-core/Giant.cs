@@ -6,9 +6,10 @@ namespace GiantCore;
 
 /// <summary>
 /// Was in einem Schritt auf den Riesen einwirkt. <see cref="Noise"/> ist der gesamte Lärm pro Sekunde,
-/// <see cref="RestOffset"/> verschiebt den Ruhewert (unruhigerer oder ruhigerer Schlaf).
+/// <see cref="RestOffset"/> verschiebt den Ruhewert (unruhigerer oder ruhigerer Schlaf), <see cref="Push"/> die Unruhe
+/// selbst um diesen Betrag in diesem Schritt (Glocke, Spieluhr).
 /// </summary>
-public sealed record GiantInput(double Noise, double RestOffset = 0);
+public sealed record GiantInput(double Noise, double RestOffset = 0, double Push = 0);
 
 public sealed record GiantStep(SleepState State, IReadOnlyList<GiantEvent> Events);
 
@@ -45,7 +46,8 @@ public static class Giant
         // Zug zur Ruhe linear über die Schrittweite: Bei gleichbleibendem Lärm pendelt sich die Unruhe
         // bei Ruhewert + Lärm / Pull ein.
         var unrest = state.Unrest
-            + (input.Noise + def.Pull * (def.Cycle.RestAt(tick) + input.RestOffset - state.Unrest)) * SimTime.StepSeconds;
+            + (input.Noise + def.Pull * (def.Cycle.RestAt(tick) + input.RestOffset - state.Unrest)) * SimTime.StepSeconds
+            + input.Push;
 
         foreach (var due in state.Omens.Where(o => o.DueTick <= tick))
         {

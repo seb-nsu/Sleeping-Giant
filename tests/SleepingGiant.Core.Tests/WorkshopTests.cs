@@ -1,0 +1,94 @@
+using SleepingGiant.Core.Meta;
+using SleepingGiant.Core.Run;
+
+namespace SleepingGiant.Core.Tests;
+
+public class WorkshopTests
+{
+    private static readonly GameData Data = RunEngineTests.Data;
+    private static readonly Workshop Shop = new(Data);
+    private static readonly Profile Rich = Shop.NewProfile() with { Gold = 100000 };
+
+    [Fact]
+    public void NewProfile_StartsWithStartStockAndNoGold()
+    {
+        var profile = Shop.NewProfile();
+        Assert.Equal((0, 1, 1), (profile.Gold, profile.Machines["bohrer"], profile.Carts));
+        Assert.Equal(Offer.TooExpensive, Shop.Check(profile, "bohrer"));
+        Assert.Throws<InvalidOperationException>(() => Shop.Buy(profile, "bohrer"));
+    }
+
+    [Fact]
+    public void Buy_Machine_CostsGoldGetsPricierAndIsInTheNextRun()
+    {
+        var profile = Shop.Buy(Rich, "bohrer");
+        Assert.Equal((99950, 2), (profile.Gold, profile.Machines["bohrer"]));
+        Assert.Equal(120, Shop.Price(profile, "bohrer"));
+        Assert.Equal(1, Rich.Machines["bohrer"]);
+
+        profile = Shop.Buy(profile, "wagen");
+        var engine = Shop.Prepare(profile);
+        var state = engine.Start(1, false);
+        Assert.Equal((2, 2), (engine.Remaining(state, "bohrer"), state.Carts.Count));
+    }
+
+    [Fact]
+    public void Buy_UntilTheLimit_ThenNoMore()
+    {
+        var profile = Rich;
+        while (Shop.Check(profile, "hacke") == Offer.Available)
+        {
+            profile = Shop.Buy(profile, "hacke");
+        }
+
+        Assert.Equal((6, Offer.Owned), (profile.Machines["hacke"], Shop.Check(profile, "hacke")));
+    }
+
+    [Fact]
+    public void Upgrades_NeedTheirPredecessorAndAreBoughtOnce()
+    {
+        Assert.Equal(Offer.Locked, Shop.Check(Rich, "oel"));
+        var profile = Shop.Buy(Rich, "bohrkopf");
+        Assert.Equal((Offer.Owned, Offer.Available), (Shop.Check(profile, "bohrkopf"), Shop.Check(profile, "oel")));
+    }
+
+    [Fact]
+    public void Prepare_AllUpgrades_ChangesExactlyTheirValues()
+    {
+        var engine = Shop.Prepare(Rich with { Upgrades = Data.Upgrades.Keys.ToArray(), Tools = ["spieluhr"] });
+        var d = engine.Data;
+        Assert.Equal((5, 1.02), (d.Machines["bohrer"].Yield, Math.Round(d.Machines["bohrer"].Noise, 6)));
+        Assert.Equal((34, 0.15, 6.8), (d.Cart.Capacity, d.Cart.Noise, Math.Round(d.CartSeconds["brustkorb"], 6)));
+        Assert.Equal((2, 0.35), (d.Balance.HandYield, Math.Round(d.Balance.TwitchLoss, 6)));
+        Assert.Equal((5, 3), (d.Giant.Twitch.OmenSeconds, d.Giant.Dream.OmenSeconds));
+        Assert.Equal((2, 0), (engine.UsesLeft(engine.Start(1, false), "spieluhr"), engine.UsesLeft(engine.Start(1, false), "glocke")));
+        Assert.Equal((4, 0.5), (Data.Machines["bohrer"].Yield, Data.Balance.TwitchLoss));
+    }
+
+    [Fact]
+    public void Profile_SaveAndLoad_KeepsEverything()
+    {
+        var profile = Shop.Buy(Shop.Buy(Rich, "glocke"), "bohrkopf").WithResult(new RunResult(EndReason.Woke, 100, 432.5, 10));
+        var loaded = Profile.Load(profile.Save());
+        Assert.Equal(profile.Save(), loaded.Save());
+        Assert.Equal((1, 432.5), (loaded.Runs, loaded.Best));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("kaputt")]
+    public void Profile_Damaged_ThrowsInsteadOfStartingOver(string json) =>
+        Assert.Throws<InvalidDataException>(() => Profile.Load(json));
+
+    [Fact]
+    public void Profile_FromNewerVersion_Throws() =>
+        Assert.Throws<InvalidDataException>(() => Profile.Load((Rich with { Version = 2 }).Save()));
+
+    [Theory]
+    [InlineData("yield.bohrer", "yield.laser")]
+    [InlineData("\"requires\": \"bohrkopf\"", "\"requires\": \"gibtsnicht\"")]
+    public void GameData_BrokenUpgrade_Throws(string find, string replace) => Assert.Throws<InvalidDataException>(() =>
+        GameData.Load(name => name == "upgrades.json" ? RunEngineTests.Read(name).Replace(find, replace) : RunEngineTests.Read(name), "brom"));
+}

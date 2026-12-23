@@ -2,6 +2,19 @@
 
 Ergänzungen und Abweichungen zum [Entwicklungskonzept](konzept.md). Neueste oben.
 
+## 23.12.2026, Werkstatt, Werkzeuge und Balancing
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Größe von Brom | Maschinen, Wagen und Lager auf 42 Prozent, Kamera näher, 12 Plätze auf dem Brustkorb, 6 auf der Schulter | Hinweis von Sebastian: Der Riese wirkte zu klein für den Betrieb auf ihm. |
+| Wagenladung | 24 statt 20 \[Startwert\] | Mit 20 brachte Vorsicht bei 3 Wagen 74 Prozent, erlaubt sind 70. Mit 24 sind es 63. |
+| Anfang | 1 Hacke, 1 Bohrer, 1 Wagen \[Startwert\] | Damit der erste Kauf spürbar ist. Ersetzt die feste Ausstattung aus Phase 1. |
+| Preise | Maschinen und Wagen je Kauf mal 2,4, Upgrades 1.500 bis 12.000 \[Startwert\] | Mit den ersten Preisen war nach 3 Läufen alles gekauft. Jetzt braucht der Bot dafür rund 11 Läufe (90 Minuten). |
+| Spielstand | `user://profil.json`, wird erst daneben geschrieben und dann ersetzt | Ein Absturz kostet nicht den alten Stand. Unlesbare Stände werden aufgehoben. |
+
+Offen: Der Manipulator-Bot verdient mit Glocke und Spieluhr nicht mehr als ohne. Der beste Phasenleser weckt Brom fast
+nie. Beides liegt daran, dass die Wagen das Gold begrenzen und Brom als Lernriese gutmütig ist. Nach dem ersten Spielen ansehen.
+
 ## 23.12.2026, Phase 1
 
 | Thema | Entscheidung | Grund |

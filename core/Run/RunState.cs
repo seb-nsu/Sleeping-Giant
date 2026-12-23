@@ -1,5 +1,6 @@
 using GiantCore.Sleep;
 using SleepingGiant.Core.Mining;
+using SleepingGiant.Core.Tools;
 using SleepingGiant.Core.Transport;
 
 namespace SleepingGiant.Core.Run;
@@ -24,6 +25,8 @@ public sealed record RunState(
     SleepState Giant,
     IReadOnlyList<Machine> Machines,
     IReadOnlyList<Cart> Carts,
+    IReadOnlyDictionary<string, int> ToolsUsed,
+    IReadOnlyList<ToolEffect> Effects,
     IReadOnlyDictionary<string, double> Unsecured,
     double Secured,
     double Dropped,
