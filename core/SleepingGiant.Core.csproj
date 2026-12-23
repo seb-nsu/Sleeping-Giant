@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spielregeln eines Laufs, ohne Godot. Der Riese selbst steckt in GiantCore. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SleepingGiant.Core</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../giant-core/GiantCore.csproj" />
+  </ItemGroup>
+</Project>

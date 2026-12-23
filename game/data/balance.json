@@ -1,0 +1,8 @@
+{
+  "runSeconds": 480,
+  "recallSeconds": 3,
+  "twitchLoss": 0.5,
+  "slowMotion": 0.7,
+  "firstRun": { "fromSeconds": 120, "toSeconds": 240, "restRise": 120 },
+  "loadout": { "zones": ["brustkorb", "schulter"], "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3 }
+}

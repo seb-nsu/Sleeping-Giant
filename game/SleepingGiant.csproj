@@ -7,6 +7,6 @@
     <RootNamespace>SleepingGiant</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../giant-core/GiantCore.csproj" />
+    <ProjectReference Include="../core/SleepingGiant.Core.csproj" />
   </ItemGroup>
 </Project>

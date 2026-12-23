@@ -1,0 +1,16 @@
+namespace SleepingGiant.Core.Run;
+
+/// <summary>Alles, was der Spieler tun kann. Startwert und Befehle ergeben zusammen exakt denselben Lauf.</summary>
+public abstract record Command(long Tick);
+
+public sealed record PlaceMachine(long Tick, string MachineKey, string ZoneKey) : Command(Tick);
+
+public sealed record SetDrill(long Tick, int MachineId, bool On) : Command(Tick);
+
+/// <summary>Von Hand hacken. Gilt für einen Schritt; wer die Taste hält, schickt den Befehl jeden Schritt.</summary>
+public sealed record Dig(long Tick, string ZoneKey) : Command(Tick);
+
+/// <summary>Wagen einer Zone zuteilen und sofort losschicken, auch wenn dort noch keine volle Ladung liegt.</summary>
+public sealed record SendCart(long Tick, int CartId, string ZoneKey) : Command(Tick);
+
+public sealed record Retreat(long Tick) : Command(Tick);

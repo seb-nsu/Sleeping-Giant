@@ -1,0 +1,25 @@
+using GiantCore;
+using SleepingGiant.Core.Mining;
+
+namespace SleepingGiant.Core.Run;
+
+public abstract record RunEvent(long Tick);
+
+/// <summary>Reicht ein Ereignis des Riesen weiter.</summary>
+public sealed record GiantDid(long Tick, GiantEvent Event) : RunEvent(Tick);
+
+public sealed record MachinePlaced(long Tick, Machine Machine) : RunEvent(Tick);
+
+public sealed record CartLoaded(long Tick, int CartId, double Amount) : RunEvent(Tick);
+
+public sealed record GoldSecured(long Tick, int CartId, double Amount) : RunEvent(Tick);
+
+/// <summary>Beim Zucken heruntergefallen und verloren.</summary>
+public sealed record GoldDropped(long Tick, string ZoneKey, double Amount) : RunEvent(Tick);
+
+public sealed record EvacuationStarted(long Tick, EndReason Reason, long EndTick) : RunEvent(Tick);
+
+public sealed record RunEnded(long Tick, RunResult Result) : RunEvent(Tick);
+
+/// <summary>Ein Befehl war nicht möglich, zum Beispiel weil keine Maschine mehr übrig ist.</summary>
+public sealed record CommandRejected(long Tick, Command Command) : RunEvent(Tick);
