@@ -14,7 +14,7 @@ namespace SleepingGiant;
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
 /// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause
-/// (bei aufstehen zählt --bild-nach ab dem Aufstehen), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
+/// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
 {
@@ -22,6 +22,8 @@ public sealed class TestRun
     private readonly string? _view;
     private readonly string? _pictureAt;
     private readonly double _pictureAfter;
+    private readonly double _filmStep;
+    private int _film;
     private readonly double _speed;
     private readonly bool _clicks;
     private readonly bool _laterRun;
@@ -52,11 +54,12 @@ public sealed class TestRun
         _view = Value("ansicht");
         _pictureAt = Value("bild-bei");
         _pictureAfter = Number("bild-nach", 0);
+        _filmStep = Number("serie", 0);
     }
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
     public double SpeedFor(RunState state) =>
-        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? 2 : _speed;
+        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
 
     /// <summary>Bildmitte und Bildhöhe in Metern für Fotos, z. B. --ansicht=-5,5.2. Ohne Angabe null.</summary>
     public (float X, float Size)? View => _view?.Split(',') is [var x, var size]
@@ -245,6 +248,11 @@ public sealed class TestRun
             "ende" => finished,
             _ => state.Tick >= _pictureAfter * 10,
         };
+        if (_filmStep > 0 && standing >= _film * _filmStep)
+        {
+            scene.GetViewport().GetTexture().GetImage().SavePng($"{_picture}.{_film++:00}.png");
+        }
+
         if (_pad && !Pad.Active)
         {
             Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.Back, Pressed = true });

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using GiantCore.Random;
 
@@ -13,12 +14,8 @@ public partial class GiantView : Node3D
     private readonly Dictionary<string, (Node3D Node, Vector3 Scale, Vector3 Position, Vector3 Rotation)> _parts = [];
     private readonly Dictionary<string, float> _tension = [];
     private readonly Dictionary<string, float> _jerk = [];
-    // Drehpunkte beim Aufstehen: Hüfte und Fersen.
-    private static readonly Vector3 Hip = new(-3.1f, 1, -0.2f);
-    private static readonly Vector3 Heel = new(-8.7f, 0.1f, -0.2f);
 
-    private readonly Node3D _torso = new();
-    private readonly Node3D _legs = new();
+    private GiantRig? _rig;
     private float _time;
     private float _open;
     private float _curl;
@@ -57,31 +54,27 @@ public partial class GiantView : Node3D
         var model = Look.Load("brom");
         AddChild(model);
         AddChild(_puff);
-        foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Auge", "Lid", "Auge2", "Lid2" })
+        foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Gesicht", "Auge", "Lid", "Auge2", "Lid2" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
             _parts[name] = (node, node.Scale, node.Position, node.Rotation);
         }
-
-        // Zwei Gelenke im Ursprung: Solange er liegt, ändern sie nichts.
-        model.AddChild(_torso);
-        model.AddChild(_legs);
-        Part("Beine").Node.Reparent(_legs);
-        foreach (var name in new[] { "Rumpf", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf" })
-        {
-            Part(name).Node.Reparent(_torso);
-        }
     }
 
-    /// <summary>Aufstehen: Bis <paramref name="sit"/> = 1 richtet sich der Rumpf auf, bis <paramref name="rise"/> = 1 drücken ihn die Beine hoch.</summary>
-    public void StandUp(float sit, float rise)
+    /// <summary>Aufstehen, <paramref name="seconds"/> nach dem Beginn. Beim ersten Mal wechselt der Körper auf Knochen.</summary>
+    public void StandUp(float seconds)
     {
-        var legs = new Basis(Vector3.Back, rise * Mathf.Pi / 2);
-        var torso = new Basis(Vector3.Back, sit * Mathf.Pi / 2);
-        var hip = Heel + legs * (Hip - Heel);
-        _legs.Transform = new Transform3D(legs, Heel - legs * Heel);
-        _torso.Transform = new Transform3D(torso, hip - torso * Hip);
+        if (_rig is null)
+        {
+            _rig = new GiantRig();
+            AddChild(_rig);
+            _rig.Build(new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Gesicht" }.Select(n => (n, (MeshInstance3D)Part(n).Node)), Part("Kopf").Node);
+        }
+
+        _rig.Pose(Mathf.Min(seconds, GiantRig.End), _time);
     }
+
+    public void Dust(Vector3 place, float force) => _rig?.Dust(place, force);
 
     /// <summary>Muskel spannt sich: Vorzeichen eines Zuckens, 3 Sekunden vorher.</summary>
     public void Tense(string zone, float seconds) => _tension[zone] = seconds;

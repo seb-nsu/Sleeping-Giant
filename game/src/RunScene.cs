@@ -21,9 +21,6 @@ public partial class RunScene : Node3D
     // So weit ist die Welt links und rechts zu sehen.
     private const float WorldLeft = -10.5f, WorldRight = 9.5f;
 
-    // Bildmitte und Bildhöhe am Ende des Aufstehens.
-    private static readonly (Vector3 Position, float Size) Standing = (new(-1.2f, 11.9f, 20), 21.5f);
-
     private readonly GiantView _giant = new();
     private readonly MineView _mine = new();
     private readonly SynthAudio _audio = new();
@@ -38,7 +35,7 @@ public partial class RunScene : Node3D
     private double _pending;
     private double _breathBefore;
     private double? _standing;
-    private (Vector3 Position, float Size) _lying;
+    private (Vector3 Middle, float Size) _lying;
     private float _viewX = 0.9f;
     private float _viewSize = NormalSize;
     private float _shownX = 0.9f;
@@ -115,27 +112,40 @@ public partial class RunScene : Node3D
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse);
     }
 
-    /// <summary>Brom ist wach und steht auf, die Kamera fährt mit hoch. Danach kommt die Abrechnung.</summary>
+    /// <summary>Brom ist wach und steht auf, die Kamera weicht vor ihm zurück und senkt sich. Danach kommt die Abrechnung.</summary>
     private void StandUp(double delta)
     {
-        if (_standing is not { } before || _hud.ResultVisible)
+        if (_standing is not { } before)
         {
             return;
         }
 
-        var now = before + delta;
+        // Wer klickt, überspringt den Rest.
+        var skipped = _hud.ResultVisible && before < GiantRig.End;
+        var now = skipped ? GiantRig.End : before + delta;
         _standing = now;
-        float Way(double from, double to) => Mathf.SmoothStep(0, 1, (float)Math.Clamp((now - from) / (to - from), 0, 1));
-        _giant.StandUp(Way(0.3, 2.1), Way(2.3, 4.2));
-        var pull = Way(0.2, 3.8);
-        (_camera.Position, _camera.Size) = (_lying.Position.Lerp(Standing.Position, pull), Mathf.Lerp(_lying.Size, Standing.Size, pull));
-        if (before < 4.1 && now >= 4.1)
+        var t = (float)now;
+        _giant.StandUp(t);
+        var middle = new Vector3(
+            GiantRig.Track(t, (0.2f, _lying.Middle.X), (2.3f, -2.4f), (4.4f, -5.2f), (6.6f, -4.2f), (8.2f, -4.4f), (GiantRig.End, -1.2f)),
+            GiantRig.Track(t, (0.2f, _lying.Middle.Y), (2.1f, 5.4f), (3.4f, 5.6f), (4.4f, 5.4f), (6.5f, 8.1f), (8.2f, 8.4f), (GiantRig.End, 8)), 0);
+        _camera.Size = GiantRig.Track(t, (0.2f, _lying.Size), (2.1f, 13.6f), (4.4f, 13.4f), (6.5f, 19.2f), (8.2f, 19), (GiantRig.End, 18.4f));
+        _camera.RotationDegrees = new Vector3(GiantRig.Track(t, (0.2f, Pitch), (6.6f, -5)), 0, 0);
+        _camera.Position = middle + _camera.Basis.Z * Distance;
+        foreach (var (at, place, force) in GiantRig.Impacts.Where(i => !skipped && before < i.At && now >= i.At))
         {
+            _giant.Dust(place, force);
             _audio.Crash();
-            _shake = 1.5f;
+            _shake = Mathf.Max(_shake, force);
         }
 
-        if (now >= 5.6)
+        if (!skipped && before < GiantRig.Roar && now >= GiantRig.Roar)
+        {
+            _audio.Roar();
+            _shake = 1.6f;
+        }
+
+        if (now >= GiantRig.End)
         {
             _hud.ResultVisible = true;
         }
@@ -267,9 +277,9 @@ public partial class RunScene : Node3D
         }
 
         (_standing, _shake) = (0, 1);
-        _lying = (_camera.Position, _camera.Size);
+        _lying = (_camera.Position - _camera.Basis.Z * Distance, _camera.Size);
         _mine.Clear(_state);
-        _audio.Roar();
+        _audio.Rumble();
     }
 
     public override void _Input(InputEvent @event)

@@ -111,3 +111,12 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Regeln | unverändert, nur Anzeige (`game/src/WorksView.cs`) | Fahrzeiten kommen weiter aus dem Kern. |
 | Aufstehen | Türme kippen um, Brücken und Leitern stürzen ab | Sonst stünden sie ohne Brom in der Luft. |
 | Seilbahn | als Nächstes | Im Konzept vorgesehen (1,5 Gold je Sekunde, leise, 200 Gold), ändert Spielwerte und braucht den Bot-Vergleich. |
+
+## 23.12.2026, Aufstehen neu animiert
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Bewegung | Skelett mit 19 Knochen erst beim Aufstehen (`game/src/GiantRig.cs`), im Liegen bleibt alles wie bisher | Sebastian: Das Aufstehen soll besser animiert sein. Vorher drehten sich nur Hüfte und Ferse. |
+| Ablauf | abstützen, hinsetzen, zum Spieler schauen, Hände auf die Knie, hochstemmen, mit zwei Schritten umdrehen, brüllen, herabsehen | Man soll das Gewicht spüren. |
+| Dauer | knapp 10 statt 5,6 Sekunden \[Startwert\], ein Klick überspringt es | Große Körper bewegen sich langsam, beim zehnten Mal will man es abkürzen. |
+| Zweiter Arm | Spiegelbild des ersten, nur beim Aufstehen | Von vorn fehlte er sonst. |

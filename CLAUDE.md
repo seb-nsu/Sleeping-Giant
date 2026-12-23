@@ -39,5 +39,6 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `StableHash` und die Zweck-Texte (`dream.start` usw.) nicht ändern, sonst laufen gespeicherte Startwerte anders ab.
 - Vor dem Push pullen. PRs mit großen Binärdateien (Ton, Bögen) per Squash mergen.
 - Oberfläche: Bilder entstehen mit `tools/oberflaeche/symbole.py` und `rahmen.py`, nie von Hand ändern. Bausteine in `game/src/Style.cs`.
+- Aufstehen: Ablauf steht als Kurven in `game/src/GiantRig.cs`. Bildfolge zum Prüfen: `--bot --tempo=40 --bild-bei=aufstehen --bild-nach=10 --serie=0.5 --bild=pfad`.
 - Lizenzen: Jede Schrift und jedes Addon, das im Export steckt, mit Lizenztext nach `licenses/` und in
   `licenses/liste.csv`.
