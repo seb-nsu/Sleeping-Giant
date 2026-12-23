@@ -90,3 +90,15 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Schulter zuckt häufiger | doppeltes Gewicht bei der Wahl der Zone \[Startwert\] | Das Konzept sagt „häufiger“ ohne Zahl. |
 | 12 Sekunden bis zum Aufstehen | stehen beim Riesen (`wake.standUpSeconds`), nicht in `balance.json` | GiantCore braucht den Wert, und so steht er nur an einer Stelle. |
 | Werkzeuge in `GiantInput` | kommen mit Glocke und Spieluhr | Eine Eingabe, die nichts bewirkt, wäre irreführend. |
+
+## 23.12.2026, neue Oberfläche und Export
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Look von Brom und Maschinen | angenommen | Sebastian: „das sieht schon besser aus“. |
+| Oberfläche | gemaltes Holz, Messing und Pergament in den Farben der Modelle, Symbole aus denselben Formen gerendert (`tools/oberflaeche/`) | Sebastian will eine Oberfläche wie bei einem Top-Spiel. Eigener Code, keine KI-Bilder, keine Kosten. |
+| Schrift | Nunito Black für Titel und Zahlen, Nunito ExtraBold für Text (SIL OFL) | Pixelify Sans passte zum Bild, aber 2, 5, Z und G waren schwer zu unterscheiden. |
+| Verlauf der Nacht | Mond zieht auf einer Leiste zum Sonnenaufgang | Zeigt nur die Zeit, die der Spieler schon kannte. Unruhe und Phase bleiben verborgen. |
+| Bedienhinweis | steht in den ersten drei Läufen neben der Leiste, danach nur in der Pause | Danach kennt man ihn. |
+| Werkstatt | Karten mit Symbol und Preis, Beschreibung unten auf einem Zettel, dahinter schläft Brom | Weniger Text auf einmal. |
+| E-03 .NET-Version | jetzt auch exportiert geprüft | Windows-Fassung gebaut und gestartet, ohne Fehler im Log. |

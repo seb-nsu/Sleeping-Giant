@@ -13,7 +13,7 @@ namespace SleepingGiant;
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
@@ -251,8 +251,20 @@ public sealed class TestRun
         }
 
         // Ein paar Bilder warten, damit die Anzeige zum Zustand passt.
-        if (!_clicks && (due || finished) && _wait-- <= 0)
+        if (!_clicks && (due || finished) && _wait-- == 0)
         {
+            if (_pictureAt == "pause")
+            {
+                // Die Pause hält den Lauf an, deshalb kommt das Foto über einen Zeitgeber.
+                scene.GetChildren().OfType<Options>().Single().Toggle();
+                scene.GetTree().CreateTimer(0.3).Timeout += () =>
+                {
+                    Photograph(scene);
+                    Music.Quit(scene);
+                };
+                return;
+            }
+
             Photograph(scene);
             GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}");
             Music.Quit(scene);

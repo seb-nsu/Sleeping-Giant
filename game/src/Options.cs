@@ -19,6 +19,7 @@ public partial class Options : CanvasLayer
     private Button _back = null!, _credits = null!, _creditsBack = null!;
     private Control _menu = null!, _creditsPage = null!;
     private RichTextLabel _creditsText = null!;
+    private Label _help = null!;
 
     /// <param name="changed">Wird nach jeder Änderung gerufen.</param>
     public Options(Action? changed = null) => _changed = changed;
@@ -59,37 +60,28 @@ public partial class Options : CanvasLayer
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         shade.AddChild(center);
-        var panel = new PanelContainer();
+        var title = Style.Title("OPTIONS", 44);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        var box = Style.Row<VBoxContainer>(14, title);
+        box.CustomMinimumSize = new Vector2(480, 0);
+        var panel = Style.Panel("tafel", 24, 34, box);
         center.AddChild(panel);
-        var margin = new MarginContainer();
-        foreach (var side in new[] { "left", "right", "top", "bottom" })
-        {
-            margin.AddThemeConstantOverride($"margin_{side}", 24);
-        }
-
-        panel.AddChild(margin);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(460, 0) };
-        box.AddThemeConstantOverride("separation", 14);
-        margin.AddChild(box);
-        var title = new Label { Text = "OPTIONS" };
-        title.AddThemeFontSizeOverride("font_size", 32);
-        box.AddChild(title);
         AddSlider(box, "OPTION_VOLUME", "lautstaerke", 1);
         AddSlider(box, "OPTION_MUSIC", "musik", 0.7f);
         AddSwitch(box, "OPTION_FULLSCREEN", "vollbild", false);
         AddSwitch(box, "OPTION_PIXELS", "grobe_punkte", true);
-        _back = new Button { Text = "OPTIONS_BACK" };
-        _back.Pressed += Toggle;
+        _help = Style.Text("", 14, Style.Faded);
+        _help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        box.AddChild(_help);
+        _back = Style.Button("OPTIONS_BACK", "gold", Toggle);
         box.AddChild(_back);
-        _credits = new Button { Text = "OPTIONS_CREDITS" };
-        _credits.Pressed += () => ShowCredits(true);
+        _credits = Style.Button("OPTIONS_CREDITS", "", () => ShowCredits(true));
         box.AddChild(_credits);
-        var quit = new Button { Text = "OPTIONS_QUIT" };
-        quit.Pressed += () =>
+        var quit = Style.Button("OPTIONS_QUIT", "rot", () =>
         {
             Toggle(); // Speichert die Einstellungen.
             Music.Quit(this);
-        };
+        });
         box.AddChild(quit);
 
         _menu = panel;
@@ -101,8 +93,7 @@ public partial class Options : CanvasLayer
         // Der Lizenztext von Godot ist sehr lang, deshalb wird er erst beim Öffnen und nebenbei gesetzt.
         _creditsText = new RichTextLabel { CustomMinimumSize = new Vector2(1000, 540), Threaded = true, FocusMode = Control.FocusModeEnum.All };
         page.AddChild(_creditsText);
-        _creditsBack = new Button { Text = "CREDITS_BACK" };
-        _creditsBack.Pressed += () => ShowCredits(false);
+        _creditsBack = Style.Button("CREDITS_BACK", "gold", () => ShowCredits(false));
         page.AddChild(_creditsBack);
     }
 
@@ -133,6 +124,7 @@ public partial class Options : CanvasLayer
         GetTree().Paused = Visible;
         if (Visible)
         {
+            _help.Text = Pad.Active ? "HINT_DIG_PAD" : "HINT_DIG";
             _back.GrabFocus();
         }
         else if (Session.Test is null)
@@ -167,21 +159,28 @@ public partial class Options : CanvasLayer
 
     private void AddSlider(VBoxContainer box, string text, string key, float fallback)
     {
-        var row = new HBoxContainer();
-        row.AddChild(new Label { Text = text, CustomMinimumSize = new Vector2(210, 0) });
+        var name = Style.Text(text, 20);
+        name.CustomMinimumSize = new Vector2(150, 40);
+        var percent = Style.Title("", 22, Style.Paper);
+        (percent.CustomMinimumSize, percent.HorizontalAlignment) = (new Vector2(64, 0), HorizontalAlignment.Right);
         var slider = new HSlider
         {
             MinValue = 0, MaxValue = 1, Step = 0.05, Value = Get(key, fallback),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        slider.ValueChanged += v => Change(key, (float)v);
-        row.AddChild(slider);
-        box.AddChild(row);
+        percent.Text = $"{slider.Value * 100:0} %";
+        slider.ValueChanged += v =>
+        {
+            percent.Text = $"{v * 100:0} %";
+            Change(key, (float)v);
+        };
+        box.AddChild(Style.Row<HBoxContainer>(12, name, slider, percent));
     }
 
     private void AddSwitch(VBoxContainer box, string text, string key, bool fallback)
     {
         var button = new CheckButton { Text = text, ButtonPressed = Get(key, fallback) };
+        button.AddThemeFontSizeOverride("font_size", 20);
         button.Toggled += on => Change(key, on);
         box.AddChild(button);
     }

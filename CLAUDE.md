@@ -38,5 +38,6 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).
 - `StableHash` und die Zweck-Texte (`dream.start` usw.) nicht ändern, sonst laufen gespeicherte Startwerte anders ab.
 - Vor dem Push pullen. PRs mit großen Binärdateien (Ton, Bögen) per Squash mergen.
+- Oberfläche: Bilder entstehen mit `tools/oberflaeche/symbole.py` und `rahmen.py`, nie von Hand ändern. Bausteine in `game/src/Style.cs`.
 - Lizenzen: Jede Schrift und jedes Addon, das im Export steckt, mit Lizenztext nach `licenses/` und in
   `licenses/liste.csv`.

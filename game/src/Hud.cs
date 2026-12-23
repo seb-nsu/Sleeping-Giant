@@ -6,7 +6,7 @@ using SleepingGiant.Core.Run;
 
 namespace SleepingGiant;
 
-/// <summary>Leiste, Lauf-Timer, Lagerstand und Abrechnung. Unruhe und Phase tauchen hier nie auf (Konzept Abschnitt 5).</summary>
+/// <summary>Werkzeugleiste, Weg der Nacht, Lagerstand und Abrechnung. Unruhe und Phase tauchen hier nie auf (Konzept Abschnitt 5).</summary>
 public partial class Hud : CanvasLayer
 {
     // Tasten auf Tastatur und Gamepad.
@@ -16,26 +16,42 @@ public partial class Hud : CanvasLayer
         ["glocke"] = ("Q", "LB"), ["spieluhr"] = ("E", "RB"),
     };
 
-    private readonly Dictionary<string, Button> _tools = [];
+    private readonly Dictionary<string, ToolSlot> _tools = [];
     private readonly Panel _pointer = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(26, 26), Visible = false };
-    private readonly Label _timer = new(), _storage = new(), _hint = new(), _zone = new(), _title = new(), _result = new();
-    private readonly PanelContainer _panel = new();
+    private readonly NightTrack _night = new();
+    private readonly Label _storage = Style.Title("0", 38), _hint = Style.Text("", 14), _zone = Style.Title("", 22, Style.Paper);
+    private readonly Label _toolName = Style.Title("", 22), _toolInfo = Style.Text("", 15);
+    private readonly ResultPanel _result = new();
     private readonly SubViewportContainer _eye = new() { Stretch = true };
-    private readonly HBoxContainer _bar = new();
-    private readonly VBoxContainer _left = new(), _right = new();
+    private readonly VBoxContainer _left = Style.Row<VBoxContainer>(8), _right = Style.Row<VBoxContainer>(8);
     private readonly Dictionary<string, Button> _edges = [];
-    private Button _retreat = null!, _next = null!;
+    private readonly HashSet<string> _alerts = [];
+    private Control _bar = null!, _zoneTag = null!, _toolTag = null!, _eyeFrame = null!, _plaque = null!;
+    private Button _retreat = null!, _pause = null!;
+    private int _gold;
+    private float _shownGold;
+    private string? _hovered;
+    private double _time;
 
     public event Action<string>? ToolPressed;
     public event Action? RetreatPressed;
+    public event Action? PausePressed;
     public event Action<string>? PlacePressed;
     public event Action? ContinuePressed;
 
     /// <summary>Die Abrechnung. Nach dem Erwachen erscheint sie erst, wenn Brom steht.</summary>
     public bool ResultVisible
     {
-        get => _panel.Visible;
-        set => _panel.Visible = value;
+        get => _result.Visible;
+        set
+        {
+            if (value && !_result.Visible)
+            {
+                _result.Open();
+            }
+
+            _result.Visible = value;
+        }
     }
 
     public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.6f };
@@ -46,74 +62,37 @@ public partial class Hud : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
-        Put(root, _timer, Control.LayoutPreset.TopLeft, new Vector2(24, 16), 26);
-        Put(root, _storage, Control.LayoutPreset.TopLeft, new Vector2(24, 52), 32);
-        _storage.AddThemeColorOverride("font_color", Style.Gold);
-        // Rechts unten, damit der Hinweis weder das Lager noch den Weg der Wagen verdeckt.
-        Put(root, _hint, Control.LayoutPreset.BottomRight, new Vector2(-690, -170), 16);
-        _hint.GrowVertical = Control.GrowDirection.Begin;
-        (_hint.OffsetRight, _hint.OffsetBottom, _hint.VerticalAlignment, _hint.HorizontalAlignment, _hint.AutowrapMode) =
-            (-24, -88, VerticalAlignment.Bottom, HorizontalAlignment.Right, TextServer.AutowrapMode.WordSmart);
-        Put(root, _zone, Control.LayoutPreset.TopLeft, Vector2.Zero, 20);
+        BuildEye(root);
 
-        var bar = _bar;
-        bar.AddThemeConstantOverride("separation", 10);
-        root.AddChild(bar);
-        bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
-        (bar.OffsetLeft, bar.OffsetRight, bar.OffsetTop, bar.OffsetBottom) = (24, -24, -80, -24);
-        foreach (var key in Keys.Keys)
-        {
-            _tools[key] = MakeButton(() => ToolPressed?.Invoke(key));
-            _tools[key].ToggleMode = key is not ("glocke" or "spieluhr");
-            bar.AddChild(_tools[key]);
-        }
+        // Lagerstand links oben, der Weg der Nacht in der Mitte.
+        var caption = Style.Text("STORAGE", 15, Style.Faded);
+        _plaque = Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(10, Style.Icon("symbol_gold", 72), Style.Row<VBoxContainer>(-6, caption, _storage)));
+        _storage.CustomMinimumSize = new Vector2(92, 0);
+        root.AddChild(_plaque);
+        _plaque.Position = new Vector2(16, 12);
+        root.AddChild(_night);
+        Pin(_night, Control.LayoutPreset.CenterTop, -NightTrack.Length / 2, 14);
+        _pause = Style.Button("II", "", () => PausePressed?.Invoke());
+        (_pause.FocusMode, _pause.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(56, 56));
+        root.AddChild(_pause);
+        Pin(_pause, Control.LayoutPreset.TopRight, -72, 14);
 
-        bar.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
-        _retreat = MakeButton(() => RetreatPressed?.Invoke());
-        bar.AddChild(_retreat);
+        BuildBar(root);
+
+        _zoneTag = Style.Panel("tafel_dunkel", 24, 10, _zone);
+        root.AddChild(_zoneTag);
 
         foreach (var (side, preset) in new[] { (_left, Control.LayoutPreset.CenterLeft), (_right, Control.LayoutPreset.CenterRight) })
         {
-            side.AddThemeConstantOverride("separation", 8);
-            side.MouseFilter = Control.MouseFilterEnum.Ignore;
             root.AddChild(side);
             side.SetAnchorsAndOffsetsPreset(preset);
             side.GrowVertical = Control.GrowDirection.Both;
         }
 
-        (_left.OffsetLeft, _right.OffsetLeft, _right.OffsetRight, _right.GrowHorizontal) = (12, -12, -12, Control.GrowDirection.Begin);
+        (_left.OffsetLeft, _right.OffsetLeft, _right.OffsetRight, _right.GrowHorizontal) = (10, -10, -10, Control.GrowDirection.Begin);
 
-        // Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.
-        var viewport = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible };
-        viewport.AddChild(EyeCamera);
-        _eye.AddChild(viewport);
-        root.AddChild(_eye);
-        _eye.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        _eye.Position = new Vector2(300, 20);
-        _eye.Size = new Vector2(320, 190);
-        _eye.MouseFilter = Control.MouseFilterEnum.Ignore;
-
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 16);
-        var margin = new MarginContainer();
-        foreach (var side in new[] { "left", "right", "top", "bottom" })
-        {
-            margin.AddThemeConstantOverride($"margin_{side}", 28);
-        }
-
-        _title.AddThemeFontSizeOverride("font_size", 34);
-        _result.AddThemeFontSizeOverride("font_size", 24);
-        _next = MakeButton(() => ContinuePressed?.Invoke());
-        box.AddChild(_title);
-        box.AddChild(_result);
-        box.AddChild(_next);
-        margin.AddChild(box);
-        _panel.AddChild(margin);
-        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(center);
-        center.AddChild(_panel);
-        ResultVisible = false;
+        root.AddChild(_result);
+        _result.ContinuePressed += () => ContinuePressed?.Invoke();
 
         var ring = new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.12f), BorderColor = new Color(1, 0.85f, 0.4f), AntiAliasing = true };
         ring.SetBorderWidthAll(3);
@@ -122,33 +101,60 @@ public partial class Hud : CanvasLayer
         root.AddChild(_pointer);
     }
 
+    public override void _Process(double delta)
+    {
+        _time += delta;
+        // Der Zähler läuft hoch, statt zu springen, und hüpft dabei kurz.
+        var before = (int)_shownGold;
+        _shownGold = Mathf.MoveToward(_shownGold, _gold, Math.Max(20, Math.Abs(_gold - _shownGold) * 6) * (float)delta);
+        _storage.Text = ((int)_shownGold).ToString();
+        _storage.PivotOffset = new Vector2(0, _storage.Size.Y / 2);
+        _storage.Scale = (int)_shownGold > before ? Vector2.One * 1.12f : _storage.Scale.Lerp(Vector2.One, 1 - Mathf.Exp(-8 * (float)delta));
+        var pulse = 1 + 0.25f * (0.5f + 0.5f * (float)Math.Sin(_time * 7));
+        foreach (var (place, button) in _edges)
+        {
+            button.SelfModulate = _alerts.Contains(place) ? new Color(pulse, pulse, pulse) : Colors.White;
+        }
+    }
+
     public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected)
     {
-        var left = Math.Max(0, engine.Data.Balance.RunSeconds - GiantCore.SimTime.ToSeconds(state.Tick));
-        _timer.Text = Format("RUN_TIMER", TimeSpan.FromSeconds(Math.Ceiling(left)).ToString(@"m\:ss"));
-        _storage.Text = Format("STORAGE", (int)state.Secured);
-        foreach (var (key, button) in _tools)
+        var night = engine.Data.Balance.RunSeconds;
+        var left = Math.Max(0, night - GiantCore.SimTime.ToSeconds(state.Tick));
+        _night.Set(1 - (float)(left / night), string.Format(Tr("RUN_TIMER"), TimeSpan.FromSeconds(Math.Ceiling(left)).ToString(@"m\:ss")));
+        _gold = (int)state.Secured;
+        foreach (var (key, slot) in _tools)
         {
             var isTool = engine.Data.Tools.ContainsKey(key);
-            var remaining = key == "wagen" ? 1 : isTool ? engine.UsesLeft(state, key) : engine.Remaining(state, key);
-            button.Visible = key == "wagen" || (isTool ? engine.Loadout.Tools.Contains(key) : engine.Loadout.Machines.GetValueOrDefault(key) > 0);
-            button.Text = $"{(Pad.Active ? Keys[key].Pad : Keys[key].Key)}  " + (key == "wagen" ? Tr("CART") : $"{Tr($"ITEM_{key.ToUpperInvariant()}")} ({remaining})");
-            button.Disabled = state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null));
-            button.SetPressedNoSignal(selected == key || (key == "wagen" && cartSelected));
+            var remaining = key == "wagen" ? state.Carts.Count : isTool ? engine.UsesLeft(state, key) : engine.Remaining(state, key);
+            slot.Visible = key == "wagen" || (isTool ? engine.Loadout.Tools.Contains(key) : engine.Loadout.Machines.GetValueOrDefault(key) > 0);
+            slot.Set(remaining, selected == key || (key == "wagen" && cartSelected),
+                state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null)));
         }
 
         _retreat.Disabled = state.Evacuation is not null;
-        _retreat.Text = Tr(Pad.Active ? "RETREAT_PAD" : "RETREAT");
-        _next.Text = Tr(Pad.Active ? "TO_WORKSHOP_PAD" : "TO_WORKSHOP");
-        _hint.Text = Tr((state.Evacuation is not null ? "HINT_EVACUATE" : cartSelected || selected == "wagen" ? "HINT_CART" : selected is null ? "HINT_DIG" : "HINT_PLACE")
+        var chosen = cartSelected ? "wagen" : selected;
+        _hint.Text = Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
             + (Pad.Active ? "_PAD" : ""));
-        _hint.Visible = _bar.Visible = _timer.Visible = state.Result is null;
+        // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
+        _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
+        _bar.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
+
+        // Name und Wirkung über der Leiste, für das Fach unter dem Zeiger oder das gewählte.
+        var shown = _hovered ?? chosen;
+        _toolTag.Visible = shown is not null && state.Result is null;
+        if (shown is not null)
+        {
+            _toolName.Text = Tr($"ITEM_{shown.ToUpperInvariant()}");
+            _toolInfo.Text = Tr($"INFO_{shown.ToUpperInvariant()}");
+        }
+
         // Ist sein Gesicht im Bild, braucht es das zweite Fenster nicht.
-        _eye.Visible = state.Evacuation is not null && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
+        _eyeFrame.Visible = state.Evacuation is not null && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
     }
 
     /// <summary>
-    /// Knöpfe am Bildrand für alles, was gerade außerhalb des Bilds liegt. Ein Ausrufezeichen meldet nur, was man dort
+    /// Wegweiser am Bildrand für alles, was gerade außerhalb des Bilds liegt. Rot und mit Ausrufezeichen meldet er nur, was man dort
     /// auch sehen könnte: eine offene Ader oder einen Muskel, der sich spannt.
     /// </summary>
     /// <param name="places">Ort, Seite (unter 0 links, über 0 rechts, 0 im Bild) und ob dort etwas geschieht.</param>
@@ -158,24 +164,43 @@ public partial class Hud : CanvasLayer
         {
             if (!_edges.TryGetValue(place, out var button))
             {
-                button = _edges[place] = MakeButton(() => PlacePressed?.Invoke(place));
+                button = _edges[place] = new Button
+                {
+                    FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 56), Icon = Style.Picture($"symbol_zone_{place}"),
+                };
+                button.AddThemeConstantOverride("icon_max_width", 40);
+                button.AddThemeFontSizeOverride("font_size", 20);
+                button.Pressed += () => PlacePressed?.Invoke(place);
                 _left.AddChild(button);
             }
 
             button.Visible = side != 0;
+            if (side == 0)
+            {
+                _alerts.Remove(place);
+                continue;
+            }
+
             var parent = side > 0 ? _right : _left;
-            if (side != 0 && button.GetParent() != parent)
+            var moved = button.GetParent() != parent;
+            if (moved)
             {
                 button.Reparent(parent);
             }
 
-            var name = Tr($"ZONE_{place.ToUpperInvariant()}") + (alert ? " !" : "");
-            button.Text = side < 0 ? $"◄ {name}" : $"{name} ►";
-            button.Modulate = alert ? new Color(1.6f, 1.35f, 0.7f) : Colors.White;
+            if ((alert ? _alerts.Add(place) : _alerts.Remove(place)) || moved || button.Text.Length == 0)
+            {
+                button.Text = Tr($"ZONE_{place.ToUpperInvariant()}") + (alert ? "!" : "");
+                button.SizeFlagsHorizontal = side < 0 ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ShrinkEnd;
+                var sign = side < 0 ? "schild_links" : "schild_rechts";
+                button.AddThemeStyleboxOverride("normal", Sign(alert ? $"{sign}_gold" : sign, side));
+                button.AddThemeStyleboxOverride("hover", Sign($"{sign}_hell", side));
+                button.AddThemeStyleboxOverride("pressed", Sign(sign, side));
+            }
         }
     }
 
-    /// <summary>Mitte des Randknopfs, für den Klick-Test. Ist er nicht zu sehen, ein Punkt außerhalb.</summary>
+    /// <summary>Mitte des Wegweisers, für den Klick-Test. Ist er nicht zu sehen, ein Punkt außerhalb.</summary>
     public Vector2 EdgeCenter(string place) =>
         _edges.TryGetValue(place, out var button) && button.Visible ? button.GetGlobalRect().GetCenter() : new Vector2(-1, -1);
 
@@ -188,46 +213,95 @@ public partial class Hud : CanvasLayer
 
     public void ShowZone(string? zone, Vector2 at)
     {
-        _zone.Visible = zone is not null;
+        _zoneTag.Visible = zone is not null;
         if (zone is not null)
         {
             _zone.Text = Tr($"ZONE_{zone.ToUpperInvariant()}");
-            _zone.Position = at + new Vector2(-_zone.Size.X / 2, -110);
+            _zoneTag.ResetSize();
+            _zoneTag.Position = (at + new Vector2(-_zoneTag.Size.X / 2, -130)).Round();
         }
     }
 
-    public void SetResult(RunResult result, int best)
+    public void SetResult(RunResult result, int best, bool record) => _result.Fill(result, best, record);
+
+    private void BuildBar(Control root)
     {
-        _title.Text = Tr(result.Reason switch
+        var slots = Style.Row<HBoxContainer>(6);
+        foreach (var (key, label) in Keys)
         {
-            EndReason.Woke => "WOKE_TITLE",
-            EndReason.Morning => "MORNING_TITLE",
-            _ => "RETREAT_TITLE",
-        });
-        _result.Text = string.Join("\n",
-            Format("RESULT_SECURED", (int)result.Secured), Format("RESULT_LOST", (int)result.Lost), Format("RESULT_BEST", best));
+            var slot = _tools[key] = new ToolSlot(key, label.Key, label.Pad);
+            slot.Pressed += () => ToolPressed?.Invoke(key);
+            slot.MouseEntered += () => _hovered = key;
+            slot.MouseExited += () => _hovered = _hovered == key ? null : _hovered;
+            slots.AddChild(slot);
+        }
+
+        var shelf = Style.Panel("tafel_dunkel", 24, 10, slots);
+        (_retreat, var retreatContent) = (Style.Button("", "rot", () => RetreatPressed?.Invoke()),
+            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap("KEY_SPACE", "Y"))));
+        (_retreat.FocusMode, _retreat.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(204, 78));
+        Fill(_retreat, retreatContent);
+
+        // Kein Kasten so breit wie das Bild: Daneben bleibt der Boden mit den Wagen zu sehen.
+        _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _hint.AddThemeColorOverride("font_outline_color", new Color(0.05f, 0.03f, 0.03f, 0.9f));
+        _hint.AddThemeConstantOverride("outline_size", 5);
+        _hint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+
+        var bar = Style.Row<HBoxContainer>(16, shelf, _hint, _retreat);
+        _bar = bar;
+        foreach (var child in new Control[] { shelf, _hint, _retreat })
+        {
+            child.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
+        }
+
+        root.AddChild(bar);
+        bar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
+        bar.GrowVertical = Control.GrowDirection.Begin;
+        (bar.OffsetLeft, bar.OffsetRight, bar.OffsetTop, bar.OffsetBottom) = (16, -16, -100, -10);
+
+        _toolTag = Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(12, _toolName, _toolInfo));
+        root.AddChild(_toolTag);
+        Pin(_toolTag, Control.LayoutPreset.BottomLeft, 16, -112);
+        _toolTag.GrowVertical = Control.GrowDirection.Begin;
     }
 
-    private string Format(string key, object value) => string.Format(Tr(key), value);
-
-    private static void Put(Control root, Label label, Control.LayoutPreset preset, Vector2 position, int size)
+    /// <summary>Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.</summary>
+    private void BuildEye(Control root)
     {
-        label.MouseFilter = Control.MouseFilterEnum.Ignore;
-        label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_outline_color", Colors.Black);
-        label.AddThemeConstantOverride("outline_size", 6);
-        root.AddChild(label);
-        label.SetAnchorsPreset(preset);
-        label.OffsetLeft = position.X;
-        label.OffsetTop = position.Y;
+        var viewport = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible };
+        viewport.AddChild(EyeCamera);
+        _eye.AddChild(viewport);
+        (_eye.CustomMinimumSize, _eye.MouseFilter) = (new Vector2(320, 176), Control.MouseFilterEnum.Ignore);
+        _eyeFrame = Style.Panel("tafel", 24, 11, _eye);
+        root.AddChild(_eyeFrame);
+        Pin(_eyeFrame, Control.LayoutPreset.CenterTop, -171, 56);
     }
 
-    private static Button MakeButton(Action pressed)
+    /// <summary>Hängt etwas mit festem Abstand an eine Kante oder Ecke. Die Größe folgt dem Inhalt.</summary>
+    private static void Pin(Control control, Control.LayoutPreset preset, float x, float y)
     {
-        // Kein Fokus: Sonst löst die Leertaste den zuletzt geklickten Knopf aus statt den Rückzug.
-        var button = new Button { CustomMinimumSize = new Vector2(150, 56), FocusMode = Control.FocusModeEnum.None };
-        button.AddThemeFontSizeOverride("font_size", 20);
-        button.Pressed += pressed;
-        return button;
+        control.SetAnchorsPreset(preset);
+        (control.OffsetLeft, control.OffsetRight, control.OffsetTop, control.OffsetBottom) = (x, x, y, y);
+    }
+
+    /// <summary>Setzt eigenen Inhalt mittig in einen Knopf.</summary>
+    internal static void Fill(Button button, Control content)
+    {
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        center.AddChild(content);
+        button.AddChild(center);
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        center.OffsetBottom = -6;
+    }
+
+    private static StyleBoxTexture Sign(string name, int side)
+    {
+        var box = Style.Frame(name, 20, 8);
+        var (point, end) = (30f, 18f);
+        (box.TextureMarginLeft, box.TextureMarginRight) = side < 0 ? (point, end) : (end, point);
+        (box.ContentMarginLeft, box.ContentMarginRight) = side < 0 ? (point, end) : (end, point);
+        (box.TextureMarginTop, box.TextureMarginBottom) = (27, 27);
+        return box;
     }
 }

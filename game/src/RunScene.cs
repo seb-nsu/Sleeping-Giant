@@ -64,6 +64,7 @@ public partial class RunScene : Node3D
         _hud.ToolPressed += Select;
         _hud.RetreatPressed += () => _commands.Add(new Retreat(_state.Tick));
         _hud.ContinuePressed += GoToWorkshop;
+        _hud.PausePressed += () => _options.Toggle();
         _hud.PlacePressed += place => _viewX = PlaceCenter(place).X;
     }
 
@@ -158,7 +159,7 @@ public partial class RunScene : Node3D
         _camera.Size = Mathf.Lerp(_camera.Size, _viewSize, follow);
         // Der Boden vor dem Lager bleibt bei jedem Zoom knapp über der Leiste.
         var angle = Mathf.DegToRad(-Pitch);
-        var middle = 0.37f * _camera.Size - 1.1f;
+        var middle = 0.35f * _camera.Size - 1.1f;
         _camera.Position = new Vector3(_shownX, (middle + Distance * Mathf.Sin(angle)) / Mathf.Cos(angle), Distance);
     }
 
@@ -256,8 +257,9 @@ public partial class RunScene : Node3D
 
     private void Finish(RunResult result)
     {
+        var record = result.Secured > Session.Profile.Best;
         Session.Update(Session.Profile.WithResult(result));
-        _hud.SetResult(result, (int)Session.Profile.Best);
+        _hud.SetResult(result, (int)Session.Profile.Best, record);
         if (result.Reason != EndReason.Woke)
         {
             _hud.ResultVisible = true;

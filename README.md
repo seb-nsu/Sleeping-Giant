@@ -13,6 +13,13 @@ dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV 
 dotnet run -c Release --project tools/Balancing        # Bot-Simulator: Balancing-Ziele und Weg durch die Werkstatt
 ```
 
+Windows-Fassung bauen (Export-Vorlagen liegen in `werkzeuge\godot\export-vorlagen` der Spiele-Basis), danach Lizenzen beilegen:
+
+```
+<godot> --headless --path game --export-release Windows ../build/windows/SleepingGiant.exe
+py -3 tools/lizenzen_beilegen.py build/windows
+```
+
 Godot 4.7.2 .NET und das .NET 10 SDK werden gebraucht. Das Godot-Projekt liegt unter `game/`.
 
 - [Entwicklungskonzept](docs/konzept.md): übergabefertig, mit Regeln, Startwerten, Technik und erstem Auftrag an Claude Code

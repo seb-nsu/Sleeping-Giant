@@ -1,27 +1,26 @@
 keys,de,en
 RUN_TIMER,Morgen in {0},Morning in {0}
-STORAGE,Im Lager: {0},In storage: {0}
+STORAGE,Im Lager,In storage
 CART,Wagen schicken,Send cart
-RETREAT,Rückzug (Leertaste),Retreat (Space)
+RETREAT,Rückzug,Retreat
 ZONE_BRUSTKORB,Brustkorb,Chest
 ZONE_SCHULTER,Schulter,Shoulder
 ZONE_HAND,Hand,Hand
 WOKE_TITLE,Er ist aufgewacht!,He woke up!
 MORNING_TITLE,Es wird Morgen,Morning has come
 RETREAT_TITLE,Rückzug,Retreat
-RESULT_SECURED,Gesichert: {0},Secured: {0}
-RESULT_LOST,Verloren: {0},Lost: {0}
-RESULT_BEST,Bestwert: {0},Best: {0}
-TO_WORKSHOP,Zur Werkstatt (Eingabe),To the workshop (Enter)
+RESULT_SECURED,Gesichert,Secured
+RESULT_LOST,Verloren,Lost
+RESULT_BEST,Bestwert,Best
+TO_WORKSHOP,Zur Werkstatt,To the workshop
 WORKSHOP,Werkstatt,Workshop
-GOLD,{0} Gold,{0} gold
-START_RUN,Nächster Lauf (Eingabe),Next run (Enter)
+START_RUN,Nächster Lauf,Next run
 EQUIPMENT,Ausrüstung,Equipment
 BRANCH_ABBAU,Abbau,Mining
 BRANCH_TRANSPORT,Transport,Transport
 BRANCH_SCHLAFKUNDE,Schlafkunde,Sleep lore
 OFFER_OWNED,gekauft,bought
-OFFER_FULL,mehr geht nicht,maximum
+OFFER_FULL,voll,full
 OFFER_LOCKED,braucht {0},needs {0}
 ITEM_HACKE,Hacke,Pick
 INFO_HACKE,"Leise, bringt wenig.","Quiet, but slow."
@@ -61,9 +60,6 @@ HINT_CART,"Zone anklicken. Rechtsklick bricht ab.\nZum Brustkorb fahren Wagen sc
 HINT_CART_PAD,"Mit A eine Zone wählen. B bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.","Choose a zone with A. B cancels.\nCarts to the chest are faster when they leave as he breathes out."
 HINT_EVACUATE,Wagen anklicken und dann eine Zone: Er holt noch eine Ladung.,Click a cart and then a zone to fetch one more load.
 HINT_EVACUATE_PAD,Mit A einen Wagen wählen und dann eine Zone: Er holt noch eine Ladung.,Choose a cart with A and then a zone to fetch one more load.
-RETREAT_PAD,Rückzug (Y),Retreat (Y)
-TO_WORKSHOP_PAD,Zur Werkstatt (A),To the workshop (A)
-START_RUN_PAD,Nächster Lauf (Menü-Taste),Next run (Menu button)
 TOOLS_AND_ZONES,Werkzeuge und Zonen,Tools and zones
 ITEM_DAEMPFER,Dämpfer,Damper
 INFO_DAEMPFER,Dämpft allen Lärm in seiner Zone. Einer je Zone.,Muffles all noise in its zone. One per zone.
@@ -83,3 +79,10 @@ INFO_BEIN,"Weit weg vom Lager, aber dort zuckt er selten.","Far from storage, bu
 OPTIONS_CREDITS,Lizenzen und KI-Hinweis,Licences and AI notice
 CREDITS_BACK,Zurück,Back
 CREDITS_AI,"Mit KI erzeugt: die Musik (ACE-Step 1.5) und einige Geräusche (Stable Audio 3, Powered by Stability AI).","Made with AI: the music (ACE-Step 1.5) and some sound effects (Stable Audio 3, Powered by Stability AI)."
+RESULT_RECORD,Neuer Bestwert!,New best!
+KEY_SPACE,Leertaste,Space
+KEY_ENTER,Eingabe,Enter
+KEY_MENU,Menü,Menu
+OFFER_BUY,Klicken zum Kaufen,Click to buy
+OFFER_BUY_PAD,Mit A kaufen,Press A to buy
+OFFER_MISSING,Dir fehlen noch {0} Gold,You need {0} more gold
