@@ -70,7 +70,7 @@ ITEM_SEUFZER,Feines Ohr,Keen ear
 INFO_SEUFZER,Du hörst den Seufzer vor einem Traum früher.,You hear the sigh before a dream sooner.
 ITEM_ZWEITE_SPIELUHR,Zweite Feder,Second spring
 INFO_ZWEITE_SPIELUHR,Die Spieluhr spielt zweimal je Lauf.,The music box plays twice per run.
-HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\nR schaltet alle Bohrer. Mit A und D fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\nR toggles all drills. A and D move along him, the mouse wheel zooms. Only gold in storage counts."
+HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\n{0} schaltet alle Bohrer. Mit {1} und {2} fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\n{0} toggles all drills. {1} and {2} move along him, the mouse wheel zooms. Only gold in storage counts."
 HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along him. Only gold in storage counts."
 HINT_PLACE,Zone anklicken. Rechtsklick bricht ab.,Click a zone. Right click cancels.
 HINT_PLACE_PAD,Mit A eine Zone wählen. B bricht ab.,Choose a zone with A. B cancels.
@@ -123,10 +123,38 @@ OPTIONS_CREDITS,Lizenzen und KI-Hinweis,Licences and AI notice
 CREDITS_BACK,Zurück,Back
 CREDITS_AI,"Mit KI erzeugt: die Musik (ACE-Step 1.5) und einige Geräusche (Stable Audio 3, Powered by Stability AI).","Made with AI: the music (ACE-Step 1.5) and some sound effects (Stable Audio 3, Powered by Stability AI)."
 RESULT_RECORD,Neuer Bestwert!,New best!
-KEY_HOLD_SPACE,Leertaste halten,Hold space
+KEY_HOLD,{0} halten,Hold {0}
 KEY_HOLD_Y,Y halten,Hold Y
 KEY_ENTER,Eingabe,Enter
 KEY_MENU,Menü,Menu
 OFFER_BUY,Klicken zum Kaufen,Click to buy
 OFFER_BUY_PAD,Mit A kaufen,Press A to buy
 OFFER_MISSING,Dir fehlen noch {0} Gold,You need {0} more gold
+OPTIONS_KEYS,Tasten,Keys
+OPTION_RATE,Bildrate: {0},Frame rate: {0}
+RATE_SCREEN,Bildschirm,Screen
+RATE_FREE,unbegrenzt,Unlimited
+KEYS_HELP,"Klick auf eine Taste, um sie zu ändern.",Click a key to change it.
+KEYS_PRESS,Drück die neue Taste. Escape bricht ab.,Press the new key. Escape cancels.
+KEYS_RESERVED,Diese Taste ist fest vergeben. Nimm eine andere.,This key is reserved. Choose another one.
+KEYS_SWAPPED,{0} liegt jetzt auf: {1},{0} is now on: {1}
+KEYS_RESET,Zurücksetzen,Reset
+ACTION_DRILLS,Alle Bohrer an oder aus,All drills on or off
+ACTION_RETREAT,Rückzug (halten),Retreat (hold)
+ACTION_LEFT,Nach links,Move left
+ACTION_RIGHT,Nach rechts,Move right
+KEYNAME_SPACE,Leertaste,Space
+KEYNAME_SHIFT,Umschalt,Shift
+KEYNAME_CTRL,Strg,Ctrl
+KEYNAME_BACKSPACE,Rücktaste,Backspace
+KEYNAME_CAPSLOCK,Feststell,Caps Lock
+KEYNAME_DELETE,Entf,Delete
+KEYNAME_INSERT,Einfg,Insert
+KEYNAME_HOME,Pos1,Home
+KEYNAME_END,Ende,End
+KEYNAME_PAGEUP,Bild auf,Page up
+KEYNAME_PAGEDOWN,Bild ab,Page down
+KEYNAME_LEFT,←,←
+KEYNAME_RIGHT,→,→
+KEYNAME_UP,↑,↑
+KEYNAME_DOWN,↓,↓

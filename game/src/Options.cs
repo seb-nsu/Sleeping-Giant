@@ -1,17 +1,21 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Godot;
 
 namespace SleepingGiant;
 
-/// <summary>Pause mit Einstellungen: Lautstärken, Vollbild und grobe Bildpunkte. Hält das Spiel an, solange sie offen ist.</summary>
+/// <summary>Pause mit Einstellungen: Lautstärken, Bild und Tastenbelegung. Hält das Spiel an, solange sie offen ist.</summary>
 public partial class Options : CanvasLayer
 {
     public const string MusicBus = "Musik";
     public const string EffectsBus = "Geraeusche";
     private const string SavePath = "user://einstellungen.cfg";
     private const string Section = "spiel";
+
+    /// <summary>Bilder je Sekunde. 0 folgt dem Bildschirm, -1 ist unbegrenzt.</summary>
+    private static readonly int[] Rates = [0, 30, 60, 120, -1];
 
     private static readonly ConfigFile Saved = new();
     private static bool s_loaded;
@@ -22,7 +26,11 @@ public partial class Options : CanvasLayer
     private Button _back = null!, _credits = null!, _creditsBack = null!;
     private Control _menu = null!, _creditsPage = null!;
     private RichTextLabel _creditsText = null!;
-    private Label _help = null!;
+    private Label _help = null!, _keysHelp = null!;
+    private Control _keysPage = null!;
+    private Button _keys = null!, _rate = null!;
+    private readonly Dictionary<string, Button> _keyButtons = [];
+    private string? _asking;
 
     /// <param name="changed">Wird nach jeder Änderung gerufen.</param>
     /// <param name="leave">Beschriftung des Knopfs zum Titelmenü. Ohne sie sind es die Einstellungen im Titelmenü selbst.</param>
@@ -48,6 +56,7 @@ public partial class Options : CanvasLayer
         if (Session.Test is null)
         {
             Saved.Load(SavePath);
+            Keys.Load(Saved);
         }
 
         foreach (var bus in new[] { MusicBus, EffectsBus })
@@ -71,7 +80,7 @@ public partial class Options : CanvasLayer
         var title = Style.Title(_inTitle ? "SETTINGS" : "OPTIONS", 44);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         var box = Style.Row<VBoxContainer>(10, title);
-        box.CustomMinimumSize = new Vector2(600, 0);
+        box.CustomMinimumSize = new Vector2(_inTitle ? 600 : 780, 0);
         var panel = Style.Panel("tafel", 24, 28, box);
         center.AddChild(panel);
         AddSlider(box, "OPTION_VOLUME", "lautstaerke", 1);
@@ -90,6 +99,10 @@ public partial class Options : CanvasLayer
         box.AddChild(_help);
         _back = Style.Button(_inTitle ? "CREDITS_BACK" : "OPTIONS_BACK", "gold", Toggle);
         box.AddChild(_back);
+        _keys = Style.Button("OPTIONS_KEYS", "", () => ShowKeys(true));
+        _rate = Style.Button("", "", NextRate);
+        NameRate();
+        Pair(_keys, _rate);
         _credits = Style.Button("OPTIONS_CREDITS", "", () => ShowCredits(true));
         Pair(_credits, Style.Button("OPTIONS_LOG", "", ShowLogs));
         if (_leave is not null)
@@ -113,6 +126,8 @@ public partial class Options : CanvasLayer
         }
 
         _menu = panel;
+        _keysPage = BuildKeys();
+        center.AddChild(_keysPage);
         _creditsPage = new PanelContainer { Visible = false };
         center.AddChild(_creditsPage);
         var page = new VBoxContainer();
@@ -141,10 +156,123 @@ public partial class Options : CanvasLayer
         var name = Style.Text("OPTION_LANGUAGE", 20);
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var button = Style.Button("LANGUAGE_NAME", "", () =>
-            Change("sprache", TranslationServer.GetLocale().StartsWith("de", StringComparison.Ordinal) ? "en" : "de"));
+        {
+            Change("sprache", TranslationServer.GetLocale().StartsWith("de", StringComparison.Ordinal) ? "en" : "de");
+            NameRate();
+        });
         button.CustomMinimumSize = new Vector2(200, 48);
         box.AddChild(Style.Row<HBoxContainer>(12, name, button));
     }
+
+    public void NextRate()
+    {
+        Change("bildrate", Rates[(Array.IndexOf(Rates, Get("bildrate", 0)) + 1) % Rates.Length]);
+        NameRate();
+    }
+
+    private void NameRate()
+    {
+        var value = Get("bildrate", 0);
+        _rate.Text = string.Format(Tr("OPTION_RATE"), value switch { 0 => Tr("RATE_SCREEN"), -1 => Tr("RATE_FREE"), _ => value.ToString() });
+    }
+
+    private Control BuildKeys()
+    {
+        var title = Style.Title("OPTIONS_KEYS", 36);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 28);
+        grid.AddThemeConstantOverride("v_separation", 6);
+        foreach (var (action, text, _) in Keys.All)
+        {
+            var name = Style.Text(text, 20);
+            name.CustomMinimumSize = new Vector2(230, 0);
+            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var button = _keyButtons[action] = Style.Button("", "", () => Ask(action));
+            button.CustomMinimumSize = new Vector2(170, 52);
+            grid.AddChild(Style.Row<HBoxContainer>(12, name, button));
+        }
+
+        _keysHelp = Style.Text("KEYS_HELP", 16, Style.Faded);
+        _keysHelp.CustomMinimumSize = new Vector2(0, 26);
+        var reset = Style.Button("KEYS_RESET", "", () =>
+        {
+            Keys.Reset();
+            _asking = null;
+            NameKeys("KEYS_HELP");
+        });
+        var back = Style.Button("CREDITS_BACK", "gold", () => ShowKeys(false));
+        reset.SizeFlagsHorizontal = back.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var page = Style.Panel("tafel", 24, 28, Style.Row<VBoxContainer>(10, title, grid, _keysHelp, Style.Row<HBoxContainer>(12, reset, back)));
+        page.Visible = false;
+        return page;
+    }
+
+    public void ShowKeys(bool show)
+    {
+        (_menu.Visible, _keysPage.Visible, _asking) = (!show, show, null);
+        if (show)
+        {
+            NameKeys("KEYS_HELP");
+            _keyButtons[Keys.All[0].Action].GrabFocus();
+        }
+        else
+        {
+            ShowHelp();
+            _keys.GrabFocus();
+        }
+    }
+
+    /// <summary>Wartet auf die neue Taste für eine Aktion.</summary>
+    public void Ask(string action)
+    {
+        NameKeys("KEYS_PRESS");
+        _asking = action;
+        _keyButtons[action].Text = "…";
+    }
+
+    private void NameKeys(string help)
+    {
+        foreach (var (action, button) in _keyButtons)
+        {
+            button.Text = Keys.Label(action);
+        }
+
+        _keysHelp.Text = help;
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (_asking is not { } action)
+        {
+            return;
+        }
+
+        // Escape, ein Klick oder ein Knopf am Gamepad lassen alles, wie es war.
+        if (@event is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            var place = Keys.Place(key);
+            if (key.Keycode != Key.Escape && !Keys.Allows(place))
+            {
+                _keysHelp.Text = "KEYS_RESERVED";
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            _asking = null;
+            var other = key.Keycode == Key.Escape ? null : Keys.Bind(action, place);
+            NameKeys(other is null ? "KEYS_HELP" : string.Format(Tr("KEYS_SWAPPED"), Tr(Keys.All.First(a => a.Action == other).Text), Keys.Label(other)));
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true })
+        {
+            _asking = null;
+            NameKeys("KEYS_HELP");
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    private void ShowHelp() => _help.Text = _inTitle ? "" : Pad.Active ? "HINT_DIG_PAD" : Keys.DigHint();
 
     /// <summary>Lizenzen aus game/data/lizenzen.json und der Hinweis auf KI-Inhalte.</summary>
     public void ShowCredits(bool show)
@@ -173,11 +301,13 @@ public partial class Options : CanvasLayer
         GetTree().Paused = Visible;
         if (Visible)
         {
-            _help.Text = _inTitle ? "" : Pad.Active ? "HINT_DIG_PAD" : "HINT_DIG";
+            Keys.Forget();
+            ShowHelp();
             _back.GrabFocus();
         }
         else if (Session.Test is null)
         {
+            Keys.Store(Saved);
             var error = Saved.Save(SavePath);
             if (error != Error.Ok)
             {
@@ -194,6 +324,10 @@ public partial class Options : CanvasLayer
             if (_creditsPage.Visible)
             {
                 ShowCredits(false);
+            }
+            else if (_keysPage.Visible)
+            {
+                ShowKeys(false);
             }
             else
             {
@@ -247,6 +381,14 @@ public partial class Options : CanvasLayer
         AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 1f));
+        var rate = Get("bildrate", 0);
+        Engine.MaxFps = Math.Max(0, rate);
+        var sync = rate < 0 ? DisplayServer.VSyncMode.Disabled : DisplayServer.VSyncMode.Enabled;
+        if (DisplayServer.WindowGetVsyncMode() != sync)
+        {
+            DisplayServer.WindowSetVsyncMode(sync);
+        }
+
         if (Get("sprache", "") is { Length: > 0 } language)
         {
             TranslationServer.SetLocale(language);

@@ -254,7 +254,7 @@ Die Musik von ACE-Step ist in Schichten aufgebaut, die der Stunde der Nacht folg
 
 ### Bedienung
 
-Maus und Tastatur, Steam Deck mit Gamepad. Zahlentasten wählen Maschinen, Leertaste löst den Rückzug aus, Q und E wählen Werkzeuge. Die Evakuierung lässt sich auch mit dem Gamepad zielgenau steuern.
+Maus und Tastatur, Steam Deck mit Gamepad. Alle Tasten außer Escape und Eingabe lassen sich ändern. Vorgabe: Zahlentasten wählen Maschinen, Leertaste löst den Rückzug aus, Q und E wählen Werkzeuge. Die Evakuierung lässt sich auch mit dem Gamepad zielgenau steuern.
 
 ## 6. Technik
 
@@ -403,7 +403,7 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Demo, Regeln (eingebaut am 24.12.2026) | Vorsicht für Anfänger weniger arm |
 | Demo, Rahmen (eingebaut am 24.12.2026) | Titelmenü, neues Spiel statt „Spielstand löschen“, Sprache, Regler für Geräusche, Pause bei Fokusverlust |
 | Demo, Rahmen (eingebaut am 24.12.2026) | Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte (Ziel im Simulator) |
-| Demo, Rahmen | später Tastenbelegung und Bildrate |
+| Demo, Rahmen (eingebaut am 24.12.2026) | Tastenbelegung und Bildrate |
 | Demo, Ton (eingebaut am 24.12.2026, noch nicht angehört) | Hackenschlag neu geschnitten, Bohrer als Schleife an der Stelle, wo Anfang und Ende am besten zusammenpassen, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
 | Demo, Technik (eingebaut am 24.12.2026) | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten; Symbol und Version |
 | Demo, Technik | Reste aus dem Export (`.pdb`-Dateien bleiben bis zum Spieltest für lesbare Fehlerberichte); im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian |

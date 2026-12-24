@@ -147,7 +147,7 @@ public partial class RunScene : Node3D
     /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
     private void HoldRetreat(float delta)
     {
-        var holds = _state.Evacuation is null && (Input.IsKeyPressed(Key.Space) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
+        var holds = _state.Evacuation is null && (Keys.Holds(Keys.Retreat) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
         var before = _held;
         _held = holds ? Mathf.Min(_held + delta, HoldSeconds) : 0;
         if (_held >= HoldSeconds && before < HoldSeconds)
@@ -234,8 +234,7 @@ public partial class RunScene : Node3D
             return;
         }
 
-        float Held(params Key[] keys) => keys.Any(k => Input.IsPhysicalKeyPressed(k)) ? 1 : 0;
-        var turn = Held(Key.D, Key.Right) - Held(Key.A, Key.Left) + Pad.View().X;
+        var turn = (Keys.Holds(Keys.Right) ? 1 : 0) - (Keys.Holds(Keys.Left) ? 1 : 0) + Pad.View().X;
         _viewSize = Mathf.Clamp(_viewSize * (1 + Pad.View().Y * delta), NearSize, FarSize);
         var half = _viewSize * GetViewport().GetVisibleRect().Size.Aspect() / 2;
         _viewX = Mathf.Clamp(_viewX + turn * _viewSize * 1.1f * delta, Mathf.Min(WorldLeft + half, 0), Mathf.Max(WorldRight - half, 0));
@@ -429,7 +428,7 @@ public partial class RunScene : Node3D
                 _viewSize = Mathf.Clamp(_viewSize * (wheel.ButtonIndex == MouseButton.WheelUp ? 0.88f : 1.14f), NearSize, FarSize);
                 break;
             case InputEventKey { Pressed: true, Echo: false } key:
-                Press(key.Keycode);
+                Press(key);
                 break;
             case InputEventJoypadButton { Pressed: true } button:
                 Press(button.ButtonIndex);
@@ -437,37 +436,10 @@ public partial class RunScene : Node3D
         }
     }
 
-    private void Press(Key key)
+    private void Press(InputEventKey key)
     {
-        switch (key)
+        switch (key.Keycode)
         {
-            case Key.Key1:
-                Select("hacke");
-                break;
-            case Key.Key2:
-                Select("bohrer");
-                break;
-            case Key.Key3:
-                Select("wagen");
-                break;
-            case Key.Key4:
-                Select("daempfer");
-                break;
-            case Key.Key5:
-                Select("seilbahn");
-                break;
-            case Key.Q:
-                Select("glocke");
-                break;
-            case Key.E:
-                Select("spieluhr");
-                break;
-            case Key.R:
-                SwitchDrills();
-                break;
-            case Key.T:
-                Repeat();
-                break;
             case Key.Escape when _tool is null && _cart is null:
                 _options.Toggle();
                 break;
@@ -476,6 +448,28 @@ public partial class RunScene : Node3D
                 break;
             case Key.Enter or Key.KpEnter when _state.Result is not null:
                 Continue();
+                break;
+            default:
+                Act(Keys.ActionFor(Keys.Place(key)));
+                break;
+        }
+    }
+
+    /// <summary>Rückzug und Kamera fehlen hier, denn dort zählt, wie lange die Taste gehalten wird.</summary>
+    private void Act(string? action)
+    {
+        switch (action)
+        {
+            case Keys.Drills:
+                SwitchDrills();
+                break;
+            case Keys.Repeat:
+                Repeat();
+                break;
+            case null or Keys.Retreat or Keys.Left or Keys.Right:
+                break;
+            default:
+                Select(action);
                 break;
         }
     }

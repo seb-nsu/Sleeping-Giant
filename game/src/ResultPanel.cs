@@ -30,7 +30,7 @@ public partial class ResultPanel : ColorRect
         (next.FocusMode, next.CustomMinimumSize) = (FocusModeEnum.None, new Vector2(420, 70));
         var label = Style.Text("TO_WORKSHOP", 28, Style.Ink);
         label.AddThemeFontOverride("font", Style.Display);
-        Hud.Fill(next, Style.Row<HBoxContainer>(14, label, new KeyCap("KEY_ENTER", "A")));
+        Hud.Fill(next, Style.Row<HBoxContainer>(14, label, new KeyCap(() => "KEY_ENTER", "A")));
 
         _recordTag = Style.Panel("knopf_rot", 14, 12, _record);
         _recordTag.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;

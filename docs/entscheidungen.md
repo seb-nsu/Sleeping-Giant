@@ -229,3 +229,16 @@ Sebastian: „Du kannst weiter bauen“. Die Punkte kommen aus dem Konzept, Absc
 | Phasengrenzen | Anzeige und Ton lesen sie aus `game/data/giants/` | Der zweite Riese darf andere Grenzen haben. |
 | Lizenzen | `licenses/ki-werkzeuge.txt` nennt ACE-Step und Stable Audio | Die Modelle selbst sind nicht im Spiel. Bei kommerzieller Nutzung verlangt Stability AI eine Registrierung, die macht Sebastian. |
 | `.pdb`-Dateien im Export | bleiben bis nach dem Spieltest | Damit nennen Fehlerberichte die Zeile im Code. |
+
+## 24.12.2026, Tasten und Bildrate
+
+Sebastian: „dann amche weiter“ (weitermachen mit der offenen Liste im Konzept, Abschnitt 7).
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Tasten | zwölf Aktionen lassen sich in den Einstellungen ändern, auch mitten in der Nacht | Q, E, A und D liegen nicht auf jeder Tastatur gleich gut. |
+| Schon vergebene Taste | die beiden Aktionen tauschen, das Spiel sagt es dazu | So ist nie eine Aktion ohne Taste. |
+| Feste Tasten | Escape und Eingabe | Damit kommt man immer aus jedem Menü heraus. |
+| Gemeinte Taste | die Stelle auf der Tastatur, angezeigt wird der Aufdruck | Auf einer französischen Tastatur stimmen die Vorgaben dann ohne Umstellen. |
+| Bildrate | wie der Bildschirm (Vorgabe), 30, 60, 120 oder unbegrenzt | 30 schont Akku und Lüfter. Die Regeln rechnen unabhängig von der Bildrate. |
+| Gamepad | bleibt fest | Steam bietet eigene Belegungen für Gamepads an. |

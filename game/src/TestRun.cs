@@ -135,19 +135,54 @@ public sealed class TestRun
     {
         switch (++_titleFrame)
         {
-            case 10 when _clicks || _pictureAt == "pause":
+            case 10 when _clicks || _pictureAt is "pause" or "tasten":
                 Mouse(scene, settings, true);
                 Mouse(scene, settings, false);
                 break;
-            case 20 when _pictureAt == "pause" || !_clicks:
+            case 15 when _pictureAt == "tasten":
+                options.ShowKeys(true);
+                break;
+            case 20 when !_clicks:
                 Photograph(scene);
                 Music.Quit(scene);
                 break;
             case 20 when !options.Visible:
                 Fail("Titelmenü: Einstellungen gehen nicht auf");
                 break;
+            // Bohrer auf B, dann der Wagen auf B: Sie tauschen, der Bohrer liegt danach auf der 3. So geht es im Lauf weiter.
             case 20:
-                Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Escape, Pressed = true });
+                options.ShowKeys(true);
+                options.Ask("bohrer");
+                Tap(Godot.Key.B);
+                break;
+            case (>= 22 and < 30) when !_clicks:
+                break;
+            case 22 when Keys.Of("bohrer") != Godot.Key.B:
+                Fail("Tastenbelegung: Bohrer liegt nicht auf B");
+                break;
+            case 22:
+                options.Ask("wagen");
+                Tap(Godot.Key.B);
+                break;
+            case 24 when Keys.Of("wagen") != Godot.Key.B || Keys.Of("bohrer") != Godot.Key.Key3:
+                Fail("Tastenbelegung: Wagen und Bohrer tauschen nicht");
+                break;
+            case 24:
+                options.Ask("glocke");
+                Tap(Godot.Key.Escape);
+                break;
+            case 26 when Keys.Of("glocke") != Godot.Key.Q || !options.Visible:
+                Fail("Tastenbelegung: Escape bricht die Frage nicht ab");
+                break;
+            case 26 when !KeysSurviveSaving():
+                Fail("Tastenbelegung: wird nicht richtig gespeichert oder geladen");
+                break;
+            case 26 when !RatesWork():
+                Fail("Bildrate: wird nicht umgeschaltet");
+                break;
+            case 26:
+                Tap(Godot.Key.Escape); // Schließt die Tasten, das nächste die Einstellungen.
+                Tap(Godot.Key.Escape);
                 break;
             case 30 when !_clicks:
                 break;
@@ -162,6 +197,32 @@ public sealed class TestRun
                 Fail("Titelmenü: Neues Spiel startet nicht");
                 break;
         }
+
+        static bool KeysSurviveSaving()
+        {
+            var file = new ConfigFile();
+            Keys.Store(file);
+            Keys.Reset();
+            var reset = Keys.Of("wagen") == Godot.Key.Key3;
+            var twice = new ConfigFile();
+            twice.SetValue("tasten", "hacke", (long)Godot.Key.Q); // Dort liegt schon die Glocke.
+            Keys.Load(twice);
+            var refused = Keys.Of("hacke") == Godot.Key.Key1;
+            Keys.Load(file);
+            return reset && refused && Keys.Of("wagen") == Godot.Key.B && Keys.Of("bohrer") == Godot.Key.Key3;
+        }
+
+        bool RatesWork()
+        {
+            var seen = Enumerable.Range(0, 5).Select(_ =>
+            {
+                options.NextRate();
+                return Engine.MaxFps;
+            }).ToArray();
+            return seen is [30, 60, 120, 0, 0];
+        }
+
+        void Tap(Key key) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
 
         void Fail(string problem)
         {
@@ -310,13 +371,13 @@ public sealed class TestRun
         (string Name, Action Do, Func<bool> Worked)[] steps =
         [
             ("Warten", () => { }, () => true),
-            ("Taste 2 und Klick setzt Bohrer", () => { Key(Godot.Key.Key2); Mouse(scene, zone("brustkorb"), true); Mouse(scene, zone("brustkorb"), false); },
+            ("Neue Taste 3 und Klick setzt Bohrer", () => { Key(Godot.Key.Key3); Mouse(scene, zone("brustkorb"), true); Mouse(scene, zone("brustkorb"), false); },
                 () => state.Machines is [{ Key: "bohrer", ZoneKey: "brustkorb" }]),
             ("Rechtsklick bricht ab", () => Mouse(scene, zone("schulter"), true, MouseButton.Right), () => state.Machines.Count == 1),
             ("Halten hackt in der Schulter", () => Mouse(scene, zone("schulter"), true), () => state.Unsecured["schulter"] > 0),
             ("Loslassen", () => Mouse(scene, zone("schulter"), false), () => true),
             ("Klick schaltet Bohrer aus", () => { Mouse(scene, machine(1), true); Mouse(scene, machine(1), false); }, () => !state.Machines[0].On),
-            ("Taste 3 und Klick schickt Wagen", () => { Key(Godot.Key.Key3); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); },
+            ("Neue Taste B und Klick schickt Wagen", () => { Key(Godot.Key.B); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); },
                 () => state.Carts.Any(c => c is { RouteZone: "schulter", IsDriving: true })),
             ("Rechtsklick nimmt den Bohrer auf", () => Mouse(scene, machine(1), true, MouseButton.Right), () => state.Machines.Count == 0),
             ("Gamepad: Steuerkreuz und A setzen den Bohrer", () => { Button(JoyButton.DpadUp); Button(JoyButton.A); }, () => state.Machines is [{ Id: 2, Key: "bohrer" }]),
@@ -370,6 +431,13 @@ public sealed class TestRun
                 _paused = scene.GetTree().Paused;
                 if (_paused)
                 {
+                    if (_pictureAt == "pause")
+                    {
+                        Photograph(scene);
+                        Music.Quit(scene);
+                        return;
+                    }
+
                     scene.GetChildren().OfType<Options>().Single().ShowCredits(true);
                     scene.GetTree().CreateTimer(0.5).Timeout += () =>
                     {
@@ -408,7 +476,7 @@ public sealed class TestRun
 
         void Stick(float x) => Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = x });
 
-        void Key(Key key) => Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
+        void Key(Key key) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
     }
 
     private bool Inhales(RunState state) => _breath < 0 || Math.Abs(state.Giant.Breath - _breath) < 0.07;

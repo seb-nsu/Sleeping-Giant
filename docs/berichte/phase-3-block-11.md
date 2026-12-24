@@ -26,7 +26,7 @@ Alle Ziele im Simulator sind erfüllt.
 ## Offen
 
 - Den neuen Ton hat noch niemand angehört. Ausgesucht ist er nach Messwerten.
-- Beim Bohrer passen Anfang und Ende nur mäßig zusammen (0,44 von 1). Die Naht ist überblendet, kann aber hörbar sein.
+- Die Naht des Bohrers ist in Block 12 verbessert (0,69 statt 0,44 von 1).
 - Das Grollen liegt um 100 Hz und ist auf kleinen Lautsprechern womöglich kaum zu hören.
 - Vorsichtige Spieler verdienen weiter deutlich weniger als mutige. Ob es sich noch arm anfühlt, zeigt erst das Spielen.
 - Im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian.

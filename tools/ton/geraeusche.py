@@ -39,20 +39,22 @@ def schneiden(name: str, ton: np.ndarray) -> np.ndarray:
 
 
 def schleife(ton: np.ndarray) -> np.ndarray:
-    """Kürzt den Bohrer auf ganze Hübe und blendet die Naht über. Gesucht ist die Länge, bei der Ende und Anfang am besten zusammenpassen."""
-    blende = RATE * 3 // 10
-    kopf = ton[:blende]
-    def passt(n: int) -> float:
-        ende = ton[n:n + blende]
-        return float(kopf @ ende / np.sqrt((kopf @ kopf) * (ende @ ende) + 1e-9))
-    laenge = max(range(RATE * 3, len(ton) - blende, 8), key=passt)
-    laenge = max(range(laenge - 8, min(laenge + 9, len(ton) - blende)), key=passt)
-    print(f"  Schleife {laenge / RATE:.2f} s, Naht passt zu {passt(laenge):.2f}")
+    """Sucht im Bohrer die Stelle und Länge, bei der Ende und Anfang am besten zusammenpassen, und blendet die Naht kurz über."""
+    blende = RATE // 10
+    beste = (0.0, 0, 0)
+    for start in range(0, RATE * 3 // 2, RATE // 20):
+        kopf, rest = ton[start:start + blende], ton[start + 3 * RATE:]
+        n = 1 << (len(rest) + blende).bit_length()
+        treffer = np.fft.irfft(np.fft.rfft(rest, n) * np.conj(np.fft.rfft(kopf, n)), n)[:len(rest) - blende]
+        summe = np.cumsum(np.r_[0, rest.astype(np.float64) ** 2])
+        treffer = treffer / np.sqrt((summe[blende:len(rest)] - summe[:len(rest) - blende]) * float(kopf @ kopf) + 1e-9)
+        i = int(treffer.argmax())
+        beste = max(beste, (float(treffer[i]), start, 3 * RATE + i))
+    guete, start, laenge = beste
+    print(f"  Schleife ab {start / RATE:.2f} s, {laenge / RATE:.2f} s lang, Naht passt zu {guete:.2f}")
     w = np.linspace(0, 1, blende, dtype=np.float32)
-    aus = ton[:laenge].copy()
-    # Bei gleichen Wellen genügt eine gerade Blende, bei fremden bleibt nur so die Lautheit gleich.
-    form = (lambda x: x) if passt(laenge) > 0.5 else np.sqrt
-    aus[:blende] = kopf * form(w) + ton[laenge:laenge + blende] * form(1 - w)
+    aus = ton[start:start + laenge].copy()
+    aus[:blende] = aus[:blende] * w + ton[start + laenge:start + laenge + blende] * (1 - w)
     return aus
 
 

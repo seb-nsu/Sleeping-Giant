@@ -128,7 +128,7 @@ public partial class WorkshopScene : Control
         _start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var label = Style.Text("START_RUN", 34, Style.Ink);
         label.AddThemeFontOverride("font", Style.Display);
-        Hud.Fill(_start, Style.Row<HBoxContainer>(14, label, new KeyCap("KEY_ENTER", "KEY_MENU")));
+        Hud.Fill(_start, Style.Row<HBoxContainer>(14, label, new KeyCap(() => "KEY_ENTER", "KEY_MENU")));
         return Style.Row<HBoxContainer>(16, note, _start);
     }
 

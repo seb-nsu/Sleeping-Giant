@@ -11,7 +11,7 @@ public partial class ToolSlot : Button
     private readonly Label _count = Style.Title("", 22, Style.Paper);
     private bool _selected;
 
-    public ToolSlot(string tool, string key, string pad)
+    public ToolSlot(string tool, string pad)
     {
         // Kein Fokus: Sonst löst die Leertaste das zuletzt geklickte Fach aus statt den Rückzug.
         (CustomMinimumSize, FocusMode, ToggleMode) = (new Vector2(Side, Side), FocusModeEnum.None, tool is not ("glocke" or "spieluhr"));
@@ -28,13 +28,13 @@ public partial class ToolSlot : Button
         _count.HorizontalAlignment = HorizontalAlignment.Right;
         _count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (_count.VerticalAlignment, _count.OffsetRight, _count.OffsetBottom) = (VerticalAlignment.Bottom, -7, -1);
-        var cap = new KeyCap(key, pad);
+        var cap = new KeyCap(() => Keys.Label(tool), pad);
         AddChild(cap);
         cap.Position = new Vector2(-4, -8);
     }
 
     public ToolSlot()
-        : this("hacke", "", "")
+        : this("hacke", "")
     {
     }
 

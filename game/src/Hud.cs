@@ -9,11 +9,10 @@ namespace SleepingGiant;
 /// <summary>Werkzeugleiste, Weg der Nacht, Lagerstand und Abrechnung. Unruhe und Phase tauchen hier nie auf (Konzept Abschnitt 5).</summary>
 public partial class Hud : CanvasLayer
 {
-    // Tasten auf Tastatur und Gamepad.
-    private static readonly Dictionary<string, (string Key, string Pad)> Keys = new()
+    // Knöpfe am Gamepad. Die Tasten stehen in Keys.
+    private static readonly Dictionary<string, string> PadLabels = new()
     {
-        ["hacke"] = ("1", "←"), ["bohrer"] = ("2", "↑"), ["wagen"] = ("3", "X"), ["daempfer"] = ("4", "→"), ["seilbahn"] = ("5", "↓"),
-        ["glocke"] = ("Q", "LB"), ["spieluhr"] = ("E", "RB"),
+        ["hacke"] = "←", ["bohrer"] = "↑", ["wagen"] = "X", ["daempfer"] = "→", ["seilbahn"] = "↓", ["glocke"] = "LB", ["spieluhr"] = "RB",
     };
 
     private readonly Dictionary<string, ToolSlot> _tools = [];
@@ -97,7 +96,7 @@ public partial class Hud : CanvasLayer
         (_repeat.FocusMode, _repeat.CustomMinimumSize, _repeat.Visible) = (Control.FocusModeEnum.None, new Vector2(330, 64), false);
         var repeatLabel = Style.Text("REPEAT_NIGHT", 24, Style.Ink);
         repeatLabel.AddThemeFontOverride("font", Style.Display);
-        Fill(_repeat, Style.Row<HBoxContainer>(12, repeatLabel, new KeyCap("T", "L3")));
+        Fill(_repeat, Style.Row<HBoxContainer>(12, repeatLabel, new KeyCap(() => Keys.Label(Keys.Repeat), "L3")));
         root.AddChild(_repeat);
         Pin(_repeat, Control.LayoutPreset.CenterBottom, -165, -190);
 
@@ -214,8 +213,8 @@ public partial class Hud : CanvasLayer
         _retreat.Disabled = state.Evacuation is not null;
         var chosen = cartSelected ? "wagen" : selected;
         var quiet = state.Evacuation is { Reason: EndReason.Retreat };
-        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
-            + (Pad.Active ? "_PAD" : ""));
+        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
+            + (Pad.Active ? "_PAD" : "")));
         // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
         _repeat.Visible = Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
@@ -309,9 +308,9 @@ public partial class Hud : CanvasLayer
     private void BuildBar(Control root)
     {
         var slots = Style.Row<HBoxContainer>(6);
-        foreach (var (key, label) in Keys)
+        foreach (var (key, label) in PadLabels)
         {
-            var slot = _tools[key] = new ToolSlot(key, label.Key, label.Pad);
+            var slot = _tools[key] = new ToolSlot(key, label);
             slot.Pressed += () => ToolPressed?.Invoke(key);
             slot.MouseEntered += () => _hovered = key;
             slot.MouseExited += () => _hovered = _hovered == key ? null : _hovered;
@@ -320,7 +319,7 @@ public partial class Hud : CanvasLayer
 
         var shelf = Style.Panel("tafel_dunkel", 24, 10, slots);
         (_retreat, var retreatContent) = (Style.Button("", "rot", () => { }),
-            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap("KEY_HOLD_SPACE", "KEY_HOLD_Y"))));
+            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap(() => string.Format(Tr("KEY_HOLD"), Keys.Label(Keys.Retreat)), "KEY_HOLD_Y"))));
         (_retreat.FocusMode, _retreat.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(226, 78));
         _retreat.AddChild(_held);
         _held.SetAnchorsPreset(Control.LayoutPreset.FullRect);
