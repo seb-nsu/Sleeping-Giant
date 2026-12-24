@@ -121,6 +121,39 @@ while (profile.Runs < 60 && wares.Any(w => shop.Check(profile, w) != Offer.Owned
     Console.WriteLine($"Lauf {profile.Runs}, Minute {minutes:0}: {result.Secured:0} Gold, gekauft: {string.Join(", ", bought)}");
 }
 
+// Länge der Demo: Wer bis zu einer Nacht alles Billige kauft und danach auf das Kletterseil spart, soll es in 5 bis 6 Nächten haben.
+// Der Bot verschenkt nichts, ein Mensch braucht eher länger.
+Console.WriteLine("\nNacht, nach der das Kletterseil bezahlt ist (Mittel aus 40 Spielständen)\n| Spieler | kauft bis Nacht 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---:|---:|---:|---:|---:|---:|");
+foreach (var (name, plan) in new[] { ("mutig", new Plan(65, LeaveAt: 600)), ("vorsichtig", new Plan(40, LeaveAt: 600)) })
+{
+    var nights = Enumerable.Range(1, 6).Select(last => Enumerable.Range(0, 40).AsParallel().Average(seed => (double)NightsToRope(plan, last, (ulong)seed * 1000))).ToArray();
+    Console.WriteLine($"| {name} | {string.Join(" | ", nights.Select(n => n.ToString("0.0")))} |");
+    if (name == "mutig" && (nights.Min() < 3.9 || nights[2] < 4.5 || nights[3] > 6.5))
+    {
+        failed.Add($"Kletterseil: {nights[2]:0.0} oder {nights[3]:0.0} Nächte nach drei oder vier Einkäufen (Ziel 5 bis 6), schnellster Weg {nights.Min():0.0} (mindestens 4)");
+    }
+}
+
+int NightsToRope(Plan plan, int lastShopping, ulong seed)
+{
+    var p = shop.NewProfile();
+    while (p.Runs < 30)
+    {
+        p = shop.AfterNight(p, Play(shop.Prepare(p), seed + (ulong)p.Runs, plan, p.Runs == 0), seed + (ulong)p.Runs);
+        if (shop.Check(p, brom.Balance.Finale.Key) == Offer.Available)
+        {
+            return p.Runs;
+        }
+
+        while (p.Runs <= lastShopping && wares.Where(w => shop.Check(p, w) == Offer.Available).MinBy(w => shop.Price(p, w)) is { } ware)
+        {
+            p = shop.Buy(p, ware);
+        }
+    }
+
+    return p.Runs;
+}
+
 Console.WriteLine(failed.Count == 0 ? "\nAlle Balancing-Ziele erfüllt" : "\nVerletzte Ziele:\n- " + string.Join("\n- ", failed));
 return failed.Count == 0 ? 0 : 1;
 

@@ -97,6 +97,15 @@ OPTIONS_ABANDON,"Nacht abbrechen, sie zählt nicht","Abandon night, it won't cou
 OPTIONS_LOG,Protokoll für Tester,Log for testers
 LOG_READY,"Der Ordner mit protokoll.zip geht auf. Schick die Datei selbst weiter, das Spiel verschickt nichts. Sie enthält nur deine Nächte und Käufe.","The folder with protokoll.zip opens. Pass the file on yourself, the game sends nothing. It only holds your nights and purchases."
 LOG_NONE,Es gibt noch keine Nacht zum Protokollieren.,There is no night on record yet.
+ITEM_KLETTERSEIL,Kletterseil,Climbing rope
+INFO_KLETTERSEIL,"Damit kommst du hinauf zu seinen Augen, wo die meisten Kristalle wachsen.","It takes you up to his eyes, where most of the crystals grow."
+FINALE_CLIMB,"Das Seil hält. Weiter oben war noch keiner.","The rope holds. Nobody has ever been higher."
+FINALE_CRYSTALS,Rund um seine Augen glitzert mehr als auf dem ganzen Rest von ihm.,There is more glitter around his eyes than on all the rest of him.
+FINALE_EYE,Dann geht eines davon auf.,Then one of them opens.
+FINALE_TITLE,Ende der Demo,End of the demo
+FINALE_TEXT,"Er hat dich gesehen. Wie es an seinen Augen weitergeht, erzählt das fertige Spiel.","He has seen you. The full game tells what happens next at his eyes."
+FINALE_NIGHTS,Nächte auf dem Riesen,Nights on the giant
+FINALE_MORE,Weiterspielen,Keep playing
 TITLE_CONTINUE,Weiterspielen,Continue
 TITLE_NEW,Neues Spiel,New game
 TITLE_NEW_ASK,"Von vorn beginnen? Dein Gold und deine Käufe sind dann weg.",Start over? Your gold and purchases will be gone.

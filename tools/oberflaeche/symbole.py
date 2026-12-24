@@ -122,6 +122,15 @@ def spieluhr():
                 bahn([((-0.30, 0.76, 0.02), 0.045, 0.045), ((-0.42, 0.74, 0.02), 0.01, 0.01)], einfach("rot", 0.7), 5, DICHTE), bahn([((0.10, 0.64, 0.0), 0.07, 0.10), ((0.34, 0.80, 0.0), 0.04, 0.12)], einfach("gold", 0.6), 6, DICHTE)]
 
 
+def kletterseil():
+    """Aufgerolltes Seil mit Wurfhaken."""
+    seil = einfach("holz", 0.85)
+    f = [ring(0.40 - 0.02 * i, 0.075, seil, (0.03 * i - 0.12, -0.22 + 0.04 * i, 0.11 * i - 0.16), 20) for i in range(4)]
+    f.append(bahn([((0.24, -0.10, 0.2), 0.07, 0.07), ((0.34, 0.20, 0.16), 0.07, 0.07), ((0.36, 0.42, 0.1), 0.07, 0.07)], seil, 7, DICHTE))
+    f.append(zylinder((0.36, 0.36, 0.1), (0.36, 0.78, 0.1), 0.06, einfach("eisen", 0.7), 6))
+    return f + [bahn([((0.36, 0.76, 0.1), 0.055, 0.055), ((0.36 + 0.24 * s, 0.80, 0.1), 0.055, 0.055), ((0.36 + 0.34 * s, 0.56, 0.1), 0.015, 0.015)], einfach("eisen", 0.75), 6, DICHTE) for s in (-1, 1)]
+
+
 def bohrkopf():
     return [prisma([((0, 0.30, 0), 0.30, 0.30), ((0, 0.05, 0), 0.31, 0.31), ((0, -0.45, 0), 0.17, 0.17), ((0, -0.80, 0), 0.02, 0.02)], m.gewinde, 12),
             prisma([((0, 0.30, 0), 0.38, 0.38), ((0, 0.46, 0), 0.38, 0.38)], einfach("messing", 0.75), 10), zylinder((0, 0.46, 0), (0, 0.72, 0), 0.17, einfach("eisen", 0.5), 8)]
@@ -203,7 +212,7 @@ KOPF = BROM["Gesicht"]
 
 SYMBOLE = {
     "hacke": (lambda: aus(m.hacke()), (8, -22, 0)), "bohrer": (lambda: aus(m.bohrer()), (12, -30, 0)), "wagen": (lambda: aus(m.wagen()), (22, -30, 0)), "daempfer": (lambda: aus(m.daempfer()), (18, -28, 0)),
-    "seilbahn": (seilbahn, (14, -24, 0)),
+    "kletterseil": (kletterseil, (10, -20, 0)), "seilbahn": (seilbahn, (14, -24, 0)),
     "glocke": (glocke, (8, 0, -10)), "spieluhr": (spieluhr, (20, -20, 0)), "bohrkopf": (bohrkopf, (10, 0, -38)), "oel": (oel, (12, 0, 0)), "handschuhe": (handschuhe, (4, -14, 12)),
     "grosse_wagen": (lambda: aus(m.wagen(), "Kasten") + [ball((0.17 * x, 0.44 + 0.15 * y, 0.10 * z), (0.13, 0.11, 0.12), m.gold, 4, 6, 0.5, m=dreh(20 * x + 50 * y, 40 * z, 30)) for y in range(4) for x in range(-2 + y // 2, 3 - y // 2) for z in ((-1, 1) if y < 2 else (0,))], (16, -30, 0)),
     "leise_raeder": (lambda: rad(m.streifen("wolle", "flicken", 0, 0.22), 0.20), (6, -30, 0)), "schnelle_raeder": (lambda: rad(einfach("gold", 0.62), 0.11, "rot"), (6, -30, 0)),

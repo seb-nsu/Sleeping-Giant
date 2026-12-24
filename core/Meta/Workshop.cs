@@ -13,6 +13,7 @@ public sealed record UpgradeDefinition(
 /// <param name="LastNight">Aufstellung der letzten Nacht, null vor der ersten.</param>
 /// <param name="Hints">Schlüssel der Einführungstexte, die schon zu sehen waren. Jeder erscheint nur einmal.</param>
 /// <param name="Mood">Laune der nächsten Nacht, null heißt wie immer.</param>
+/// <param name="Climbed">Das Kletterseil ist gekauft, die Demo also zu Ende gespielt. Fehlt in älteren Spielständen.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -25,7 +26,8 @@ public sealed record Profile(
     IReadOnlyList<string> Zones,
     Layout? LastNight,
     IReadOnlyList<string> Hints,
-    string? Mood)
+    string? Mood,
+    bool Climbed = false)
 {
     public const int CurrentVersion = 4;
 
@@ -106,7 +108,8 @@ public sealed class Workshop(GameData data)
             return Grown(machine.Cost, Count(profile, key) - data.Balance.Start.Machines.GetValueOrDefault(key));
         }
 
-        return data.Tools.TryGetValue(key, out var tool) ? tool.Cost
+        return key == data.Balance.Finale.Key ? data.Balance.Finale.Cost
+            : data.Tools.TryGetValue(key, out var tool) ? tool.Cost
             : Zone(key) is { } zone ? zone.Cost
             : data.Upgrades[key].Cost;
     }
@@ -116,6 +119,7 @@ public sealed class Workshop(GameData data)
         var limits = data.Balance.Limits;
         var full = key == data.Cart.Key ? profile.Carts >= limits.Carts
             : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
+            : key == data.Balance.Finale.Key ? profile.Climbed
             : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.Upgrades.Contains(key);
         if (full)
         {
@@ -141,6 +145,11 @@ public sealed class Workshop(GameData data)
         if (key == data.Cart.Key)
         {
             return paid with { Carts = paid.Carts + 1 };
+        }
+
+        if (key == data.Balance.Finale.Key)
+        {
+            return paid with { Climbed = true };
         }
 
         if (data.Machines.ContainsKey(key))

@@ -402,7 +402,8 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Demo, Ereignisse (eingebaut am 24.12.2026) | Zufallsereignisse mitten in der Nacht, alle angekündigt und mit einer Entscheidung: Eine Eule landet auf ihm und ruft, man kann sie verscheuchen. Eine Sternschnuppe legt kurz eine Kristallader frei. Er redet im Schlaf und verrät, wie es weitergeht |
 | Demo, Regeln | Vorsicht für Anfänger weniger arm |
 | Demo, Rahmen (eingebaut am 24.12.2026) | Titelmenü, neues Spiel statt „Spielstand löschen“, Sprache, Regler für Geräusche, Pause bei Fokusverlust |
-| Demo, Rahmen | später Tastenbelegung und Bildrate; Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte |
+| Demo, Rahmen (eingebaut am 24.12.2026) | Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte (Ziel im Simulator) |
+| Demo, Rahmen | später Tastenbelegung und Bildrate |
 | Demo, Ton | Hackenschlag neu schneiden, Schleifen ohne Naht, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
 | Demo, Technik | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten lesen; Symbol und Version; Reste aus dem Export; Lücken im KI-Protokoll |
 | Demo, Lizenzen | Ton-Modelle in die Lizenzliste; Registrierung bei Stability AI macht Sebastian |

@@ -53,7 +53,7 @@ public partial class WorkshopScene : Control
         page.AddChild(columns);
         var data = Session.Data;
         Column(columns, "EQUIPMENT", data.Machines.Keys.Append(data.Cart.Key));
-        Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)));
+        Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key));
         foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
         {
             Column(columns, $"BRANCH_{branch.Key.ToUpperInvariant()}", branch.Select(u => u.Key));
@@ -64,7 +64,8 @@ public partial class WorkshopScene : Control
         Music.Play(this, "werkstatt");
         _shownGold = (float)Session.Profile.Gold;
         Refresh();
-        Describe(_offers.OrderBy(o => o.Value.Disabled).First().Key);
+        // Zuerst steht unten das Ziel der Demo, danach das erste Angebot, das man bezahlen kann.
+        Describe(Session.Profile.Climbed ? _offers.OrderBy(o => o.Value.Disabled).First().Key : Session.Data.Balance.Finale.Key);
         _start.GrabFocus();
     }
 
@@ -152,6 +153,12 @@ public partial class WorkshopScene : Control
         if (Session.Workshop.Check(Session.Profile, key) == Offer.Available)
         {
             Session.Update(Session.Workshop.Buy(Session.Profile, key));
+            if (key == Session.Data.Balance.Finale.Key)
+            {
+                GetTree().ChangeSceneToFile(Boot.FinaleScene);
+                return;
+            }
+
             Refresh();
             Describe(key);
             _offers[key].Celebrate();

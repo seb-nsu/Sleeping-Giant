@@ -11,7 +11,8 @@ namespace SleepingGiant;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
-/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt, --titel,
+/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt, --titel, --finale (Abschluss der Demo),
+/// --finale-test (kauft das Kletterseil, überspringt den Abschluss und kehrt in die Werkstatt zurück),
 /// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
@@ -37,7 +38,8 @@ public sealed class TestRun
     private readonly string? _mood;
     private readonly double _breath;
     private const int StepCount = 22;
-    private int _workshopFrame, _titleFrame;
+    private readonly bool _finaleTest;
+    private int _workshopFrame, _titleFrame, _finaleFrame;
     private Vector2 _pointerBefore;
     private float _viewBefore;
     private bool _paused;
@@ -55,8 +57,10 @@ public sealed class TestRun
         Seed = (ulong)Number("startwert", 1);
         _laterRun = args.Contains("--spaeter-lauf");
         WritesLog = args.Contains("--protokoll");
+        _finaleTest = args.Contains("--finale-test");
+        StartsInFinale = args.Contains("--finale");
         StartsInTitle = _clicks || args.Contains("--titel");
-        StartsInWorkshop = args.Contains("--werkstatt");
+        StartsInWorkshop = _finaleTest || args.Contains("--werkstatt");
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
         _lastNight = args.Contains("--letzte-nacht");
@@ -86,6 +90,8 @@ public sealed class TestRun
 
     public bool StartsInWorkshop { get; }
 
+    public bool StartsInFinale { get; }
+
     public bool WritesLog { get; }
 
     /// <summary>Prüfläufe laufen auch im Hintergrund weiter, nur der Klick-Test prüft einmal die Pause.</summary>
@@ -100,7 +106,7 @@ public sealed class TestRun
         var stock = _full ? data.Balance.Limits : data.Balance.Reference;
         return shop.NewProfile() with
         {
-            Gold = 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+            Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
@@ -111,7 +117,7 @@ public sealed class TestRun
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--bot") || args.Contains("--klick-test") ? new TestRun(args) : null;
+        return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") ? new TestRun(args) : null;
     }
 
     public IEnumerable<Command> Play(RunState s) => _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
@@ -164,11 +170,58 @@ public sealed class TestRun
         }
     }
 
+    /// <summary>Abschluss: mit --finale-test einmal überspringen und weiterspielen, sonst ein Foto nach --bild-nach Sekunden.</summary>
+    public void FinaleFrame(Node scene, double seconds, bool ended)
+    {
+        _finaleFrame++;
+        if (!_finaleTest)
+        {
+            if (seconds >= _pictureAfter)
+            {
+                Photograph(scene);
+                Music.Quit(scene);
+            }
+
+            return;
+        }
+
+        switch (_finaleFrame)
+        {
+            case 20 or 60:
+                Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = true });
+                Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = false });
+                break;
+            case 50 when !ended:
+                GD.PrintErr("ERROR: Finale-Test: Eingabe überspringt den Abschluss nicht");
+                Music.Quit(scene, 1);
+                break;
+            case 120:
+                GD.PrintErr("ERROR: Finale-Test: Es geht nicht zurück in die Werkstatt");
+                Music.Quit(scene, 1);
+                break;
+        }
+    }
+
     /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
     public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
     {
         switch (++_workshopFrame)
         {
+            case 10 when _finaleTest:
+                Mouse(scene, offer("kletterseil"), true);
+                Mouse(scene, offer("kletterseil"), false);
+                break;
+            case > 10 when _finaleTest && _finaleFrame > 0:
+                var ok = Session.Profile is { Climbed: true, Gold: 0 };
+                GD.Print(ok ? "Finale-Test bestanden" : "ERROR: Finale-Test: Kletterseil nicht bezahlt");
+                Music.Quit(scene, ok ? 0 : 1);
+                break;
+            case 60 when _finaleTest:
+                GD.PrintErr("ERROR: Finale-Test: Das Kletterseil startet den Abschluss nicht");
+                Music.Quit(scene, 1);
+                break;
+            case > 10 when _finaleTest:
+                break;
             case 10 when _clicks:
                 Mouse(scene, offer("handschuhe"), true);
                 Mouse(scene, offer("handschuhe"), false);

@@ -200,3 +200,15 @@ Sebastian: „Du kannst weiter bauen“. Die Reihenfolge kommt aus dem Konzept, 
 | Sprache | nur im Titelmenü umschaltbar, ohne Wahl gilt die des Systems | Im Lauf stünden sonst alte Texte neben neuen. |
 | Nacht abbrechen | führt ins Titelmenü, die Nacht zählt nicht | Wie „Spiel beenden“ bisher, nur ohne Neustart. |
 | Pause | das Spiel hält an, sobald das Fenster den Fokus verliert | |
+
+## 24.12.2026, Ende der Demo
+
+Sebastian: „Du kannst weiter bauen“. Das Konzept nennt in Abschnitt 7 das Seil zum Augenbereich und 5 bis 6 Nächte.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Ziel | das Kletterseil steht von Anfang an in der Werkstatt. Der Zettel unten zeigt es zuerst und nennt das fehlende Gold | Man weiß ab der ersten Nacht, worauf man spart. |
+| Preis | 60.000 Gold \[Startwert\] | Der mutige Bot hat es nach 5 Nächten, wenn er drei Nächte einkauft, und nach 6, wenn er vier Nächte einkauft. Der schnellste Weg dauert 4. Der vorsichtige Bot braucht 8 bis 9. |
+| Abschluss | rund 19 Sekunden: Ein Zwerg klettert am Seil hinauf, um die Augen wachsen Kristalle, dann geht das obere Auge auf. Eingabe, A oder Klick überspringt | Das halb offene Auge ist auch das Motiv der Kapsel. |
+| Danach | Tafel mit Nächten und Bestwert. „Weiterspielen“ führt in die Werkstatt, die Demo bleibt offen | Der Demo-Test misst, wer freiwillig weiterspielt. |
+| Knopf zur Wunschliste | fehlt noch | Es gibt noch keine Steam-Seite. |

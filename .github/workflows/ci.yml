@@ -111,6 +111,7 @@ jobs:
           set -o pipefail
           timeout 120 "$GODOT" --headless --path game -- --bot --tempo=20 2>&1 | tee smoke.log
           timeout 120 "$GODOT" --headless --path game -- --klick-test 2>&1 | tee -a smoke.log
+          timeout 60 "$GODOT" --headless --path game -- --finale-test 2>&1 | tee -a smoke.log
           grep -q "Prüflauf: .*Ende Woke" smoke.log
           grep -q "Klick-Test bestanden" smoke.log
           if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Spieltest meldet Fehler"; exit 1; fi

@@ -44,9 +44,12 @@ public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Cart
 /// <summary>Zone, die sich in der Werkstatt freischalten lässt.</summary>
 public sealed record ZoneOffer(string Key, double Cost);
 
+/// <summary>Letzter Kauf der Demo: das Seil zum Augenbereich. Danach kommt der Abschluss, die Regeln ändert es nicht.</summary>
+public sealed record FinaleOffer(string Key, double Cost);
+
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
-    DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, NightRule Night, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
+    DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, NightRule Night, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, FinaleOffer Finale, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
 
 /// <summary>
 /// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
@@ -165,6 +168,7 @@ public sealed record GameData(
         var stocks = new[] { balance.Start, balance.Limits, balance.Reference };
 
         Check(open.Count > 0 && open.All(k => giant.Zones.Any(z => z.Key == k)), "zones: unbekannte oder keine Zone");
+        Check(balance.Finale.Cost > 0, "Das Ende der Demo braucht einen Preis.");
         Check(balance.ZoneOffers.All(o => o.Cost >= 0 && !open.Contains(o.Key) && giant.Zones.Any(z => z.Key == o.Key)),
             "zoneOffers: unbekannte oder schon offene Zone");
         Check(balance.Vein is { Seconds: > 0, Yield: >= 1 } && balance.ExhaleSpeed >= 1, "vein.seconds > 0, vein.yield und exhaleSpeed >= 1 erwartet");

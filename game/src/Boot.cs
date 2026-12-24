@@ -7,6 +7,7 @@ public partial class Boot : Node
 {
     public const string TitleScene = "res://scenes/Title.tscn";
     public const string RunScene = "res://scenes/Run.tscn";
+    public const string FinaleScene = "res://scenes/Finale.tscn";
     public const string WorkshopScene = "res://scenes/Workshop.tscn";
 
     public override void _Ready()
@@ -14,6 +15,6 @@ public partial class Boot : Node
         Options.Setup();
         GetTree().CallDeferred(
             SceneTree.MethodName.ChangeSceneToFile,
-            Session.Test is null or { StartsInTitle: true } ? TitleScene : Session.Test.StartsInWorkshop ? WorkshopScene : RunScene);
+            Session.Test is null or { StartsInTitle: true } ? TitleScene : Session.Test.StartsInFinale ? FinaleScene : Session.Test.StartsInWorkshop ? WorkshopScene : RunScene);
     }
 }

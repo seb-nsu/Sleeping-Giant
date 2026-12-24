@@ -10,6 +10,28 @@ public class WorkshopTests
     private static readonly Profile Rich = Shop.NewProfile() with { Gold = 100000 };
 
     [Fact]
+    public void Rope_EndsTheDemoOnceAndChangesNoRules()
+    {
+        var cost = Data.Balance.Finale.Cost;
+        var before = Shop.NewProfile() with { Gold = cost };
+        var climbed = Shop.Buy(before, "kletterseil");
+        Assert.True(climbed.Climbed);
+        Assert.Equal((0.0, Offer.Owned), (climbed.Gold, Shop.Check(climbed, "kletterseil")));
+        Assert.Equal(Offer.TooExpensive, Shop.Check(before with { Gold = cost - 1 }, "kletterseil"));
+        Assert.True(Profile.Load(climbed.Save()).Climbed);
+        Assert.Equal(Shop.Prepare(before).Loadout, Shop.Prepare(climbed).Loadout);
+    }
+
+    /// <summary>Spielstände von vor dem Kletterseil kennen das Feld nicht.</summary>
+    [Fact]
+    public void SaveWithoutRope_StillLoads()
+    {
+        var old = System.Text.Json.Nodes.JsonNode.Parse(Shop.NewProfile().Save())!.AsObject();
+        Assert.True(old.Remove("climbed"));
+        Assert.False(Profile.Load(old.ToJsonString()).Climbed);
+    }
+
+    [Fact]
     public void NewProfile_StartsWithStartStockAndNoGold()
     {
         var profile = Shop.NewProfile();

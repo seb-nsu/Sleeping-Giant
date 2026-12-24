@@ -46,6 +46,12 @@ public partial class GiantView : Node3D
     /// <summary>Wie weit das Auge offen ist, 0 bis 1. Ersetzt in der Evakuierung eine Uhr.</summary>
     public float EyeTarget { get; set; }
 
+    /// <summary>Nur das obere Auge geht auf, das andere schläft weiter. Für das Ende der Demo.</summary>
+    public bool OneEye { get; set; }
+
+    /// <summary>Mitte des oberen Auges.</summary>
+    public Vector3 UpperEye => new[] { "Auge", "Auge2" }.Select(n => Part(n).Node.GlobalPosition).MaxBy(p => p.Y);
+
     /// <summary>Wie weit die Finger gekrümmt sind, 0 offen, 1 geschlossen.</summary>
     public float CurlTarget { get; set; }
 
@@ -121,6 +127,27 @@ public partial class GiantView : Node3D
         return float.IsFinite(best) ? best : throw new InvalidOperationException($"Kein Körper bei {zone} ({x}, {z}).");
     }
 
+    /// <summary>Wo ein Strahl das Gesicht zuerst trifft, mit der Richtung nach außen. Null, wenn er vorbeigeht.</summary>
+    public (Vector3 Place, Vector3 Normal)? FaceHit(Vector3 from, Vector3 direction)
+    {
+        var node = (MeshInstance3D)Part("Gesicht").Node;
+        var faces = node.Mesh.GetFaces();
+        var (toLocal, best) = (node.GlobalTransform.AffineInverse(), float.PositiveInfinity);
+        (Vector3 Place, Vector3 Normal)? found = null;
+        for (var i = 0; i < faces.Length; i += 3)
+        {
+            var hit = Geometry3D.RayIntersectsTriangle(toLocal * from, toLocal.Basis * direction, faces[i], faces[i + 1], faces[i + 2]);
+            if (hit.VariantType == Variant.Type.Vector3 && from.DistanceTo(node.GlobalTransform * hit.AsVector3()) is var far && far < best)
+            {
+                best = far;
+                var normal = (node.GlobalTransform.Basis * (faces[i + 1] - faces[i]).Cross(faces[i + 2] - faces[i])).Normalized();
+                found = (node.GlobalTransform * hit.AsVector3(), normal.Dot(direction) > 0 ? -normal : normal);
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>Verschiebt einen Ruhepunkt so, wie sich die Zone gerade bewegt.</summary>
     public Vector3 Follow(string zone, Vector3 rest)
     {
@@ -161,9 +188,10 @@ public partial class GiantView : Node3D
         var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 7;
         foreach (var side in new[] { "", "2" })
         {
+            var open = OneEye && Part("Auge" + side).Node.GlobalPosition != UpperEye ? 0 : _open;
             // Der Kopf liegt schräg: Lid und Auge drehen um die Achsen des Gesichts, nicht um die der Welt.
             var lid = Part("Lid" + side);
-            lid.Node.Basis = (Basis.FromEuler(lid.Rotation) * new Basis(Vector3.Right, -1.75f * Mathf.Max(_open, flutter)) * new Basis(Vector3.Back, roll))
+            lid.Node.Basis = (Basis.FromEuler(lid.Rotation) * new Basis(Vector3.Right, -1.75f * Mathf.Max(open, flutter)) * new Basis(Vector3.Back, roll))
                 .ScaledLocal(lid.Scale * new Vector3(1 + Mathf.Abs(roll) * 0.8f, 1, 1));
             var eye = Part("Auge" + side);
             _bulges[side].Visible = EyesRoll && _open <= 0;
