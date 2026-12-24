@@ -182,7 +182,7 @@ public partial class Hud : CanvasLayer
         if (_shownNote is null && _notes.TryDequeue(out var next))
         {
             (_shownNote, _noteTime) = (next, 0);
-            _note.Text = Tr($"NOTE_{next.ToUpperInvariant()}");
+            _note.Text = Tr(Session.Words($"NOTE_{next.ToUpperInvariant()}"));
             NoteShown?.Invoke(next);
         }
 
@@ -225,7 +225,7 @@ public partial class Hud : CanvasLayer
         _retreat.Disabled = state.Evacuation is not null;
         var chosen = cartSelected ? "wagen" : selected;
         var quiet = state.Evacuation is { Reason: EndReason.Retreat };
-        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ when engine.Data.Tools.TryGetValue(chosen, out var tool) && tool.TwitchSeconds == 0 => "HINT_USE", _ => "HINT_PLACE" })
+        _hint.Text = (quiet ? string.Format(Tr(Session.Words("HINT_QUIET")), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ when engine.Data.Tools.TryGetValue(chosen, out var tool) && tool.TwitchSeconds == 0 => "HINT_USE", _ => "HINT_PLACE" })
             + (Pad.Active ? "_PAD" : "")));
         // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
@@ -238,7 +238,7 @@ public partial class Hud : CanvasLayer
         if (shown is not null)
         {
             _toolName.Text = Tr($"ITEM_{shown.ToUpperInvariant()}");
-            _toolInfo.Text = Tr($"INFO_{shown.ToUpperInvariant()}");
+            _toolInfo.Text = Tr(Session.Words($"INFO_{shown.ToUpperInvariant()}"));
         }
 
         // Das Fenster geht auf, sobald seine Augen rollen. Ist sein Gesicht im Bild, braucht es das nicht.

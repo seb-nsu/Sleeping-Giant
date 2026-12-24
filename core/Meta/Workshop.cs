@@ -15,6 +15,8 @@ public sealed record UpgradeDefinition(
 /// <param name="Mood">Laune der nächsten Nacht, null heißt wie immer.</param>
 /// <param name="Climbed">Das Kletterseil ist gekauft, die Demo also zu Ende gespielt. Fehlt in älteren Spielständen.</param>
 /// <param name="Hearts">Herzsteine, nur im fertigen Spiel. Fehlen in älteren Spielständen.</param>
+/// <param name="Giants">Riesen, zu denen der Weg gekauft ist, ohne den ersten. Fehlen in älteren Spielständen.</param>
+/// <param name="Giant">Auf diesem Riesen spielt die nächste Nacht.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -29,8 +31,13 @@ public sealed record Profile(
     IReadOnlyList<string> Hints,
     string? Mood,
     bool Climbed = false,
-    int Hearts = 0)
+    int Hearts = 0,
+    IReadOnlyList<string>? Giants = null,
+    string Giant = GameData.FirstGiant)
 {
+    /// <summary>Alle Riesen, auf denen er schon abbauen darf.</summary>
+    public IEnumerable<string> OpenGiants() => (Giants ?? []).Prepend(GameData.FirstGiant);
+
     public const int CurrentVersion = 4;
 
     private static readonly JsonSerializerOptions Json = new()
@@ -93,8 +100,17 @@ public enum Offer
 }
 
 /// <summary>Kaufen zwischen den Läufen. Schlüssel sind Maschinen, „wagen“, Werkzeuge, Zonen oder Upgrades.</summary>
-public sealed class Workshop(GameData data)
+/// <param name="data">Der erste Riese. Preise und Angebote gelten für alle.</param>
+/// <param name="all">Alle Riesen nach Schlüssel. Fehlt es, gibt es nur den ersten.</param>
+public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData>? all = null)
 {
+    /// <summary>Spieldaten des Riesen für die nächste Nacht.</summary>
+    public GameData Tonight(Profile profile) => profile.OpenGiants().Contains(profile.Giant) && all?.GetValueOrDefault(profile.Giant) is { } giant ? giant : data;
+
+    /// <summary>Wählt den Riesen für die nächste Nacht. Der Weg zu ihm muss gekauft sein.</summary>
+    public static Profile Visit(Profile profile, string giant) =>
+        profile.OpenGiants().Contains(giant) ? profile with { Giant = giant } : throw new InvalidOperationException($"Der Weg zu '{giant}' ist noch nicht gekauft.");
+
     public Profile NewProfile() => new(
         Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], [], null, [], null);
 
@@ -113,6 +129,7 @@ public sealed class Workshop(GameData data)
         return key == data.Balance.Finale.Key ? data.Balance.Finale.Cost
             : data.Tools.TryGetValue(key, out var tool) ? tool.Cost
             : Zone(key) is { } zone ? zone.Cost
+            : Giant(key) is { } giant ? giant.Cost
             : data.Upgrades[key].Cost;
     }
 
@@ -125,7 +142,7 @@ public sealed class Workshop(GameData data)
         var full = key == data.Cart.Key ? profile.Carts >= limits.Carts
             : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
             : key == data.Balance.Finale.Key ? profile.Climbed
-            : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.Upgrades.Contains(key);
+            : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.OpenGiants().Contains(key) || profile.Upgrades.Contains(key);
         if (full)
         {
             return Offer.Owned;
@@ -165,6 +182,7 @@ public sealed class Workshop(GameData data)
         return data.Tools.ContainsKey(key)
             ? paid with { Tools = [.. paid.Tools, key] }
             : Zone(key) is not null ? paid with { Zones = [.. paid.Zones, key] }
+            : Giant(key) is not null ? paid with { Giants = [.. paid.Giants ?? [], key], Giant = key }
             : paid with { Upgrades = [.. paid.Upgrades, key] };
     }
 
@@ -181,17 +199,19 @@ public sealed class Workshop(GameData data)
     /// <summary>Spieldaten mit allen gekauften Upgrades und die Ausstattung für den nächsten Lauf.</summary>
     public RunEngine Prepare(Profile profile)
     {
-        var bought = profile.Upgrades.Aggregate(data.WithZones(OpenZones(profile)), (d, key) => d.With(data.Upgrades[key]));
+        var bought = profile.Upgrades.Aggregate(Tonight(profile).WithZones(OpenZones(profile)), (d, key) => d.With(data.Upgrades[key]));
         // Eine Laune, die es nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
-        var mood = data.Moods.FirstOrDefault(m => m.Key == profile.Mood);
+        var mood = Tonight(profile).Moods.FirstOrDefault(m => m.Key == profile.Mood);
         return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools));
     }
 
     /// <summary>Zonen vom Anfang, gekaufte und nach dem Kletterseil die, zu der es führt.</summary>
     public IReadOnlyList<string> OpenZones(Profile profile) =>
-        [.. data.Balance.Zones, .. profile.Zones, .. profile.Climbed && data.Balance.Finale.Zone is { } top ? [top] : Array.Empty<string>()];
+        [.. Tonight(profile).Balance.Zones, .. profile.Zones, .. profile.Climbed && Tonight(profile).Balance.Finale.Zone is { } top ? [top] : Array.Empty<string>()];
 
     private ZoneOffer? Zone(string key) => data.Balance.ZoneOffers.FirstOrDefault(z => z.Key == key);
+
+    private GiantOffer? Giant(string key) => data.Balance.Giants.FirstOrDefault(g => g.Key == key);
 
     private static int Count(Profile profile, string key) => profile.Machines.GetValueOrDefault(key);
 

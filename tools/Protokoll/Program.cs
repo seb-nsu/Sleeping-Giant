@@ -11,8 +11,8 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 var folder = args.FirstOrDefault(a => a.StartsWith("--daten=", StringComparison.Ordinal))?[8..] ?? "game/data";
 string ReadData(string name) => File.ReadAllText(Path.Combine(folder, name));
-var (demo, voll) = (GameData.Load(ReadData, "brom"), GameData.Load(ReadData, "brom", true));
-var fullHash = GameData.Hash(ReadData, "brom", true);
+var (demo, voll) = (GameData.Load(ReadData, "brom"), GameData.LoadAll(ReadData, true));
+var fullHash = GameData.Hash(ReadData, true);
 var sources = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToArray();
 if (sources.Length == 0)
 {
@@ -63,7 +63,7 @@ static IEnumerable<(string Name, string Json)> Read(string source)
 
 void Report(string name, NightLog log)
 {
-    var data = log.Data == fullHash || log.Profile.Hearts > 0 ? voll : demo;
+    var data = log.Data == fullHash || log.Profile.Hearts > 0 ? new Workshop(voll[GameData.FirstGiant], voll).Tonight(log.Profile) : demo;
     double peak = 0;
     long? dream = null;
     var events = new List<RunEvent>();

@@ -67,7 +67,7 @@ public partial class RunScene : Node3D
         AddChild(_audio);
         AddChild(_hud);
         _mine.Setup(_giant, _state);
-        _night.Setup(_giant, _mine, _engine.Data.Balance.Night);
+        _night.Setup(_giant, _mine, _engine.Data.Balance.Night, _state.Unsecured.Keys);
         _mine.BucketArrived += _audio.Coin;
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
         _hud.EyeCamera.LookAt(_giant.EyePosition);
@@ -85,6 +85,10 @@ public partial class RunScene : Node3D
         _hud.PausePressed += () => _options.Toggle();
         _hud.PlacePressed += place => _viewX = PlaceCenter(place).X;
         Explain("start");
+        if (Session.Giant != Core.GameData.FirstGiant)
+        {
+            Explain(Session.Giant);
+        }
         if (Session.Profile.Mood is { } mood && _engine.Data.Moods.Any(m => m.Key == mood))
         {
             _hud.Note($"laune_{mood}");
@@ -254,7 +258,7 @@ public partial class RunScene : Node3D
     /// <summary>Wegweiser: je Seite höchstens drei, zuerst dorthin, wo etwas geschieht, dann zum Nächsten. Ist am Kopf eine Zone offen, führt sie auch zum Gesicht.</summary>
     private IEnumerable<(string Place, int Side, bool Alert)> Edges()
     {
-        string[] atHead = ["bart", "ohr", "augen"];
+        string[] atHead = ["bart", "zopf", "ohr", "augen"];
         var places = _state.Unsecured.Keys.Append("kopf").Select(place => (Place: place, Alert: Alert(place),
             Side: _state.Result is not null || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
         var shown = places.Where(p => p.Side != 0).GroupBy(p => p.Side)
@@ -638,6 +642,7 @@ public partial class RunScene : Node3D
             "schulter" => new Vector2(0.85f, 0.95f),
             "hand" => new Vector2(0.85f, 0.55f),
             "bein" => new Vector2(1.5f, 0.75f),
+            "zopf" => new Vector2(1.2f, 0.4f),
             "herz" or "bart" or "augen" => new Vector2(0.8f, 0.5f),
             "ohr" => new Vector2(0.75f, 0.6f),
             _ => new Vector2(1.9f, 1.1f),

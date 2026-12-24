@@ -28,8 +28,8 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `tools/ton/geraeusche.py`: wählt aus Stable-Audio-Rohlingen die Geräusche in `game/assets/geraeusche/`. Herz, Atem und die übrigen Vorzeichen berechnet `SynthAudio.cs`.
 - `tools/steam/kapsel.py` rendert die Steam-Kapselbilder mit Blender aus den Spielmodellen, `titel.py` setzt den Titel darauf.
 - Brom, Maschinen, Wagen, Lager, Haufen, Ader und die Kulisse sind Blockbench-Projekte in `E:\Claude\Spiele-Basis\assets\sleeping-giant\quelle\`.
-  `tools/modelle/brom.py`, `maschinen.py` und `kulisse.py` bauen sie neu (überschreibt Handarbeit in Blockbench). Danach in Blockbench als glTF ausgeben,
-  binär, Texturen eingebettet, Maßstab 16, nach `game/assets/modelle/`. Welche Teile leuchten, entscheidet ihr Name (`Look.Glow`).
+  `tools/modelle/brom.py`, `ilse.py` (Broms Körper mit eigenen Farben und eigenem Kopf), `maschinen.py` und `kulisse.py` bauen sie neu (überschreibt Handarbeit in Blockbench). Danach in Blockbench als glTF ausgeben,
+  binär, Texturen eingebettet, Maßstab 16, nach `game/assets/modelle/`. Ohne Blockbench geht es mit `tools/modelle/ausgeben.py`. Welche Teile leuchten, entscheidet ihr Name (`Look.Glow`).
 
 ## Arbeitsweise im Repo
 

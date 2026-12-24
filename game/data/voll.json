@@ -34,6 +34,9 @@
   "salvage": 0.5,
   "heartstones": { "seconds": 10 },
   "heartbeatYield": 2.5,
+  "giants": [
+    { "key": "ilse", "cost": 14000, "zones": ["zopf"] }
+  ],
   "zoneOffers": [
     { "key": "bart", "cost": 9000 },
     { "key": "herz", "cost": 20000 },

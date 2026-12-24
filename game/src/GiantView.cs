@@ -60,9 +60,12 @@ public partial class GiantView : Node3D
 
     public Vector3 EyePosition => (Part("Auge").Node.GlobalPosition + Part("Auge2").Node.GlobalPosition) / 2;
 
+    /// <summary>Welcher Riese daliegt. Alle haben denselben Körperbau, damit Wege, Zonen und Aufstehen für alle gelten.</summary>
+    public string Kind { get; init; } = Session.Giant;
+
     public override void _Ready()
     {
-        var model = Look.Load("brom");
+        var model = Look.Load(Kind);
         AddChild(model);
         AddChild(_puff);
         foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Gesicht", "Auge", "Lid", "Auge2", "Lid2" })
@@ -77,7 +80,7 @@ public partial class GiantView : Node3D
             _bulges[side] = new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.27f, Height = 0.54f, RadialSegments = 14, Rings = 7 }, Position = new Vector3(0, -0.04f, 0.235f),
-                MaterialOverride = Look.Material("lid", new Color(0.43f, 0.48f, 0.41f)), Visible = false,
+                MaterialOverride = Kind == "ilse" ? Look.Material("lid_ilse", new Color(0.60f, 0.43f, 0.35f)) : Look.Material("lid", new Color(0.43f, 0.48f, 0.41f)), Visible = false,
             };
             Part("Auge" + side).Node.AddChild(_bulges[side]);
         }
@@ -180,7 +183,7 @@ public partial class GiantView : Node3D
         Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta) + Shake("herz", delta));
         Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f);
         Set("Beine", Vector3.One, Shake("bein", delta));
-        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("ohr", delta) + Shake("augen", delta));
+        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("zopf", delta) + Shake("ohr", delta) + Shake("augen", delta));
 
         // Finger zucken ab „unruhig“.
         var twitch = unrest >= Session.Threshold("unruhig") && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
@@ -213,7 +216,7 @@ public partial class GiantView : Node3D
     private static string PartOf(string zone) => zone switch
     {
         "brustkorb" or "herz" => "Brustkorb",
-        "bart" or "ohr" or "augen" => "Kopf",
+        "bart" or "zopf" or "ohr" or "augen" => "Kopf",
         "schulter" => "Schulter",
         "hand" => "Hand",
         "bein" => "Beine",

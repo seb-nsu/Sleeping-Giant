@@ -46,6 +46,11 @@ public partial class MineView : Node3D
         [new(-4.4f, 0.85f), new(-5.5f, 0.8f)]),
         ["herz"] = (new(1.5f, 0.06f), Row(1.05f, 1.95f, 5), [new(1.25f, 2.15f), new(1.8f, 2.2f)]),
         ["bart"] = (new(5.75f, 0.06f), Row(5.25f, 6.25f, 6), [new(5.45f, 1.05f), new(6.1f, 1.0f)]),
+        ["zopf"] = (new(5.75f, 2.5f),
+        [
+            new(5.25f, 2.35f), new(6.3f, 2.35f), new(6.75f, 2.2f), new(5.5f, 2.25f), new(6.05f, 2.25f), new(6.55f, 2.05f),
+        ],
+        [new(5.45f, 2.6f), new(6.4f, 2.6f)]),
         ["augen"] = (new(7.4f, 0.06f), Row(7.0f, 7.75f, 5), [new(7.15f, 2.3f), new(7.6f, 2.25f)]),
         ["ohr"] = (new(5.8f, 0.6f),
         [
@@ -67,7 +72,7 @@ public partial class MineView : Node3D
     private static readonly Dictionary<string, Vector2> Masts = new()
     {
         ["brustkorb"] = new(0.5f, 1.2f), ["schulter"] = new(3.0f, 1.45f), ["hand"] = new(-0.7f, 2.3f), ["bein"] = new(-4.15f, 0.6f),
-        ["herz"] = new(1.02f, 0), ["bart"] = new(5.2f, 0), ["augen"] = new(7.8f, 0), ["ohr"] = new(6.3f, 0.6f),
+        ["herz"] = new(1.02f, 0), ["bart"] = new(5.2f, 0), ["zopf"] = new(6.95f, 2.25f), ["augen"] = new(7.8f, 0), ["ohr"] = new(6.3f, 0.6f),
     };
 
     private readonly Dictionary<string, Vector3> _masts = [];

@@ -56,6 +56,10 @@ public sealed record ZoneOffer(string Key, double Cost);
 /// <param name="Zone">Zone, die danach offen steht. In der Demo keine.</param>
 public sealed record FinaleOffer(string Key, double Cost, int Hearts = 0, string? Zone = null);
 
+/// <summary>Riese, zu dem der Weg freigekauft wird. Der erste ist von Anfang an da.</summary>
+/// <param name="Zones">Zonen, die auf ihm von Anfang an zusätzlich offen sind.</param>
+public sealed record GiantOffer(string Key, double Cost, IReadOnlyList<string> Zones);
+
 /// <summary>Herzsteine: Wer in der letzten Schlafphase so viele Sekunden am Stück abbaut, findet einen.</summary>
 public sealed record HeartstoneRule(double Seconds);
 
@@ -65,7 +69,11 @@ public sealed record HeartstoneRule(double Seconds);
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
     DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, NightRule Night, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, FinaleOffer Finale, Stock Start, Stock Limits, double PriceGrowth, Stock Reference,
-    double Salvage = 0, HeartstoneRule? Heartstones = null, double HeartbeatYield = 1);
+    double Salvage = 0, HeartstoneRule? Heartstones = null, double HeartbeatYield = 1)
+{
+    /// <summary>Weitere Riesen, in der Demo keine.</summary>
+    public IReadOnlyList<GiantOffer> Giants { get; init; } = [];
+}
 
 /// <summary>
 /// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
@@ -104,7 +112,7 @@ public sealed record GameData(
     /// <summary>Was das fertige Spiel zur Demo dazubekommt.</summary>
     private sealed record FullFile(IReadOnlyList<MachineDefinition> Machines, IReadOnlyList<ToolDefinition> Tools, IReadOnlyList<UpgradeDefinition> Upgrades,
         IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale, double HeartbeatYield,
-        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones);
+        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants);
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
@@ -116,12 +124,22 @@ public sealed record GameData(
     public const string FullData = "voll.json";
 
     /// <summary>Dateien, aus denen <see cref="Load"/> liest.</summary>
-    public static IReadOnlyList<string> Files(string giant, bool full) =>
-        [$"giants/{giant}.json", "machines.json", "balance.json", "tools.json", "upgrades.json", .. full ? [FullData] : Array.Empty<string>()];
+    public static IReadOnlyList<string> Files(IReadOnlyList<string> giants, bool full) =>
+        [.. giants.Select(g => $"giants/{g}.json"), "machines.json", "balance.json", "tools.json", "upgrades.json", .. full ? [FullData] : Array.Empty<string>()];
+
+    /// <summary>Alle Riesen, die es in dieser Fassung gibt, der erste zuerst.</summary>
+    public static IReadOnlyDictionary<string, GameData> LoadAll(Func<string, string> read, bool full)
+    {
+        var first = Load(read, FirstGiant, full);
+        return first.Balance.Giants.Select(g => Load(read, g.Key, full)).Prepend(first).ToDictionary(d => d.Giant.Key);
+    }
+
+    /// <summary>Der Riese, mit dem jedes Spiel beginnt.</summary>
+    public const string FirstGiant = "brom";
 
     /// <summary>Prüfsumme der Spieldaten. Ein Protokoll lässt sich nur mit denselben Daten nachspielen.</summary>
-    public static string Hash(Func<string, string> read, string giant, bool full) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-        System.Text.Encoding.UTF8.GetBytes(string.Concat(Files(giant, full).Select(read)).Replace("\r", "", StringComparison.Ordinal))))[..12];
+    public static string Hash(Func<string, string> read, bool full) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(string.Concat(Files([FirstGiant, .. full ? Read<FullFile>(read(FullData)).Giants.Select(g => g.Key) : []], full).Select(read)).Replace("\r", "", StringComparison.Ordinal))))[..12];
 
     /// <summary>Liest alle Dateien aus game/data über <paramref name="read"/>, damit das Spiel aus dem Export laden kann.</summary>
     /// <param name="full">Fertiges Spiel statt Demo.</param>
@@ -230,8 +248,19 @@ public sealed record GameData(
             {
                 Limits = balance.Limits with { Machines = balance.Limits.Machines.Concat(extra.Limits).ToDictionary(m => m.Key, m => m.Value) },
                 Finale = extra.Finale, Salvage = extra.Salvage, Heartstones = extra.Heartstones,
-                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers],
+                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants,
             };
+            Check(extra.Giants.All(g => g.Cost >= 0) && extra.Giants.Select(g => g.Key).Append(FirstGiant).Distinct().Count() == extra.Giants.Count + 1, "giants: cost >= 0 und keiner doppelt erwartet");
+            if (extra.Giants.FirstOrDefault(g => g.Key == giant.Key) is { } other)
+            {
+                // Nicht jeder Riese hat jede Zone. Was es auf ihm nicht gibt, bleibt für ihn weg.
+                balance = balance with
+                {
+                    Zones = [.. balance.Zones, .. other.Zones],
+                    ZoneOffers = [.. balance.ZoneOffers.Where(o => giant.Zones.Any(z => z.Key == o.Key))],
+                    Finale = giant.Zones.Any(z => z.Key == balance.Finale.Zone) ? balance.Finale : balance.Finale with { Zone = null },
+                };
+            }
         }
 
         var open = balance.Zones;

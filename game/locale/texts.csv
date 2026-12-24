@@ -228,3 +228,41 @@ ITEM_HERZ,Zone Herz,Heart zone
 INFO_HERZ,"Über seinem Herzen bringt der Taktbohrer mehr als doppelt so viel.","Above his heart the beat drill brings more than twice as much."
 ITEM_OHR,Zone Ohr,Ear zone
 INFO_OHR,"Hier findest du immer Kristalle. Aber er hört jeden Schlag, also nimm nur wenige Hacken.","You always find crystals here. But he hears every blow, so bring only a few pickaxes."
+ZONE_ZOPF,Zopf,Braid
+ITEM_BROM,Brom,Brom
+INFO_BROM,"Schläft ruhig und lange. Nur bei ihm kommst du zum Bart und zu den Augen.","Sleeps long and calmly. Only on him can you reach the beard and the eyes."
+ITEM_ILSE,Ilse,Ilse
+INFO_ILSE,"Auf ihr liegt mehr Gold als auf Brom. Aber ihr Schlaf wechselt schnell, und sie zuckt oft.","There is more gold on her than on Brom. But her sleep changes quickly, and she twitches often."
+GIANT_TONIGHT,heute Nacht,tonight
+GIANT_OPEN,Weg ist offen,way is open
+GIANT_VISIT,Klicken: Die nächste Nacht spielt hier,Click to spend the next night here
+GIANT_VISIT_PAD,A: Die nächste Nacht spielt hier,A to spend the next night here
+NOTE_ILSE,"Das ist Ilse. Ihr Schlaf wechselt doppelt so schnell wie der von Brom. Auf ihrem Zopf kannst du gleich abbauen.","This is Ilse. Her sleep changes twice as fast as Brom's. You can mine on her braid right away."
+NOTE_BOHRER_ILSE,Lärm macht sie unruhig. Aber: Der unruhige Schlaf bringt mehr Gold.,Noise makes her restless. But restless sleep yields more gold.
+NOTE_TRAUM_ILSE,"Ihre Augen rollen nun, das heißt, sie träumt. Jetzt findest du wertvolle Kristalle.","Her eyes are rolling, which means she is dreaming. Now you will find precious crystals."
+NOTE_ERWACHT_ILSE,"Du warst zu laut. Erst raste ihr Herz, dann flatterte das Lid. Beim nächsten Mal gehst du lieber vorher.","You were too loud. First her heart raced, then her eyelid fluttered. Next time, better leave before that."
+NOTE_LAUNE_SATT_ILSE,Ilse hat zu viel gegessen. Sie schläft länger und tiefer als sonst.,Ilse ate too much. She sleeps longer and deeper than usual.
+NOTE_LAUNE_VOLLMOND_ILSE,"Vollmond. Sie träumt wild, und es gibt mehr Kristalle.","Full moon. She dreams wildly, and there are more crystals."
+NOTE_LAUNE_ERKAELTET_ILSE,"Ilse ist erkältet. Ihr Atem stockt, achte auf ihr Herz.","Ilse has a cold. Her breath falters, so listen to her heart."
+NOTE_EULE_ILSE,"Eine Eule! Verscheuche sie, ihr Ruf macht Ilse unruhig.","An owl! Shoo it away, its call makes Ilse restless."
+NOTE_REDE_ILSE,"Sie redet im Schlaf und verrät, wie es weitergeht.",She talks in her sleep and gives away what comes next.
+NOTE_HERZSTEIN_ILSE,"Ein Herzstein! Es gibt sie nur, wenn du kurz vor dem Erwachen weiter abbaust.",A heartstone! They only appear if you keep mining when she is about to wake.
+NOTE_SAMMLER_ILSE,"Beim Zucken fällt Gold herunter. Die Hälfte bleibt unten liegen, ein Sammler liest sie auf.","Twitches shake gold off her. Half of it stays on the ground, and a gatherer can pick it up."
+HINT_QUIET_ILSE,"Leise, sie schläft noch! Bleibt es dabei, gibt es {0:0} % Bonus auf das Lager.\n","Quiet, she is still asleep! If she stays that way, storage earns a {0:0} % bonus.\n"
+WOKE_TITLE_ILSE,Sie ist aufgewacht!,She woke up!
+RESULT_LEFT_ILSE,Blieb auf ihr liegen,Left on her
+INFO_GLOCKE_ILSE,Macht sie sofort unruhiger und öffnet kurz eine Kristallader. Zweimal je Lauf.,Makes her restless at once and opens a crystal vein for a while. Twice per run.
+INFO_SPIELUHR_ILSE,"Rettung, wenn es eng wird. Danach schläft sie länger tief, ehe der Morgen kommt.","A rescue when things get tight. She also sleeps deeply for longer before morning."
+INFO_SEILBAHN_ILSE,"Bringt von selbst und fast lautlos Gold ins Lager, auch wenn sie aufwacht. Eine je Zone.","Brings gold to the storehouse on its own and almost silently, even when she wakes. One per zone."
+INFO_BEIN_ILSE,"Weiter Weg, dafür mehr Kristalle, und sie zuckt dort selten.","A long trip, but more crystals, and she rarely twitches there."
+INFO_TAKTBOHRER_ILSE,"Schlägt mit ihrem Herzen. Je unruhiger sie schläft, desto mehr bringt er.","Strikes with her heartbeat. The more restless her sleep, the more it yields."
+INFO_SCHLAFMITTEL_ILSE,"Sie schläft anderthalb Minuten lang ruhiger, auch bei Lärm. Einmal je Nacht.","She sleeps more calmly for a minute and a half, even with noise. Once per night."
+INFO_FEDER_ILSE,"Kitzelt eine Zone. Dort zuckt sie gleich, und eine Ader platzt auf. Zweimal je Nacht.","Tickles a zone. She twitches there at once, and a vein bursts open. Twice per night."
+INFO_VORHAENGE_ILSE,Der Morgen macht sie erst später unruhig.,Morning makes her restless only later.
+INFO_TRAUMFAENGER_ILSE,Träume regen sie weniger auf.,Dreams stir her less.
+INFO_HERZ_ILSE,"Über ihrem Herzen bringt der Taktbohrer mehr als doppelt so viel.","Above her heart the beat drill brings more than twice as much."
+INFO_OHR_ILSE,"Hier findest du immer Kristalle. Aber sie hört jeden Schlag, also nimm nur wenige Hacken.","You always find crystals here. But she hears every blow, so bring only a few pickaxes."
+INFO_BART_ILSE,"Den gibt es nur bei Brom. Die Haare schlucken den Lärm, aber Wagen brauchen lange.","Only Brom has one. The hair swallows the noise, but carts take long."
+INFO_KLETTERSEIL_ILSE,"Damit kommst du bei Brom hinauf zu den Augen, wo die meisten Kristalle wachsen.","On Brom it takes you up to the eyes, where most of the crystals grow."
+HINT_DIG_ILSE,"Auf der Riesin Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\n{0} schaltet alle Bohrer. Mit {1} und {2} fährst du an ihr entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\n{0} toggles all drills. {1} and {2} move along her, the mouse wheel zooms. Only gold in storage counts."
+HINT_DIG_PAD_ILSE,"Auf der Riesin A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihr entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along her. Only gold in storage counts."

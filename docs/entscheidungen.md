@@ -278,3 +278,16 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Wege | Rampe zum Bart, Seilzug zu Herz und Augen, Turm nur zum Ohr | Türme würden sein Gesicht verdecken, und daran liest man seinen Schlaf. |
 | Wegweiser | je Seite höchstens drei | Mit acht Zonen wäre der Rand voll. |
 | Seilbahnen | weiter höchstens zwei | Wer eine zum Bart stellt, muss sie woanders weglassen. |
+
+## 24.12.2026, Ilse, die zweite Riesin
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Körper | Broms Körperbau mit eigenen Farben, Kleidung und Kopf | Wege, Zonen und Aufstehen gelten so für alle Riesen. |
+| Schlaf | Zyklus 90 Sekunden (Brom 180), Ruhewert 10 bis 55, zuckt bei 55 und 75 | Der Schlaf wechselt schneller, und man muss öfter hinhören. |
+| Zeichen | dieselben Phasengrenzen wie bei Brom | Was man bei Brom gelernt hat, gilt weiter. |
+| Ertrag | im Simulator 30 bis 38 % mehr als Brom | Mehr Gold für mehr Aufmerksamkeit. Nichtstun bringt höchstens 70 % der besten Spielweise. |
+| Zonen | Zopf von Anfang an, Hand, Bein, Herz und Ohr gelten nach dem Kauf für beide | Niemand soll dieselbe Zone zweimal bezahlen. Bart und Augen gibt es nur bei Brom. |
+| Weg zu ihr | 14.000 Gold, danach vor jeder Nacht frei wählbar | Im Simulator nach 7 (mutig) bis 9 Nächten (vorsichtig). |
+| Spielzeit | 3,1 bis 4,8 Stunden, bis alles gekauft ist | Liegt noch im Ziel. Mit Orm müssen die späten Preise steigen, weil der mutige Spieler schon an der unteren Grenze liegt. |
+| Texte | eigene Fassungen mit „sie“, Schlüssel mit `_ILSE` am Ende | Fehlt eine Fassung, gilt der Text von Brom. |

@@ -119,7 +119,7 @@ public static class Keys
     }
 
     /// <summary>Kurze Anleitung mit den Tasten, die gerade gelten.</summary>
-    public static string DigHint() => string.Format(TranslationServer.Translate("HINT_DIG").ToString(), Label(Drills), Label(Left), Label(Right));
+    public static string DigHint() => string.Format(TranslationServer.Translate(Session.Words("HINT_DIG")).ToString(), Label(Drills), Label(Left), Label(Right));
 
     private static Dictionary<string, Key> Defaults() => All.ToDictionary(a => a.Action, a => a.Fallback);
 }

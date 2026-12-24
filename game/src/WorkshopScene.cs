@@ -14,7 +14,7 @@ public partial class WorkshopScene : Control
     private const double BreathSeconds = 7;
 
     private readonly Dictionary<string, OfferCard> _offers = [];
-    private readonly GiantView _giant = new();
+    private GiantView _giant = new();
     private readonly Label _gold = Style.Title("0", 38);
     private readonly Label? _hearts = Session.Full ? Style.Title("0", 38) : null;
     private readonly List<(Button Tab, HBoxContainer Page)> _pages = [];
@@ -22,6 +22,7 @@ public partial class WorkshopScene : Control
     private readonly Label _name = Style.Text("", 24, Style.Ink), _info = Style.Text("", 17, Style.Ink), _state = Style.Text("", 16, new Color(0.45f, 0.22f, 0.12f));
     private readonly TextureRect _picture = Style.Icon("symbol_hacke", 72);
     private readonly Options _options = new(null, "OPTIONS_TITLE");
+    private readonly Label _mood = Style.Text("", Session.Full ? 17 : 20, Style.Ink);
     private Button _start = null!;
     private string _shown = "";
     private float _shownGold;
@@ -45,9 +46,8 @@ public partial class WorkshopScene : Control
         _gold.HorizontalAlignment = HorizontalAlignment.Right;
         // Zwischen Titel und Gold hängt der Zettel mit der Laune der nächsten Nacht.
         var tonight = Style.Text("TONIGHT", 15, new Color(0.45f, 0.22f, 0.12f));
-        var mood = Style.Text($"NOTE_LAUNE_{Session.Profile.Mood?.ToUpperInvariant()}", 20, Style.Ink);
-        tonight.HorizontalAlignment = mood.HorizontalAlignment = HorizontalAlignment.Center;
-        var news = Style.Panel("pergament", 16, 10, Style.Row<VBoxContainer>(0, tonight, mood));
+        tonight.HorizontalAlignment = _mood.HorizontalAlignment = HorizontalAlignment.Center;
+        var news = Style.Panel("pergament", 16, 10, Style.Row<VBoxContainer>(0, tonight, _mood));
         (news.SizeFlagsVertical, news.Visible) = (SizeFlags.ShrinkCenter, Session.Data.Moods.Any(m => m.Key == Session.Profile.Mood));
         var space = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         // Titel und Gold liegen über dem Bild und nehmen den Regalen keinen Platz weg.
@@ -64,7 +64,7 @@ public partial class WorkshopScene : Control
 
         var data = Session.Data;
         var columns = Page(page);
-        Column(columns, "EQUIPMENT", data.Machines.Keys.Append(data.Cart.Key));
+        Column(columns, "EQUIPMENT", [.. data.Machines.Keys, data.Cart.Key, .. Session.Full ? data.Balance.Giants.Select(g => g.Key).Prepend(data.Giant.Key) : []]);
         Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key));
         columns = Session.Full ? Page(page) : columns;
         foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
@@ -212,7 +212,17 @@ public partial class WorkshopScene : Control
         foreach (var key in keys)
         {
             var card = _offers[key] = new OfferCard(key);
-            card.Pressed += () => Buy(key);
+            card.Pressed += () =>
+            {
+                if (OfferCard.Visitable(key))
+                {
+                    Visit(key);
+                }
+                else
+                {
+                    Buy(key);
+                }
+            };
             card.MouseEntered += () => Describe(key);
             card.FocusEntered += () => Describe(key);
             card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -225,6 +235,7 @@ public partial class WorkshopScene : Control
         if (Session.Workshop.Check(Session.Profile, key) == Offer.Available)
         {
             Session.Update(Session.Workshop.Buy(Session.Profile, key));
+            ShowGiant();
             if (key == Session.Data.Balance.Finale.Key)
             {
                 GetTree().ChangeSceneToFile(Boot.FinaleScene);
@@ -241,8 +252,37 @@ public partial class WorkshopScene : Control
         }
     }
 
+    /// <summary>Auf einen anderen Riesen wechseln, zu dem der Weg schon offen ist.</summary>
+    private void Visit(string giant)
+    {
+        Session.Update(Core.Meta.Workshop.Visit(Session.Profile, giant));
+        ShowGiant();
+        Refresh();
+        Describe(giant);
+        _offers[giant].Celebrate();
+        if (!Pad.Active)
+        {
+            _start.GrabFocus();
+        }
+    }
+
+    /// <summary>Hinter der Werkstatt schläft, wer als Nächstes dran ist.</summary>
+    private void ShowGiant()
+    {
+        if (_giant.Kind == Session.Giant)
+        {
+            return;
+        }
+
+        var parent = _giant.GetParent();
+        _giant.QueueFree();
+        _giant = new GiantView();
+        parent.AddChild(_giant);
+    }
+
     private void Refresh()
     {
+        _mood.Text = Session.Words($"NOTE_LAUNE_{Session.Profile.Mood?.ToUpperInvariant()}");
         if (_hearts is not null)
         {
             _hearts.Text = Session.Profile.Hearts.ToString();
@@ -266,9 +306,10 @@ public partial class WorkshopScene : Control
         var (shop, profile) = (Session.Workshop, Session.Profile);
         _picture.Texture = Style.Picture($"symbol_{OfferCard.Picture(key)}");
         _name.Text = Tr($"ITEM_{key.ToUpperInvariant()}");
-        _info.Text = Tr($"INFO_{key.ToUpperInvariant()}");
+        _info.Text = Tr(Session.Words($"INFO_{key.ToUpperInvariant()}"));
         _state.Text = shop.Check(profile, _shown) switch
         {
+            Offer.Owned when OfferCard.IsGiant(key) => Tr(OfferCard.Visitable(key) ? Pad.Active ? "GIANT_VISIT_PAD" : "GIANT_VISIT" : "GIANT_TONIGHT"),
             Offer.Available => Tr(Pad.Active ? "OFFER_BUY_PAD" : "OFFER_BUY"),
             Offer.TooExpensive => Missing(shop.Price(profile, key) - profile.Gold, shop.Hearts(key) - profile.Hearts),
             Offer.Locked => OfferCard.Needs(this, key),

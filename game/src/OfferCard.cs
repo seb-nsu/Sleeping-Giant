@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using SleepingGiant.Core;
 using SleepingGiant.Core.Meta;
 
 namespace SleepingGiant;
@@ -48,7 +49,12 @@ public partial class OfferCard : Button
     }
 
     /// <summary>Name des Symbols. Zonen heißen im Bild anders als im Angebot.</summary>
-    public static string Picture(string key) => Session.Data.Balance.ZoneOffers.Any(z => z.Key == key) ? $"zone_{key}" : key;
+    public static string Picture(string key) => Session.Data.Balance.ZoneOffers.Any(z => z.Key == key) ? $"zone_{key}" : key == GameData.FirstGiant ? "zone_kopf" : key;
+
+    public static bool IsGiant(string key) => key == GameData.FirstGiant || Session.Data.Balance.Giants.Any(g => g.Key == key);
+
+    /// <summary>Der Weg zu diesem Riesen ist offen, aber die nächste Nacht spielt auf einem anderen.</summary>
+    public static bool Visitable(string key) => IsGiant(key) && Session.Giant != key && Session.Profile.OpenGiants().Contains(key);
 
     public static int Owned(string key) =>
         key == Session.Data.Cart.Key ? Session.Profile.Carts : Session.Profile.Machines.GetValueOrDefault(key);
@@ -70,6 +76,7 @@ public partial class OfferCard : Button
         {
             Offer.Available or Offer.TooExpensive => ((int)shop.Price(profile, _key)).ToString(),
             Offer.Locked => "",
+            _ when IsGiant(_key) => Tr(Visitable(_key) ? "GIANT_OPEN" : "GIANT_TONIGHT"),
             _ => Tr(owned > 0 ? "OFFER_FULL" : "OFFER_OWNED"),
         };
         _price.AddThemeFontSizeOverride("font_size", buyable ? 22 : 16);
@@ -80,7 +87,7 @@ public partial class OfferCard : Button
             _ => new Color(0.72f, 0.86f, 0.52f),
         });
         _name.AddThemeColorOverride("font_color", offer is Offer.Locked or Offer.TooExpensive ? Style.Faded : Style.Paper);
-        _badge.Visible = !buyable;
+        _badge.Visible = !buyable && !Visitable(_key);
         _badge.Texture = Style.Picture(offer == Offer.Locked ? "symbol_schloss" : "symbol_haken");
         _icon.Modulate = offer switch
         {
@@ -88,7 +95,7 @@ public partial class OfferCard : Button
             Offer.TooExpensive => new Color(0.72f, 0.70f, 0.72f),
             _ => Colors.White,
         };
-        Disabled = offer != Offer.Available;
+        Disabled = offer != Offer.Available && !Visitable(_key);
         AddThemeStyleboxOverride("disabled", Style.ButtonFrame(offer is Offer.Locked or Offer.TooExpensive ? "knopf_aus" : "knopf_moos"));
     }
 

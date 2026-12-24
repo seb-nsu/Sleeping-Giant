@@ -10,7 +10,7 @@ public partial class FinaleScene : Control
 {
     private const float Climbed = 9, Opens = 14, End = 19, OpenTo = 1;
 
-    private readonly GiantView _giant = new();
+    private readonly GiantView _giant = new() { Kind = "brom" };
     private readonly Scenery _scenery = new();
     private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, RotationDegrees = new Vector3(-14, 0, 0) };
     private readonly Label _caption = Style.Text("", 26, Style.Ink);

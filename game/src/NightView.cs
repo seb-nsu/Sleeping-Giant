@@ -13,7 +13,7 @@ public partial class NightView : Node3D
     private static readonly Dictionary<string, Vector2> Perches = new()
     {
         ["brustkorb"] = new(1.5f, 1.55f), ["schulter"] = new(4.05f, 1.3f), ["hand"] = new(-1.65f, 2.15f), ["bein"] = new(-5.95f, 0.6f),
-        ["herz"] = new(2.02f, 0.05f), ["bart"] = new(6.32f, 0.05f), ["augen"] = new(6.95f, 0.05f), ["ohr"] = new(6.45f, 0.3f),
+        ["herz"] = new(2.02f, 0.05f), ["bart"] = new(6.32f, 0.05f), ["zopf"] = new(7.05f, 2.15f), ["augen"] = new(6.95f, 0.05f), ["ohr"] = new(6.45f, 0.3f),
     };
 
     // Woher die Sternschnuppe kommt. Flach und vor dem Körper, damit man sie über den Bauch ziehen sieht.
@@ -32,12 +32,12 @@ public partial class NightView : Node3D
     /// <summary>Wo die Eule sitzt oder gerade landet, null ohne Eule.</summary>
     public Vector3? OwlPosition => _owl.Visible && _left >= LeaveSeconds ? _owl.GlobalPosition + Vector3.Up * 0.2f : null;
 
-    public void Setup(GiantView giant, MineView mine, NightRule rule)
+    public void Setup(GiantView giant, MineView mine, NightRule rule, IEnumerable<string> zones)
     {
         (_giant, _mine, _rule) = (giant, mine, rule);
-        foreach (var (zone, at) in Perches)
+        foreach (var zone in zones)
         {
-            _perches[zone] = mine.Stand(zone, at);
+            _perches[zone] = mine.Stand(zone, Perches[zone]);
         }
 
         AddChild(_owl);

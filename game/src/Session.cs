@@ -21,15 +21,26 @@ public static class Session
 
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
-    public static GameData Data { get; } = GameData.Load(ReadData, "brom", Full);
+    /// <summary>Spieldaten je Riese.</summary>
+    private static readonly System.Collections.Generic.IReadOnlyDictionary<string, GameData> All = GameData.LoadAll(ReadData, Full);
+
+    /// <summary>Spieldaten von Brom. Preise und Angebote gelten für alle Riesen.</summary>
+    public static GameData Data { get; } = All[GameData.FirstGiant];
+
+    /// <summary>Auf diesem Riesen spielt die nächste Nacht.</summary>
+    public static string Giant => Workshop.Tonight(Profile).Giant.Key;
+
+    /// <summary>Textschlüssel für den Riesen dieser Nacht. Ilse ist eine Sie, dafür haben manche Texte eine eigene Fassung mit _ILSE am Ende.</summary>
+    public static string Words(string key) =>
+        Giant != GameData.FirstGiant && $"{key}_{Giant.ToUpperInvariant()}" is var own && TranslationServer.Translate(own).ToString() != own ? own : key;
 
     /// <inheritdoc cref="GameData.Hash"/>
-    public static string DataHash { get; } = GameData.Hash(ReadData, "brom", Full);
+    public static string DataHash { get; } = GameData.Hash(ReadData, Full);
 
     /// <summary>Ab dieser Unruhe beginnt die Schlafphase. Danach richten sich alle Zeichen, die man sieht und hört.</summary>
-    public static float Threshold(string phase) => (float)Data.Giant.Phases.First(p => p.Key == phase).From;
+    public static float Threshold(string phase) => (float)Workshop.Tonight(Profile).Giant.Phases.First(p => p.Key == phase).From;
 
-    public static Workshop Workshop { get; } = new(Data);
+    public static Workshop Workshop { get; } = new(Data, All);
 
     public static Profile Profile { get; private set; } = Test?.Profile(Data, Workshop) ?? LoadProfile();
 

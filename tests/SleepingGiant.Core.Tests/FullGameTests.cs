@@ -53,7 +53,7 @@ public class FullGameTests
         Assert.Null(demo.Balance.Heartstones);
         Assert.Equal((0, 0), (demo.Balance.Salvage, demo.Balance.Finale.Hearts));
         Assert.Equal((8, 4, 30), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
-        Assert.NotEqual(GameData.Hash(RunEngineTests.Read, "brom", false), GameData.Hash(RunEngineTests.Read, "brom", true));
+        Assert.NotEqual(GameData.Hash(RunEngineTests.Read, false), GameData.Hash(RunEngineTests.Read, true));
     }
 
     [Theory]
@@ -231,6 +231,69 @@ public class FullGameTests
         var eyes = Data.ZoneCrystals["augen"];
         Assert.True(Data.ZoneCrystals.All(z => z.Key == "augen" || z.Value < eyes));
         Assert.Equal(0, Dug("augen", "hacke", 20).Crystals);
+    }
+
+    private static readonly IReadOnlyDictionary<string, GameData> Giants = GameData.LoadAll(RunEngineTests.Read, true);
+    private static readonly Workshop Both = new(Giants["brom"], Giants);
+
+    [Fact]
+    public void Demo_HasOnlyBrom()
+    {
+        Assert.Equal(["brom"], GameData.LoadAll(RunEngineTests.Read, false).Keys);
+        Assert.Equal(["brom", "ilse"], Giants.Keys);
+    }
+
+    [Fact]
+    public void Ilse_IsBoughtOnce_ThenYouChooseEachNight()
+    {
+        var profile = Both.NewProfile() with { Gold = Both.Price(Both.NewProfile(), "ilse") };
+        Assert.Throws<InvalidOperationException>(() => Workshop.Visit(profile, "ilse"));
+        Assert.Equal(Offer.Owned, Both.Check(profile, "brom"));
+
+        var bought = Both.Buy(profile, "ilse");
+        Assert.Equal((0, "ilse", Offer.Owned), (bought.Gold, bought.Giant, Both.Check(bought, "ilse")));
+        Assert.Equal(["brustkorb", "schulter", "zopf"], Both.Prepare(bought).Data.Giant.Zones.Select(z => z.Key));
+        Assert.Equal("ilse", Profile.Load(bought.Save()).Giant);
+
+        var back = Workshop.Visit(bought, "brom");
+        Assert.Equal(["brustkorb", "schulter"], Both.Prepare(back).Data.Giant.Zones.Select(z => z.Key));
+    }
+
+    [Fact]
+    public void Ilse_HasNeitherBeardNorEyes_ButSharesTheOtherZones()
+    {
+        var profile = Both.NewProfile() with { Zones = ["hand", "bart"], Climbed = true, Giants = ["ilse"], Giant = "ilse" };
+        Assert.Equal(["brustkorb", "schulter", "zopf", "hand"], Both.Prepare(profile).Data.Giant.Zones.Select(z => z.Key));
+    }
+
+    [Fact]
+    public void LastNight_SkipsZonesTheOtherGiantDoesNotHave()
+    {
+        var profile = Both.NewProfile() with { Machines = new Dictionary<string, int> { ["bohrer"] = 2 }, Giants = ["ilse"], Giant = "ilse" };
+        var engine = Both.Prepare(profile);
+        var night = new Layout([new Placement("bohrer", "bart"), new Placement("bohrer", "schulter")], ["bart"]);
+        var state = engine.Start(1, false);
+        var next = engine.Step(state, [.. night.Repeat(state)]).State;
+        Assert.Equal(["schulter"], next.Machines.Select(m => m.ZoneKey));
+    }
+
+    [Fact]
+    public void OldSave_WithoutGiants_StartsOnBrom()
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(Both.NewProfile().Save())!.AsObject();
+        node.Remove("giants");
+        node.Remove("giant");
+        var profile = Profile.Load(node.ToJsonString());
+        Assert.Equal(("brom", 1), (profile.Giant, profile.OpenGiants().Count()));
+    }
+
+    [Fact]
+    public void Ilse_ChangesHerSleepFasterThanBrom()
+    {
+        Assert.Equal(Giants["brom"].Giant.Cycle.Seconds / 2, Giants["ilse"].Giant.Cycle.Seconds);
+        Assert.True(Giants["ilse"].PhaseYield.All(p => p.Value > Giants["brom"].PhaseYield[p.Key]));
+        // Beide teilen die Grenzen der Phasen, sonst würden die Zeichen nicht mehr stimmen, die man bei Brom gelernt hat.
+        Assert.Equal(Giants["brom"].Giant.Phases, Giants["ilse"].Giant.Phases);
     }
 
     [Fact]

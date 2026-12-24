@@ -1,0 +1,34 @@
+{
+  "id": 2,
+  "key": "ilse",
+  "startUnrest": 20,
+  "cycle": { "seconds": 90, "low": 10, "high": 55 },
+  "pull": 0.0667,
+  "dream": { "chancePerSecond": 0.0133, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
+  "phases": [
+    { "key": "tief", "from": 0, "yield": 2.2, "crystals": 0 },
+    { "key": "unruhig", "from": 40, "yield": 3.4, "crystals": 0 },
+    { "key": "traum", "from": 65, "yield": 4.0, "crystals": 0.35 },
+    { "key": "schwelle", "from": 85, "yield": 6.4, "crystals": 0.35 }
+  ],
+  "twitchAt": [55, 75],
+  "twitch": { "omenSeconds": 3, "rearmBelow": 10 },
+  "wake": { "at": 100, "standUpSeconds": 12 },
+  "breath": { "calmSeconds": 5, "wildSeconds": 1.5, "holdChance": 0.35, "holdFactor": 0.15 },
+  "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 20 },
+  "turnOver": null,
+  "zones": [
+    { "key": "brustkorb", "noise": 0.667, "twitchWeight": 1, "cartSeconds": 8, "crystals": 1, "traits": ["atemtakt"] },
+    { "key": "schulter", "noise": 0.667, "twitchWeight": 1.5, "cartSeconds": 10, "crystals": 1, "traits": ["zuckt_oft"] },
+    { "key": "zopf", "noise": 0.4, "twitchWeight": 2, "cartSeconds": 9, "crystals": 1.5, "traits": ["zuckt_oft"] },
+    { "key": "hand", "noise": 0.8, "twitchWeight": 1, "cartSeconds": 6, "crystals": 1.5, "traits": ["schliesst_sich"] },
+    { "key": "bein", "noise": 0.6, "twitchWeight": 0.5, "cartSeconds": 12, "crystals": 1.5, "traits": ["zuckt_selten"] },
+    { "key": "herz", "noise": 0.667, "twitchWeight": 1.5, "cartSeconds": 10, "crystals": 1, "traits": ["herztakt"] },
+    { "key": "ohr", "noise": 1.4, "twitchWeight": 1, "cartSeconds": 10, "crystals": 1, "leastCrystals": 0.9, "traits": [] }
+  ],
+  "moods": [
+    { "key": "satt", "cycleSeconds": 1.5, "cycleHigh": 0.8, "dreams": 0.5, "crystals": 1, "noise": 0.9, "breathHolds": false },
+    { "key": "vollmond", "cycleSeconds": 1, "cycleHigh": 1, "dreams": 2.5, "crystals": 1.4, "noise": 1, "breathHolds": false },
+    { "key": "erkaeltet", "cycleSeconds": 1, "cycleHigh": 1.1, "dreams": 1, "crystals": 1.1, "noise": 0.9, "breathHolds": true }
+  ]
+}

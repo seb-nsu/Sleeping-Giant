@@ -1,7 +1,7 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|weg]
-// „zonen“ und „weg“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg]
+// „zonen“, „riesen“ und „weg“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
 using GiantCore.Random;
@@ -25,7 +25,7 @@ using var csv = new StreamWriter(Path.Combine(Option("out", "sim-out"), "bots.cs
 csv.WriteLine("riese;wagen;seilbahnen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
 var allRuns = Enumerable.Range(0, runs).ToArray();
 
-foreach (var giant in !demo ? Array.Empty<string>().Order() : Directory.GetFiles(Path.Combine(folder, "giants"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order())
+foreach (var giant in !demo ? Array.Empty<string>() : [GameData.FirstGiant])
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), giant);
     var stock = data.Balance.Reference;
@@ -163,6 +163,11 @@ if (only is "" or "voll" or "zonen")
     MeasureFullGame();
 }
 
+if (only is "" or "voll" or "riesen")
+{
+    MeasureGiants();
+}
+
 if (only is "" or "voll" or "weg")
 {
     MeasureWay();
@@ -268,27 +273,74 @@ void MeasureFullGame()
     }
 }
 
+// Weitere Riesen gegen Brom mit derselben Ausrüstung: Dort gibt es mehr zu holen, aber auch dort muss man zuhören.
+void MeasureGiants()
+{
+    var giants = GameData.LoadAll(name => File.ReadAllText(Path.Combine(folder, name)), true);
+    var stock = giants[GameData.FirstGiant].Balance.Reference;
+    var stages = new[]
+    {
+        ("früh", new Loadout(stock.Machines, 3, ["glocke"])),
+        ("spät", new Loadout(new Dictionary<string, int>(stock.Machines) { ["hacke"] = 6, ["bohrer"] = 6, ["daempfer"] = 3, ["seilbahn"] = 2, ["sammler"] = 2, ["taktbohrer"] = 3 }, 9, ["glocke", "spieluhr"])),
+    };
+    Console.WriteLine("\n| Riese | Ausrüstung | Gold/min | gegenüber Brom | Bohrgrenze | Rückzug | Erwachen | Nichtstun | vorsichtig | blinde Gier |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|");
+    foreach (var (stage, loadout) in stages)
+    {
+        var before = 0.0;
+        foreach (var (key, data) in giants)
+        {
+            string[] zones = stage == "früh" ? [.. data.Balance.Zones] : [.. data.Balance.Zones, "hand"];
+            var engine = new RunEngine(data.WithZones(zones), loadout);
+            var best = new[] { 60, 65, 70, 75, 80, 85, 90 }.SelectMany(limit => new[] { 540.0, 600, 660 }.Select(at => new Plan(limit, LeaveAt: at)))
+                .Select(plan => (Plan: plan, Result: Measure($"{stage}, Leser {plan.Limit}, Rückzug {plan.LeaveAt}", engine, loadout.Carts, key, plan))).MaxBy(r => r.Result.Gold);
+            var gold = best.Result.Gold;
+            var idle = Enumerable.Range(1, 5).Max(drills => Measure($"{stage}, Nichtstun {drills}", engine, loadout.Carts, key, new Plan(double.PositiveInfinity, Drills: drills)).Gold) / gold;
+            var careful = Measure($"{stage}, vorsichtig", engine, loadout.Carts, key, new Plan(40, LeaveAt: 660)).Gold / gold;
+            var greedy = Measure($"{stage}, blinde Gier", engine, loadout.Carts, key, new Plan(double.PositiveInfinity)).Gold / gold;
+            before = key == GameData.FirstGiant ? gold : before;
+            Console.WriteLine($"| {key} | {stage} | {gold:0} | {100 * gold / before:0} % | {best.Plan.Limit} | {best.Plan.LeaveAt:0} s | {best.Result.Woke:0} % | {100 * idle:0} % | {100 * careful:0} % | {100 * greedy:0} % |");
+            if (key == GameData.FirstGiant)
+            {
+                continue;
+            }
+
+            Goal(gold / before is >= 1.15 and <= 1.6, $"{key} bringt {stage} {100 * gold / before:0} % von Brom (Ziel 115 bis 160 %)");
+            Goal(best.Plan.Limit <= 85 && idle <= 0.7 && careful <= 0.7 && greedy <= 0.8, $"{key}, {stage}: Zuhören lohnt sich zu wenig");
+        }
+    }
+
+    void Goal(bool ok, string message)
+    {
+        if (!ok)
+        {
+            failed.Add($"Riesen: {message}");
+        }
+    }
+}
+
 // Der ganze Weg im fertigen Spiel, bis alles gekauft ist, mit dem Kletterseil unterwegs.
 void MeasureWay()
 {
-    var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), "brom", true);
+    var giants = GameData.LoadAll(name => File.ReadAllText(Path.Combine(folder, name)), true);
+    var data = giants[GameData.FirstGiant];
     // Der ganze Weg: nach jeder Nacht das Billigste, zuletzt das Kletterseil. Workshop-Zeit wie im Rechenmodell.
-    var full = new Workshop(data);
-    var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Append(data.Balance.Finale.Key).ToArray();
-    Console.WriteLine("\n| Spieler | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|");
+    var full = new Workshop(data, giants);
+    var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Concat(data.Balance.Giants.Select(g => g.Key)).Append(data.Balance.Finale.Key).ToArray();
+    Console.WriteLine("\n| Spieler | Ilse ab Nacht | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|---:|");
     foreach (var (name, plan) in new[] { ("mutig", new Plan(65, true, true, 600, Potion: 480, Feather: 250, Hunt: 3)), ("vorsichtig", new Plan(50, true, true, 600, Potion: 480, Feather: 250, Hunt: 2)) })
     {
         var ways = Enumerable.Range(0, 24).AsParallel().Select(seed => Way(plan, (ulong)seed * 1000, seed == 0 && name == "mutig")).ToArray();
         var (hours, all) = (ways.Average(w => w.Hours), ways.Average(w => w.AllHours));
-        Console.WriteLine($"| {name} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} | {all:0.0} |");
+        Console.WriteLine($"| {name} | {ways.Average(w => w.Second):0.0} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} | {all:0.0} |");
+        Goal(ways.Average(w => w.Second) is >= 6 and <= 10, $"{name}: Der Weg zur zweiten Riesin ist nach {ways.Average(w => w.Second):0.0} Nächten offen (Ziel 6 bis 10)");
         Goal(all is >= 3 and <= 5, $"{name}: {all:0.0} Stunden, bis alles gekauft ist (Ziel 3 bis 5)");
         Goal(hours <= 0.85 * all, $"{name}: Das Kletterseil kommt erst nach {100 * hours / all:0} % des Wegs (höchstens 85 %), vom Augenbereich hat man dann wenig");
     }
 
-    (double Nights, double Hours, double Upgrades, double All, double AllHours) Way(Plan plan, ulong seed, bool tell)
+    (double Nights, double Hours, double Upgrades, double All, double AllHours, double Second) Way(Plan plan, ulong seed, bool tell)
     {
         var p = full.NewProfile();
-        double minutes = 0, nights = 0, hours = 0, upgrades = 0;
+        double minutes = 0, nights = 0, hours = 0, upgrades = 0, second = 0;
         while (p.Runs < 80 && goods.Any(w => full.Check(p, w) != Offer.Owned))
         {
             // Herzsteine sucht er erst, wenn der nächste Kauf welche braucht.
@@ -301,6 +353,7 @@ void MeasureWay()
             {
                 p = full.Buy(p, ware);
                 bought.Add(ware);
+                second = second == 0 && p.Giants is not null ? p.Runs : second;
                 if (ware == data.Balance.Finale.Key)
                 {
                     (nights, hours, upgrades) = (p.Runs, minutes / 60, p.Upgrades.Count);
@@ -313,7 +366,7 @@ void MeasureWay()
             }
         }
 
-        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60);
+        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60, second) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60, second);
     }
 
     void Goal(bool ok, string message)

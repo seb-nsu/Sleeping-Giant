@@ -36,6 +36,7 @@ public sealed class TestRun
     private readonly bool _lastNight;
     private readonly double _retreatAt;
     private readonly string? _mood;
+    private readonly string? _giant;
     private readonly double _breath;
     private static int StepCount => Session.Full ? 23 : 22;
     private readonly bool _finaleTest;
@@ -66,6 +67,7 @@ public sealed class TestRun
         _lastNight = args.Contains("--letzte-nacht");
         _breath = Number("bild-atem", -1);
         _mood = Value("laune");
+        _giant = Value("riese");
         _retreatAt = Number("rueckzug", -1);
         HidesHud = args.Contains("--ohne-leiste");
         _picture = Value("bild");
@@ -111,6 +113,7 @@ public sealed class TestRun
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
             Mood = _mood,
+            Giants = _giant is not null ? [_giant] : _clicks && Session.Full ? ["ilse"] : null, Giant = _giant ?? GameData.FirstGiant,
         };
     }
 
@@ -289,6 +292,17 @@ public sealed class TestRun
             case 10 when _clicks:
                 Mouse(scene, offer("handschuhe"), true);
                 Mouse(scene, offer("handschuhe"), false);
+                break;
+            case 12 when _clicks && Session.Full:
+                offer("ilse");
+                break;
+            case 14 when _clicks && Session.Full:
+                Mouse(scene, offer("ilse"), true);
+                Mouse(scene, offer("ilse"), false);
+                break;
+            case 18 when _clicks && Session.Full && Session.Giant != "ilse":
+                GD.PrintErr("ERROR: Klick-Test: Klick auf Ilse wechselt nicht zu ihr");
+                Music.Quit(scene, 1);
                 break;
             case 10:
                 Photograph(scene);

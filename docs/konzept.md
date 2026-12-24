@@ -57,7 +57,7 @@ Eine Partie besteht aus Läufen auf einem Riesen und der Werkstatt dazwischen. D
 | Riese | Schlaf | Besonderheit | Freigeschaltet nach |
 | --- | --- | --- | --- |
 | Brom | ruhig, lange Zyklen (120 s) | Lernriese, wenige Bewegungen | Start |
-| Ilse | unruhig, kurze Zyklen (60 s) | zuckt oft, viele freigelegte Adern | etwa 8 Läufen |
+| Ilse (eingebaut) | unruhig, halb so lange Zyklen wie Brom | zuckt oft, rund ein Drittel mehr Gold, eigene Zone Zopf | etwa 8 Läufen (14.000 Gold) |
 | Orm | Träumer, Zyklen 90 s | dreht sich oft um, Zonen wechseln | etwa 18 Läufen |
 
 Alle Zykluswerte sind \[Startwert\]. **Finale \[Fest\]:** Orm wird absichtlich geweckt. Während er aufsteht (etwa 60 Sekunden), öffnet sich der Weg zur Herzkammer. Wer dort Gold sichert und rechtzeitig herauskommt, sieht den Abspann. Danach gibt es Herausforderungen (feste Startwerte, Bestenliste) und Bestzeiten.
@@ -413,7 +413,8 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Demo, Technik | Reste aus dem Export (`.pdb`-Dateien bleiben bis zum Spieltest für lesbare Fehlerberichte); im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian |
 | Fertiges Spiel (eingebaut am 24.12.2026) | Herzsteine, Sammler, Taktbohrer, Klemmkeil, Schlafmittel, Feder und 20 weitere Verbesserungen, getrennt von der Demo |
 | Fertiges Spiel (eingebaut am 24.12.2026) | Zonen Ohr, Bart, Augen und Herz auf Brom |
-| Fertiges Spiel | Ilse und Orm mit ihren Zonen, Kissen, Umdrehen, gemeinsames Finale, zuletzt der Abspann |
+| Fertiges Spiel (eingebaut am 24.12.2026) | Ilse mit der Zone Zopf |
+| Fertiges Spiel | Orm mit seinen Zonen, Kissen, Umdrehen, gemeinsames Finale, zuletzt der Abspann |
 | Demo, Lizenzen (eingebaut am 24.12.2026) | Ton-Modelle in der Lizenzliste |
 | Vor dem Verkauf | Sebastian registriert sich bei Stability AI. Das verlangt die Community License (Abschnitt III) bei kommerzieller Nutzung |
 | Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |

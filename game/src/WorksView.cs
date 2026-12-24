@@ -23,11 +23,11 @@ public partial class WorksView : Node3D
     private static readonly Dictionary<string, Vector2> Feet = new()
     {
         ["brustkorb"] = new(0.45f, 2.95f), ["schulter"] = new(2.35f, 2.6f), ["bein"] = new(-4.45f, 1.75f), ["hand"] = new(-0.35f, 3.2f),
-        ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f),
+        ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["zopf"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f),
     };
 
     // Dort führt kein Turm hinauf: eine Rampe, und wo es steil ist, ein Seil. Mehr Türme würden sein Gesicht verdecken.
-    private static readonly HashSet<string> Ramps = ["hand", "bart"], Lines = ["herz", "augen"];
+    private static readonly HashSet<string> Ramps = ["hand", "bart", "zopf"], Lines = ["herz", "augen"];
 
     // Leitern: Zone, der die Spitze folgt, Fuß (x, z), Körperteil unter dem Fuß oder null für den Boden, Spitze (x, z).
     private static readonly (string Zone, Vector2 Foot, string? On, Vector2 Top)[] Ladders =
