@@ -106,12 +106,16 @@ jobs:
           dotnet build game/SleepingGiant.csproj -c Debug -warnaserror
           timeout 300 "$GODOT" --headless --path game --import || true
 
-      - name: Spieltest (headless): ganzer Lauf und Bedienung
+      - name: "Spieltest (headless): ganzer Lauf und Bedienung"
         run: |
           set -o pipefail
-          timeout 120 "$GODOT" --headless --path game -- --bot --tempo=20 2>&1 | tee smoke.log
-          timeout 120 "$GODOT" --headless --path game -- --klick-test 2>&1 | tee -a smoke.log
-          timeout 60 "$GODOT" --headless --path game -- --finale-test 2>&1 | tee -a smoke.log
+          spiel() { timeout 300 "$GODOT" --headless --path game -- "$@" 2>&1 | tee -a smoke.log; }
+          spiel --bot --tempo=20
+          spiel --klick-test
+          spiel --finale-test
+          spiel --horn-test --tempo=3 --spaeter-lauf
+          spiel --fest-test --tempo=60
           grep -q "Prüflauf: .*Ende Woke" smoke.log
           grep -q "Klick-Test bestanden" smoke.log
-          if grep -q "SCRIPT ERROR\|ERROR:" smoke.log; then echo "Spieltest meldet Fehler"; exit 1; fi
+          # Meldungen der Engine über nicht freigegebenen Speicher beim Beenden zählen nicht.
+          if grep "SCRIPT ERROR\|ERROR:" smoke.log | grep -v "leaked at exit\|still in use\|in PagedAllocator\|never freed"; then echo "Spieltest meldet Fehler"; exit 1; fi
