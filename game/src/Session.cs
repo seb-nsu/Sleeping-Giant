@@ -12,13 +12,20 @@ namespace SleepingGiant;
 /// <summary>Spieldaten und Profil, gemeinsam für Lauf und Werkstatt. In Prüfläufen wird nichts gespeichert.</summary>
 public static class Session
 {
-    private const string DemoPath = "user://profil.json", BoardPath = "user://bestenliste.json";
+    private const string DemoPath = "user://profil.json", BoardFile = "user://bestenliste.json";
 
     /// <summary>Fertiges Spiel statt Demo. Der Export der Demo lässt voll.json weg, --demo tut im Editor so, als fehlte sie.</summary>
     public static bool Full { get; } = FileAccess.FileExists($"res://data/{GameData.FullData}") && !OS.GetCmdlineUserArgs().Contains("--demo");
 
-    private static readonly string SavePath = Full ? "user://profil-voll.json" : DemoPath;
-    private static readonly string OldPath = Full ? "user://profil-voll-alt.json" : "user://profil-alt.json";
+    /// <summary>
+    /// Nur zum Ausprobieren, gestartet über tools/testspiel.cmd (--testspiel): alle Riesen, das Horn und die Herausforderungen sind offen.
+    /// Eigene Dateien, der echte Spielstand und seine Bestenliste werden weder gelesen noch geschrieben.
+    /// </summary>
+    public static bool Playground { get; } = Full && OS.GetCmdlineUserArgs().Contains("--testspiel");
+
+    private static readonly string BoardPath = Playground ? "user://testspiel-bestenliste.json" : BoardFile;
+    private static readonly string SavePath = Playground ? "user://testspiel.json" : Full ? "user://profil-voll.json" : DemoPath;
+    private static readonly string OldPath = Playground ? "user://testspiel-alt.json" : Full ? "user://profil-voll-alt.json" : "user://profil-alt.json";
 
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
@@ -43,7 +50,7 @@ public static class Session
 
     public static Workshop Workshop { get; } = new(Data, All);
 
-    private static Profile _own = Test?.Profile(Data, Workshop) ?? LoadProfile();
+    private static Profile _own = Playground && Test is not null ? NewGame() : Test?.Profile(Data, Workshop) ?? LoadProfile();
 
     // Während einer Herausforderung spielt man mit geliehener Ausrüstung, der eigene Stand bleibt unberührt.
     private static Profile? _lent;
@@ -156,14 +163,22 @@ public static class Session
             }
         }
 
-        Update(Test?.Profile(Data, Workshop) ?? Workshop.NewProfile());
+        Update(Playground ? NewGame() : Test?.Profile(Data, Workshop) ?? NewGame());
     }
+
+    /// <summary>Neuer Spielstand. Im Testspiel ist genug da, um jede Nacht und das Finale sofort zu spielen; der Rest lässt sich kaufen.</summary>
+    private static Profile NewGame() => !Playground ? Workshop.NewProfile() : Workshop.NewProfile() with
+    {
+        Gold = 1_000_000, Hearts = 50, Runs = 5, Carts = 8, Horn = true, Won = true,
+        Machines = new Dictionary<string, int> { ["hacke"] = 4, ["bohrer"] = 4, ["daempfer"] = 2, ["seilbahn"] = 1 },
+        Tools = [.. Data.Tools.Keys], Upgrades = ["handschuhe", "grosse_wagen"], Zones = [.. Data.Balance.ZoneOffers.Select(z => z.Key)], Giants = [.. Data.Balance.Giants.Select(g => g.Key)],
+    };
 
     private static Profile LoadProfile()
     {
         if (!FileAccess.FileExists(SavePath))
         {
-            return Full ? FromDemo() : Workshop.NewProfile();
+            return Full && !Playground ? FromDemo() : NewGame();
         }
 
         try
@@ -176,7 +191,7 @@ public static class Session
             var backup = $"user://profil-defekt-{(long)Time.GetUnixTimeFromSystem()}.json";
             DirAccess.RenameAbsolute(SavePath, backup);
             GD.PushError($"{e.Message} Aufgehoben als {backup}, es beginnt ein neues Spiel.");
-            return Workshop.NewProfile();
+            return NewGame();
         }
     }
 

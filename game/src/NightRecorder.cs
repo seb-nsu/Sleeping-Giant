@@ -37,7 +37,7 @@ public sealed class NightRecorder(ulong seed)
 
     public void Write()
     {
-        if (_finished || _state is null || Session.Test is { WritesLog: false })
+        if (_finished || _state is null || Session.Playground || Session.Test is { WritesLog: false })
         {
             return;
         }

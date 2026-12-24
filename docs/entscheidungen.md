@@ -330,3 +330,4 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Medaillen | im Simulator über je 280 Spielweisen gesetzt (Flucht: 520): Gold in 2 bis 25 %, Silber in 25 bis 70 %, Bronze in 55 bis 99 % | Nichtstun reicht nirgends für Silber. Wie schwer es für Menschen ist, zeigt erst das Spielen. |
 | Bestenliste | fünf Plätze je Nacht, nur auf diesem Rechner, eigene Datei `bestenliste.json` | Online kommt laut E-05 erst nach der Veröffentlichung. |
 | Spätere Änderungen | Wer nach der Veröffentlichung Spieldaten ändert, macht alte Einträge unvergleichbar | Dann neue Schlüssel für die Herausforderungen vergeben. |
+| Testspiel | `tools\testspiel.cmd` öffnet Ilse, Orm, Horn und Herausforderungen sofort, mit eigenem Spielstand und eigener Bestenliste | Zum Prüfen, ohne vorher Stunden zu spielen. Im Spiel selbst weist nichts darauf hin, die Datei liegt nicht im Ordner der Fassung. |

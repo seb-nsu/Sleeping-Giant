@@ -53,7 +53,8 @@ public partial class TitleScene : Control
         _ask = Column(question, _no, Style.Button("TITLE_NEW_YES", "rot", StartOver));
         _ask.Visible = false;
 
-        var version = Style.Text(ProjectSettings.GetSetting("application/config/version").AsString(), 14, Style.Faded);
+        var version = Style.Text(ProjectSettings.GetSetting("application/config/version").AsString() + (Session.Playground ? " Testspiel" : ""), 14, Session.Playground ? Style.Gold : Style.Faded);
+        version.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         AddChild(version);
         version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 12);
 
