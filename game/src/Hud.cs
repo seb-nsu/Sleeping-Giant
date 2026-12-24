@@ -13,6 +13,7 @@ public partial class Hud : CanvasLayer
     private static readonly Dictionary<string, string> PadLabels = new()
     {
         ["hacke"] = "←", ["bohrer"] = "↑", ["wagen"] = "X", ["daempfer"] = "→", ["seilbahn"] = "↓", ["glocke"] = "LB", ["spieluhr"] = "RB",
+        ["sammler"] = "RT", ["taktbohrer"] = "RT", ["klemmkeil"] = "RT", ["schlafmittel"] = "RT", ["feder"] = "RT",
     };
 
     private readonly Dictionary<string, ToolSlot> _tools = [];
@@ -156,6 +157,14 @@ public partial class Hud : CanvasLayer
         _shownNote = null;
     }
 
+    /// <summary>Das nächste Fach, das gerade etwas tut. Damit wandern die Schultertasten des Gamepads durch die Leiste.</summary>
+    public string? NextTool(string? from, int step)
+    {
+        var free = _tools.Where(t => t.Value is { Visible: true, Disabled: false }).Select(t => t.Key).ToList();
+        var at = from is null ? -1 : free.IndexOf(from);
+        return free.Count == 0 ? null : free[at < 0 ? step > 0 ? 0 : free.Count - 1 : (at + step + free.Count) % free.Count];
+    }
+
     /// <summary>Wie weit der Rückzug schon gehalten ist, 0 bis 1.</summary>
     public void ShowHeld(float share) => _held.AnchorRight = share;
 
@@ -213,12 +222,12 @@ public partial class Hud : CanvasLayer
         _retreat.Disabled = state.Evacuation is not null;
         var chosen = cartSelected ? "wagen" : selected;
         var quiet = state.Evacuation is { Reason: EndReason.Retreat };
-        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
+        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ when engine.Data.Tools.TryGetValue(chosen, out var tool) && tool.TwitchSeconds == 0 => "HINT_USE", _ => "HINT_PLACE" })
             + (Pad.Active ? "_PAD" : "")));
         // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
         _repeat.Visible = Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
-        _bar.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
+        _bar.Visible = _hint.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
 
         // Name und Wirkung über der Leiste, für das Fach unter dem Zeiger oder das gewählte.
         var shown = _hovered ?? chosen;
@@ -307,8 +316,10 @@ public partial class Hud : CanvasLayer
 
     private void BuildBar(Control root)
     {
-        var slots = Style.Row<HBoxContainer>(6);
-        foreach (var (key, label) in PadLabels)
+        var slots = Style.Row<HBoxContainer>(Session.Full ? 2 : 6);
+        var data = Session.Data;
+        // Erst die Maschinen, dann die Werkzeuge.
+        foreach (var (key, label) in PadLabels.Where(p => p.Key == data.Cart.Key || data.Machines.ContainsKey(p.Key) || data.Tools.ContainsKey(p.Key)).OrderBy(p => data.Tools.ContainsKey(p.Key)))
         {
             var slot = _tools[key] = new ToolSlot(key, label);
             slot.Pressed += () => ToolPressed?.Invoke(key);
@@ -332,9 +343,20 @@ public partial class Hud : CanvasLayer
         _hint.AddThemeConstantOverride("outline_size", 5);
         _hint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
-        var bar = Style.Row<HBoxContainer>(16, shelf, _hint, _retreat);
+        // Zwölf Fächer lassen keinen Platz daneben, dann steht der Hinweis über dem Rückzug.
+        var beside = Session.Full ? new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore } : _hint;
+        var bar = Style.Row<HBoxContainer>(16, shelf, beside, _retreat);
         _bar = bar;
-        foreach (var child in new Control[] { shelf, _hint, _retreat })
+        if (Session.Full)
+        {
+            root.AddChild(_hint);
+            _hint.CustomMinimumSize = new Vector2(430, 0);
+            _hint.HorizontalAlignment = HorizontalAlignment.Right;
+            Pin(_hint, Control.LayoutPreset.BottomRight, -16, -112);
+            (_hint.GrowHorizontal, _hint.GrowVertical) = (Control.GrowDirection.Begin, Control.GrowDirection.Begin);
+        }
+
+        foreach (var child in new Control[] { shelf, beside, _retreat })
         {
             child.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         }

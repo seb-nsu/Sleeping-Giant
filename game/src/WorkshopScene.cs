@@ -5,7 +5,10 @@ using SleepingGiant.Core.Meta;
 
 namespace SleepingGiant;
 
-/// <summary>Werkstatt zwischen den Läufen: links Maschinen, Werkzeuge und Zonen, rechts die drei Äste mit Upgrades. Dahinter schläft Brom.</summary>
+/// <summary>
+/// Werkstatt zwischen den Läufen: links Maschinen, Werkzeuge und Zonen, rechts die drei Äste mit Upgrades. Dahinter schläft Brom.
+/// Im fertigen Spiel passt das nicht mehr auf eine Seite, dann sind es zwei: Ausrüstung und Verbesserungen.
+/// </summary>
 public partial class WorkshopScene : Control
 {
     private const double BreathSeconds = 7;
@@ -13,6 +16,9 @@ public partial class WorkshopScene : Control
     private readonly Dictionary<string, OfferCard> _offers = [];
     private readonly GiantView _giant = new();
     private readonly Label _gold = Style.Title("0", 38);
+    private readonly Label? _hearts = Session.Full ? Style.Title("0", 38) : null;
+    private readonly List<(Button Tab, HBoxContainer Page)> _pages = [];
+    private int _page;
     private readonly Label _name = Style.Text("", 24, Style.Ink), _info = Style.Text("", 17, Style.Ink), _state = Style.Text("", 16, new Color(0.45f, 0.22f, 0.12f));
     private readonly TextureRect _picture = Style.Icon("symbol_hacke", 72);
     private readonly Options _options = new(null, "OPTIONS_TITLE");
@@ -31,9 +37,10 @@ public partial class WorkshopScene : Control
         AddChild(page);
         page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 16);
 
-        var title = Style.Title("WORKSHOP", 46, Style.Paper);
-        title.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        // Im fertigen Spiel stehen dort, wo sonst der Titel ist, die beiden Seiten.
+        Control name = Session.Full ? Style.Row<HBoxContainer>(8, Tab("EQUIPMENT", 0), Tab("UPGRADES", 1)) : Style.Title("WORKSHOP", 46, Style.Paper);
+        name.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _gold.CustomMinimumSize = new Vector2(100, 0);
         _gold.HorizontalAlignment = HorizontalAlignment.Right;
         // Zwischen Titel und Gold hängt der Zettel mit der Laune der nächsten Nacht.
@@ -44,22 +51,29 @@ public partial class WorkshopScene : Control
         (news.SizeFlagsVertical, news.Visible) = (SizeFlags.ShrinkCenter, Session.Data.Moods.Any(m => m.Key == Session.Profile.Mood));
         var space = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         // Titel und Gold liegen über dem Bild und nehmen den Regalen keinen Platz weg.
-        var head = Style.Row<HBoxContainer>(12, title, news, space, Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(10, _gold, Style.Icon("symbol_gold", 72))));
+        var stock = Style.Row<HBoxContainer>(10, _gold, Style.Icon("symbol_gold", 72));
+        if (_hearts is not null)
+        {
+            stock.AddChild(_hearts);
+            stock.AddChild(Style.Icon("symbol_herzstein", 48));
+        }
+
+        var head = Style.Row<HBoxContainer>(12, name, news, space, Style.Panel("tafel_dunkel", 24, 12, stock));
         AddChild(head);
         head.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide, LayoutPresetMode.Minsize, 16);
 
-        var columns = Style.Row<HBoxContainer>(10);
-        columns.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkEnd;
-        page.AddChild(columns);
         var data = Session.Data;
+        var columns = Page(page);
         Column(columns, "EQUIPMENT", data.Machines.Keys.Append(data.Cart.Key));
         Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key));
+        columns = Session.Full ? Page(page) : columns;
         foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
         {
             Column(columns, $"BRANCH_{branch.Key.ToUpperInvariant()}", branch.Select(u => u.Key));
         }
 
         page.AddChild(BuildFoot());
+        ShowPage(0);
         AddChild(_options);
         Music.Play(this, "werkstatt");
         _shownGold = (float)Session.Profile.Gold;
@@ -76,7 +90,11 @@ public partial class WorkshopScene : Control
         var gold = (float)Session.Profile.Gold;
         _shownGold = Mathf.MoveToward(_shownGold, gold, Mathf.Max(60, Mathf.Abs(gold - _shownGold) * 7) * (float)delta);
         _gold.Text = ((int)_shownGold).ToString();
-        Session.Test?.WorkshopFrame(this, key => _offers[key].GetGlobalRect().GetCenter());
+        Session.Test?.WorkshopFrame(this, key =>
+        {
+            ShowPage(key);
+            return _offers[key].GetGlobalRect().GetCenter();
+        });
     }
 
     public override void _Input(InputEvent @event) => Pad.Observe(@event);
@@ -89,12 +107,56 @@ public partial class WorkshopScene : Control
             return;
         }
 
+        if (Session.Full && @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.LeftShoulder or JoyButton.RightShoulder })
+        {
+            ShowPage(1 - _page);
+            return;
+        }
+
         // Eingabe greift, wenn ein gesperrter Knopf den Fokus hat und sie deshalb nicht annimmt. Auf dem Gamepad
         // startet dafür nur die Menü-Taste, sonst begänne A auf einem zu teuren Angebot aus Versehen den Lauf.
         if (@event is InputEventKey ? @event.IsActionPressed("ui_accept") : @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.Start })
         {
             StartRun();
         }
+    }
+
+    private Button Tab(string text, int page)
+    {
+        var tab = Style.Button(text, "", () => ShowPage(page));
+        (tab.CustomMinimumSize, tab.ToggleMode, tab.SizeFlagsVertical) = (new Vector2(210, 60), true, SizeFlags.ShrinkCenter);
+        _pages.Add((tab, null!));
+        return tab;
+    }
+
+    private HBoxContainer Page(VBoxContainer parent)
+    {
+        var columns = Style.Row<HBoxContainer>(10);
+        columns.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkEnd;
+        parent.AddChild(columns);
+        if (Session.Full)
+        {
+            var i = _pages.FindIndex(p => p.Page is null);
+            _pages[i] = (_pages[i].Tab, columns);
+        }
+
+        return columns;
+    }
+
+    /// <summary>Schlägt die Seite mit diesem Angebot auf.</summary>
+    private void ShowPage(string key) => ShowPage(System.Math.Max(0, _pages.FindIndex(p => p.Page.IsAncestorOf(_offers[key]))));
+
+    private void ShowPage(int page)
+    {
+        _page = page;
+        for (var i = 0; i < _pages.Count; i++)
+        {
+            _pages[i].Page.Visible = i == page;
+            _pages[i].Tab.SetPressedNoSignal(i == page);
+            _pages[i].Tab.SelfModulate = i == page ? new Color(1.35f, 1.3f, 1.15f) : new Color(0.7f, 0.68f, 0.72f);
+        }
+
+        _start.GrabFocus(); // Sonst bliebe der Fokus auf einer Karte, die nicht mehr zu sehen ist.
     }
 
     private void StartRun() => GetTree().ChangeSceneToFile(Boot.RunScene);
@@ -138,13 +200,23 @@ public partial class WorkshopScene : Control
         var panel = Style.Panel("tafel_dunkel", 24, 12, column);
         (panel.SizeFlagsHorizontal, panel.SizeFlagsVertical, panel.CustomMinimumSize) = (SizeFlags.ExpandFill, SizeFlags.Fill, new Vector2(241, 0));
         columns.AddChild(panel);
+        Container shelf = column;
+        if (Session.Full)
+        {
+            shelf = new GridContainer { Columns = 2 };
+            shelf.AddThemeConstantOverride("h_separation", 6);
+            shelf.AddThemeConstantOverride("v_separation", 6);
+            column.AddChild(shelf);
+        }
+
         foreach (var key in keys)
         {
             var card = _offers[key] = new OfferCard(key);
             card.Pressed += () => Buy(key);
             card.MouseEntered += () => Describe(key);
             card.FocusEntered += () => Describe(key);
-            column.AddChild(card);
+            card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            shelf.AddChild(card);
         }
     }
 
@@ -171,11 +243,22 @@ public partial class WorkshopScene : Control
 
     private void Refresh()
     {
+        if (_hearts is not null)
+        {
+            _hearts.Text = Session.Profile.Hearts.ToString();
+        }
+
         foreach (var card in _offers.Values)
         {
             card.Refresh();
         }
     }
+
+    private string Missing(double gold, int hearts) => string.Join(". ", new[]
+    {
+        gold > 0 ? string.Format(Tr("OFFER_MISSING"), (int)System.Math.Ceiling(gold)) : "",
+        hearts > 0 ? string.Format(Tr("OFFER_MISSING_HEARTS"), hearts) : "",
+    }.Where(t => t.Length > 0));
 
     private void Describe(string key)
     {
@@ -187,7 +270,7 @@ public partial class WorkshopScene : Control
         _state.Text = shop.Check(profile, _shown) switch
         {
             Offer.Available => Tr(Pad.Active ? "OFFER_BUY_PAD" : "OFFER_BUY"),
-            Offer.TooExpensive => string.Format(Tr("OFFER_MISSING"), (int)System.Math.Ceiling(shop.Price(profile, key) - profile.Gold)),
+            Offer.TooExpensive => Missing(shop.Price(profile, key) - profile.Gold, shop.Hearts(key) - profile.Hearts),
             Offer.Locked => OfferCard.Needs(this, key),
             _ => Tr(OfferCard.Owned(key) > 0 ? "OFFER_FULL" : "OFFER_OWNED"),
         };

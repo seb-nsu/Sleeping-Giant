@@ -7,13 +7,14 @@ namespace SleepingGiant.Core.Meta;
 
 /// <summary>Upgrade aus upgrades.json: ändert genau einen Wert zu Wert × factor + add.</summary>
 public sealed record UpgradeDefinition(
-    int Id, string Key, string Branch, double Cost, string? Requires, string Stat, double Factor, double Add);
+    int Id, string Key, string Branch, double Cost, string? Requires, string Stat, double Factor, double Add, int Hearts = 0);
 
 /// <summary>Was der Spieler dauerhaft besitzt. Unveränderlich, jede Änderung ergibt ein neues Profil.</summary>
 /// <param name="LastNight">Aufstellung der letzten Nacht, null vor der ersten.</param>
 /// <param name="Hints">Schlüssel der Einführungstexte, die schon zu sehen waren. Jeder erscheint nur einmal.</param>
 /// <param name="Mood">Laune der nächsten Nacht, null heißt wie immer.</param>
 /// <param name="Climbed">Das Kletterseil ist gekauft, die Demo also zu Ende gespielt. Fehlt in älteren Spielständen.</param>
+/// <param name="Hearts">Herzsteine, nur im fertigen Spiel. Fehlen in älteren Spielständen.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -27,7 +28,8 @@ public sealed record Profile(
     Layout? LastNight,
     IReadOnlyList<string> Hints,
     string? Mood,
-    bool Climbed = false)
+    bool Climbed = false,
+    int Hearts = 0)
 {
     public const int CurrentVersion = 4;
 
@@ -75,7 +77,7 @@ public sealed record Profile(
     }
 
     public Profile WithResult(RunResult result) =>
-        this with { Gold = Gold + result.Secured, Runs = Runs + 1, Best = Math.Max(Best, result.Secured) };
+        this with { Gold = Gold + result.Secured, Hearts = Hearts + result.Hearts, Runs = Runs + 1, Best = Math.Max(Best, result.Secured) };
 }
 
 public enum Offer
@@ -114,6 +116,9 @@ public sealed class Workshop(GameData data)
             : data.Upgrades[key].Cost;
     }
 
+    /// <summary>So viele Herzsteine kostet es zusätzlich zum Gold.</summary>
+    public int Hearts(string key) => key == data.Balance.Finale.Key ? data.Balance.Finale.Hearts : data.Upgrades.TryGetValue(key, out var upgrade) ? upgrade.Hearts : 0;
+
     public Offer Check(Profile profile, string key)
     {
         var limits = data.Balance.Limits;
@@ -131,7 +136,7 @@ public sealed class Workshop(GameData data)
             return Offer.Locked;
         }
 
-        return profile.Gold >= Price(profile, key) ? Offer.Available : Offer.TooExpensive;
+        return profile.Gold >= Price(profile, key) && profile.Hearts >= Hearts(key) ? Offer.Available : Offer.TooExpensive;
     }
 
     public Profile Buy(Profile profile, string key)
@@ -141,7 +146,7 @@ public sealed class Workshop(GameData data)
             throw new InvalidOperationException($"'{key}' lässt sich gerade nicht kaufen.");
         }
 
-        var paid = profile with { Gold = profile.Gold - Price(profile, key) };
+        var paid = profile with { Gold = profile.Gold - Price(profile, key), Hearts = profile.Hearts - Hearts(key) };
         if (key == data.Cart.Key)
         {
             return paid with { Carts = paid.Carts + 1 };

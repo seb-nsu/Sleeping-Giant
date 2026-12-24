@@ -180,16 +180,17 @@ public partial class Options : CanvasLayer
     {
         var title = Style.Title("OPTIONS_KEYS", 36);
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        var grid = new GridContainer { Columns = 2 };
-        grid.AddThemeConstantOverride("h_separation", 28);
+        // Im fertigen Spiel sind es mehr Tasten, dann in drei schmaleren Spalten.
+        var grid = new GridContainer { Columns = Session.Full ? 3 : 2 };
+        grid.AddThemeConstantOverride("h_separation", Session.Full ? 18 : 28);
         grid.AddThemeConstantOverride("v_separation", 6);
         foreach (var (action, text, _) in Keys.All)
         {
-            var name = Style.Text(text, 20);
-            name.CustomMinimumSize = new Vector2(230, 0);
+            var name = Style.Text(text, Session.Full ? 17 : 20);
+            name.CustomMinimumSize = new Vector2(Session.Full ? 200 : 230, 0);
             name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             var button = _keyButtons[action] = Style.Button("", "", () => Ask(action));
-            button.CustomMinimumSize = new Vector2(170, 52);
+            button.CustomMinimumSize = new Vector2(Session.Full ? 124 : 170, 52);
             grid.AddChild(Style.Row<HBoxContainer>(12, name, button));
         }
 

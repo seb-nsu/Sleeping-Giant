@@ -13,8 +13,9 @@ public partial class ToolSlot : Button
 
     public ToolSlot(string tool, string pad)
     {
+        // Was sofort wirkt, bleibt nicht gedrückt.
         // Kein Fokus: Sonst löst die Leertaste das zuletzt geklickte Fach aus statt den Rückzug.
-        (CustomMinimumSize, FocusMode, ToggleMode) = (new Vector2(Side, Side), FocusModeEnum.None, tool is not ("glocke" or "spieluhr"));
+        (CustomMinimumSize, FocusMode, ToggleMode) = (new Vector2(Side, Side), FocusModeEnum.None, !Session.Data.Tools.TryGetValue(tool, out var once) || once.TwitchSeconds > 0);
         foreach (var (state, frame) in new[] { ("normal", "feld"), ("hover", "feld_hell"), ("pressed", "feld_aktiv"), ("hover_pressed", "feld_aktiv"), ("disabled", "feld_aus") })
         {
             AddThemeStyleboxOverride(state, Style.Frame(frame, 12, 4));

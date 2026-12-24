@@ -51,7 +51,7 @@ public partial class FinaleScene : Control
         var awake = _time >= Opens;
         _giant.EyeTarget = awake ? OpenTo : 0;
         _giant.Animate((float)delta, awake ? 30 : 70, _time / 5 % 1, awake);
-        _audio.Update(delta, awake ? 30 : 70, _giant.AirFlow, 0, false);
+        _audio.Update(delta, awake ? 30 : 70, _giant.AirFlow, 0, 0, false);
         Session.Test?.FinaleFrame(this, _time, _panel.Visible);
     }
 
@@ -145,8 +145,8 @@ public partial class FinaleScene : Control
     private void BuildPanel()
     {
         var profile = Session.Profile;
-        var title = Style.Title("FINALE_TITLE", 44);
-        var text = Style.Text("FINALE_TEXT", 20);
+        var title = Style.Title(Session.Full ? "FINALE_TITLE_FULL" : "FINALE_TITLE", 44);
+        var text = Style.Text(Session.Full ? "FINALE_TEXT_FULL" : "FINALE_TEXT", 20);
         (text.AutowrapMode, text.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new Vector2(460, 0));
         title.HorizontalAlignment = text.HorizontalAlignment = HorizontalAlignment.Center;
         _more = Style.Button("FINALE_MORE", "gold", () => GetTree().ChangeSceneToFile(Boot.WorkshopScene));

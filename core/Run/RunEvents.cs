@@ -18,9 +18,15 @@ public sealed record VeinRevealed(long Tick, Vein Vein) : RunEvent(Tick);
 public sealed record CartLoaded(long Tick, int CartId, double Amount) : RunEvent(Tick);
 
 /// <summary>Ladung im Lager. <see cref="Amount"/> ist ihr Wert in Gold, Kristalle eingerechnet.</summary>
-public sealed record GoldSecured(long Tick, int CartId, double Amount, double Crystals) : RunEvent(Tick);
+public sealed record GoldSecured(long Tick, int CartId, double Amount, double Crystals, int Hearts = 0) : RunEvent(Tick);
 
-/// <summary>Beim Zucken heruntergefallen und verloren, als Wert in Gold.</summary>
+/// <summary>Beim Abbau kurz vor dem Erwachen kam ein Herzstein zum Vorschein.</summary>
+public sealed record HeartstoneFound(long Tick, string ZoneKey) : RunEvent(Tick);
+
+/// <summary>Der Klemmkeil hat die Hand offen gehalten und ist jetzt zerbrochen.</summary>
+public sealed record WedgeBroke(long Tick, int MachineId) : RunEvent(Tick);
+
+/// <summary>Beim Zucken heruntergefallen, als Wert in Gold. Ein Teil bleibt im fertigen Spiel unten liegen.</summary>
 public sealed record GoldDropped(long Tick, string ZoneKey, double Amount) : RunEvent(Tick);
 
 public sealed record ToolUsed(long Tick, string ToolKey) : RunEvent(Tick);

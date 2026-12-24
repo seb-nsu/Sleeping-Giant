@@ -21,11 +21,15 @@ public sealed record Evacuation(EndReason Reason, long StartTick, long EndTick);
 /// <param name="Secured">Gesichert, der Bonus ist schon dabei.</param>
 /// <param name="Crystals">Zahl der gesicherten Kristalle.</param>
 /// <param name="Bonus">Zuschlag für den leisen Rückzug.</param>
-public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost, double Left = 0, double Crystals = 0, double Bonus = 0);
+/// <param name="Hearts">Zahl der gesicherten Herzsteine.</param>
+public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost, double Left = 0, double Crystals = 0, double Bonus = 0, int Hearts = 0);
 
 /// <summary>
 /// Vollständiger Zustand eines Laufs. Unveränderlich. <see cref="Tick"/> ist der nächste zu rechnende Schritt.
 /// <see cref="Unsecured"/> ist das lose Gold je Zone, <see cref="Crystals"/> die losen Kristalle.
+/// <see cref="Hearts"/> sind die losen Herzsteine, <see cref="HeartSeconds"/> der Fortschritt zum nächsten.
+/// <see cref="Fallen"/> ist das Gold, das nach einem Zucken unter der Zone liegt.
+/// <see cref="ClosedZone"/> ist die Zone, in der gerade nichts geht, weil sich die Hand geschlossen hat und kein Keil sie offen hält.
 /// <see cref="DawnDelay"/> sind die Schritte, um die sich der leichte Morgenschlaf verschoben hat.
 /// </summary>
 public sealed record RunState(
@@ -45,6 +49,11 @@ public sealed record RunState(
     double Secured,
     double SecuredCrystals,
     double Dropped,
+    IReadOnlyDictionary<string, int> Hearts,
+    double HeartSeconds,
+    int SecuredHearts,
+    IReadOnlyDictionary<string, double> Fallen,
+    string? ClosedZone,
     Owl? Owl,
     FallingStar? Star,
     long DawnDelay,

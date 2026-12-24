@@ -242,3 +242,23 @@ Sebastian: „dann amche weiter“ (weitermachen mit der offenen Liste im Konzep
 | Gemeinte Taste | die Stelle auf der Tastatur, angezeigt wird der Aufdruck | Auf einer französischen Tastatur stimmen die Vorgaben dann ohne Umstellen. |
 | Bildrate | wie der Bildschirm (Vorgabe), 30, 60, 120 oder unbegrenzt | 30 schont Akku und Lüfter. Die Regeln rechnen unabhängig von der Bildrate. |
 | Gamepad | bleibt fest | Steam bietet eigene Belegungen für Gamepads an. |
+
+## 24.12.2026, Inhalte für das fertige Spiel
+
+Sebastian: „Das kannst du bereits machen oder?“ (zu Maschinen, Werkzeugen, Herzsteinen und Umfang). Alles außer dem Kissen, das braucht Orm.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Demo und fertiges Spiel | ein Projekt, das fertige Spiel hat zusätzlich `game/data/voll.json`. Der Export der Demo lässt die Datei weg | Die Demo bleibt genau so, wie sie abgestimmt ist, und es gibt nur einen Code. |
+| Spielstand | eigener Stand `profil-voll.json`, der beim ersten Start den Stand der Demo übernimmt. Das Kletterseil zählt neu | Niemand fängt von vorn an, und die Demo bleibt spielbar. |
+| Herzsteine | nur in der Schwelle, nach zehn Sekunden Abbau am Stück, dort wo am meisten abgebaut wird. In der ersten Nacht keine | Wer die Schwelle nur streift, findet fast keinen. Wer drei sucht, wacht im Simulator in 19 statt 4 % der Nächte auf. |
+| Herzsteine als Preis | sechs späte Verbesserungen und das Kletterseil | Konzept, Abschnitt 4. |
+| Bergungsfeld | die Hälfte des Golds, das beim Zucken fällt, bleibt unten liegen. Der Sammler liest es auf und bringt es ins Lager | Konzept, Abschnitt 3. Er bringt knapp 3 %, mehr mit Sammelkorb, Fangtuch und Feder. |
+| Taktbohrer | Ertrag folgt dem Puls (40 plus Unruhe) | Im Tiefschlaf schwächer, im Traum stärker als sein Mittelwert. |
+| Klemmkeil | hält die Hand einmal offen, legt dabei Kristalle frei und zerbricht | Ohne die Kristalle brachte er im Simulator nichts, jetzt rund 4 % in der Hand. |
+| Schlafmittel | Ruhewert −25 für 90 Sekunden statt −15 für 60 | Mit den Werten aus dem Konzept war es wirkungslos. |
+| Feder | erst wählen, dann eine Zone anklicken | Sie ist das einzige Werkzeug, das eine Zone braucht. |
+| Werkstatt | zwei Seiten, Ausrüstung und Verbesserungen. Die Demo behält eine | 30 Verbesserungen passen nicht neben die Maschinen. |
+| Gamepad | die Trigger wandern durch die Leiste, A benutzt | Alle anderen Tasten sind vergeben. |
+| Kletterseil | teurer als in der Demo und kostet Herzsteine | Ziel des ersten Riesen, 3 bis 5 Stunden im Simulator. |
+| Neue Modelle | `tools/modelle/ausgeben.py` schreibt die `.glb` selbst | Blockbench war nicht erreichbar. Das Ergebnis hat denselben Aufbau. |

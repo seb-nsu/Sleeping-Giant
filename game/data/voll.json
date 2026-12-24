@@ -1,0 +1,37 @@
+{
+  "machines": [
+    { "id": 6, "key": "sammler", "noise": 0.15, "zoneNoise": 1, "yield": 0, "haul": 0, "cost": 3000, "switchable": false, "gather": 8 },
+    { "id": 7, "key": "taktbohrer", "noise": 1.2, "zoneNoise": 1, "yield": 4.5, "haul": 0, "cost": 6000, "switchable": true, "pulse": 90 },
+    { "id": 8, "key": "klemmkeil", "noise": 0, "zoneNoise": 1, "yield": 0, "haul": 0, "cost": 2500, "switchable": false, "wedge": true }
+  ],
+  "tools": [
+    { "id": 3, "key": "schlafmittel", "unrest": 0, "seconds": 90, "perRun": 1, "cost": 7000, "veinSeconds": 0, "dawnDelay": 0, "rest": -25 },
+    { "id": 4, "key": "feder", "unrest": 0, "seconds": 0, "perRun": 2, "cost": 5000, "veinSeconds": 0, "dawnDelay": 0, "twitchSeconds": 3 }
+  ],
+  "upgrades": [
+    { "id": 11, "key": "zweite_hacke", "branch": "abbau", "cost": 5000, "requires": null, "stat": "yield.hacke", "factor": 2, "add": 0 },
+    { "id": 12, "key": "kristallmeissel", "branch": "abbau", "cost": 26000, "requires": "handschuhe", "stat": "crystals.value", "factor": 1, "add": 1 },
+    { "id": 13, "key": "filzmantel", "branch": "abbau", "cost": 30000, "requires": "oel", "stat": "noise.bohrer", "factor": 0.85, "add": 0 },
+    { "id": 14, "key": "taktgeber", "branch": "abbau", "cost": 28000, "requires": "bohrkopf", "stat": "yield.taktbohrer", "factor": 1.25, "add": 0 },
+    { "id": 15, "key": "aderlampe", "branch": "abbau", "cost": 20000, "requires": "handschuhe", "stat": "vein.seconds", "factor": 1, "add": 10 },
+    { "id": 16, "key": "tiefe_adern", "branch": "abbau", "cost": 62000, "hearts": 2, "requires": "aderlampe", "stat": "vein.yield", "factor": 1, "add": 0.5 },
+    { "id": 17, "key": "diamantkopf", "branch": "abbau", "cost": 90000, "hearts": 4, "requires": "bohrkopf", "stat": "yield.bohrer", "factor": 1.25, "add": 0 },
+    { "id": 18, "key": "tiefe_kaesten", "branch": "transport", "cost": 31000, "requires": "grosse_wagen", "stat": "cart.capacity", "factor": 1, "add": 10 },
+    { "id": 19, "key": "atemtakt_raeder", "branch": "transport", "cost": 24000, "requires": "schnelle_raeder", "stat": "cart.exhale", "factor": 1.25, "add": 0 },
+    { "id": 20, "key": "doppelseil", "branch": "transport", "cost": 34000, "requires": "leise_raeder", "stat": "haul.seilbahn", "factor": 1.5, "add": 0 },
+    { "id": 21, "key": "sammelkorb", "branch": "transport", "cost": 15000, "requires": "netze", "stat": "gather.sammler", "factor": 2, "add": 0 },
+    { "id": 22, "key": "fangtuch", "branch": "transport", "cost": 40000, "hearts": 2, "requires": "netze", "stat": "salvage.share", "factor": 1, "add": 0.3 },
+    { "id": 23, "key": "hebewerk", "branch": "transport", "cost": 80000, "hearts": 3, "requires": "schnelle_raeder", "stat": "cart.seconds", "factor": 0.8, "add": 0 },
+    { "id": 24, "key": "herzsteinsuche", "branch": "schlafkunde", "cost": 18000, "requires": "seufzer", "stat": "hearts.seconds", "factor": 0.7, "add": 0 },
+    { "id": 25, "key": "daunen", "branch": "schlafkunde", "cost": 22000, "requires": null, "stat": "zoneNoise.daempfer", "factor": 0.85, "add": 0 },
+    { "id": 26, "key": "starker_sud", "branch": "schlafkunde", "cost": 24000, "requires": "daunen", "stat": "seconds.schlafmittel", "factor": 1, "add": 30 },
+    { "id": 27, "key": "federbuendel", "branch": "schlafkunde", "cost": 20000, "requires": "vorahnung", "stat": "uses.feder", "factor": 1, "add": 1 },
+    { "id": 28, "key": "laternen", "branch": "schlafkunde", "cost": 45000, "hearts": 2, "requires": "seufzer", "stat": "retreat.bonus", "factor": 1, "add": 0.05 },
+    { "id": 29, "key": "vorhaenge", "branch": "schlafkunde", "cost": 62000, "hearts": 3, "requires": "daunen", "stat": "dawn.from", "factor": 1, "add": 45 },
+    { "id": 30, "key": "traumfaenger", "branch": "schlafkunde", "cost": 80000, "hearts": 3, "requires": "seufzer", "stat": "dream.strength", "factor": 0.75, "add": 0 }
+  ],
+  "limits": { "sammler": 2, "taktbohrer": 4, "klemmkeil": 2 },
+  "salvage": 0.5,
+  "heartstones": { "seconds": 10 },
+  "finale": { "key": "kletterseil", "cost": 200000, "hearts": 8 }
+}

@@ -16,10 +16,12 @@ public partial class SynthAudio : Node
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
     private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
     private AudioStreamPlayer _hoot = null!, _star = null!, _mumble = null!;
+    private AudioStreamPlayer _gulp = null!, _swish = null!, _heartstone = null!, _hammer = null!;
     private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [], _creak = [];
     private int _turn;
     private double _untilBeat;
     private double _sinceBeat = 9;
+    private double _beatSeconds = 1;
     private double _untilCreak;
 
     public override void _Ready()
@@ -49,6 +51,12 @@ public partial class SynthAudio : Node
         // Gemurmel: tiefe Stimme in Silben, ohne Worte.
         _mumble = Add(Tone(2.6, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * 2.3)), 0.7) * Math.Sin(Math.PI * t / 2.6)
             * (Math.Sin(Math.Tau * 88 * t + 1.5 * Math.Sin(t * 7)) + 0.6 * Math.Sin(Math.Tau * 176 * t + 3 * Math.Sin(t * 7)) + 0.35 * Math.Sin(Math.Tau * 440 * t + 7.5 * Math.Sin(t * 7)))), -5);
+        // Schlafmittel: fünf Schlucke, jeder tiefer. Feder: ein leises Streichen. Herzstein: ein Klang, der selbst wie ein Herz schlägt.
+        _gulp = Add(Tone(1.7, t => 0.5 * Math.Exp(-(t % 0.32) * 16) * (t < 1.6 ? 1 : 0) * Math.Sin(Math.Tau * ((230 - 26 * Math.Floor(t / 0.32)) * (t % 0.32) + 260 * (t % 0.32) * (t % 0.32)))), -3);
+        var air = Noise01(0.9, 0.55, 0.12);
+        _swish = Add(Tone(0.9, t => air[Math.Min(air.Length - 1, (int)(t * Rate))] * Math.Pow(Math.Sin(Math.PI * t / 0.45), 2) * Math.Sin(Math.PI * t / 0.9)), -4);
+        _heartstone = Add(Tone(1.8, t => 0.6 * Beat(t, 98) + 0.45 * Beat(t - 0.2, 123) + 0.16 * Glint((t - 0.1) * 0.5, 784) + 0.14 * Glint((t - 0.25) * 0.5, 1175)), -3);
+        _hammer = Add(Tone(0.35, t => 0.7 * Beat(t, 116) + 0.12 * Math.Exp(-t * 45) * Math.Sin(Math.Tau * 1830 * t)), -8);
         _roar = Add(Load("gebruell_1"), 0);
         _inhale.Play();
         _exhale.Play();
@@ -57,6 +65,11 @@ public partial class SynthAudio : Node
 
     /// <summary>Schein des Herzschlags, 1 beim Schlag, danach schnell gegen 0. Danach richten sich die Lampen.</summary>
     public float Pulse => (float)(Math.Min(1, _sinceBeat * 20) * Math.Exp(-_sinceBeat * 6));
+
+    /// <summary>Wie weit es bis zum nächsten Herzschlag ist, 0 bis 1. Danach hebt und senkt sich die Ramme des Taktbohrers.</summary>
+    public float BeatShare => (float)Math.Min(1, _sinceBeat / _beatSeconds);
+
+    public void Heartstone() => _heartstone.Play();
 
     public void Sigh() => _sigh.Play();
 
@@ -82,7 +95,7 @@ public partial class SynthAudio : Node
 
     public void Roar() => _roar.Play();
 
-    public void PlayTool(string key) => (key == "glocke" ? _bell : _box).Play();
+    public void PlayTool(string key) => (key switch { "glocke" => _bell, "schlafmittel" => _gulp, "feder" => _swish, _ => _box }).Play();
 
     /// <summary>Kleine Schlafmelodie, zehn Sekunden wie die Wirkung der Spieluhr.</summary>
     private static double MusicBox(double t)
@@ -103,7 +116,7 @@ public partial class SynthAudio : Node
         return 0.22 * sum;
     }
 
-    public void Update(double delta, float unrest, float airFlow, int drills, bool ended)
+    public void Update(double delta, float unrest, float airFlow, int drills, int hammers, bool ended)
     {
         var quiet = ended ? 0f : 1f;
         _inhale.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, Mathf.Max(0, airFlow) * 0.55f * quiet));
@@ -115,10 +128,16 @@ public partial class SynthAudio : Node
         if (_untilBeat <= 0 && !ended)
         {
             // 40 bis 140 Schläge pro Minute (Konzept Abschnitt 5).
-            _untilBeat = 60.0 / (40 + unrest);
+            _untilBeat = _beatSeconds = 60.0 / (40 + unrest);
             _heart.VolumeDb = Mathf.Lerp(-7, 2, unrest / 100);
             _heart.Play();
             _sinceBeat = 0;
+            if (hammers > 0)
+            {
+                _hammer.VolumeDb = -10 + 1.5f * Math.Min(4, hammers);
+                _hammer.Play();
+            }
+
         }
 
         _untilCreak -= delta;

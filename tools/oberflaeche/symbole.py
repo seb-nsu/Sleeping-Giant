@@ -207,6 +207,140 @@ def kristall():
             for x, z, d, h, n in ((0, 0, 0.21, 1.15, 0.04), (0.27, 0.08, 0.15, 0.75, 0.20), (-0.27, 0.10, 0.16, 0.80, -0.18))]
 
 
+# ---------- Symbole des fertigen Spiels ----------
+
+def versetzt(flaechen, mass=1.0, weg=(0, 0, 0), drehung=(0, 0, 0)):
+    return [Flaeche(f.p @ dreh(*drehung).T * mass + weg, f.malen, DICHTE) for f in flaechen]
+
+
+def schlafmittel():
+    """Bauchiges Fläschchen mit Mohnblüte auf dem Schild."""
+    glas = [(0.36, -0.55), (0.46, -0.40), (0.46, -0.05), (0.30, 0.18), (0.14, 0.28), (0.14, 0.44)]
+    f = [prisma([((0, y, 0), r, r) for r, y in glas], einfach("kristall", 0.42), 14), prisma([((0, 0.42, 0), 0.19, 0.19), ((0, 0.49, 0), 0.19, 0.19)], einfach("messing", 0.75), 12),
+         zylinder((0, 0.49, 0), (0, 0.70, 0), 0.12, einfach("holz", 0.75), 8), quader((0, -0.22, 0.44), (0.44, 0.36, 0.06), einfach("wolle", 0.85))]
+    return f + [ball((0.09 * math.cos(a), -0.22 + 0.09 * math.sin(a), 0.49), (0.075, 0.075, 0.03), einfach("rot", 0.7), 4, 7) for a in np.radians((45, 135, 225, 315))] + [ball((0, -0.22, 0.52), (0.04, 0.04, 0.03), einfach("leder", 0), 4, 6)]
+
+
+def feder(farbe="wolle"):
+    fahne = [((-0.02, -0.38, 0), 0.03, 0.02), ((0.02, -0.18, 0), 0.17, 0.05), ((0.03, 0.12, 0), 0.24, 0.05), ((-0.02, 0.45, 0), 0.20, 0.05), ((-0.16, 0.76, 0), 0.02, 0.01)]
+    kiel = [((0.06, -0.80, 0.04), 0.022, 0.022), ((0.02, -0.18, 0.07), 0.028, 0.028), ((0.0, 0.40, 0.07), 0.02, 0.02), ((-0.13, 0.70, 0.04), 0.01, 0.01)]
+    return [bahn(fahne, einfach(farbe, 0.8, 0.35), 8, DICHTE), bahn(kiel, einfach("holz", 0.6), 5, DICHTE)]
+
+
+def zweite_hacke():
+    pickel = [f for t in m.hacke() if t[0] == "Pickel" for f in t[3][2:]]
+    mitte = versetzt(pickel, 1, (-0.22, -0.46, -0.06))
+    return versetzt(mitte, 1, (0, 0, -0.06), (0, 0, 38)) + versetzt(mitte, 1, (0, 0, 0.10), (0, 0, -38))
+
+
+def kristallmeissel():
+    stiel = [zylinder((0, 0.20, 0), (0, 0.72, 0), 0.13, einfach("holz", 0.65), 8), zylinder((0, 0.14, 0), (0, 0.24, 0), 0.17, einfach("messing", 0.75), 8), quader((0, -0.20, 0), (0.26, 0.70, 0.09), einfach("eisen", 0.72), oben=0.6)]
+    return versetzt(stiel, 1, (0.22, 0.12, 0.1), (0, 0, -35)) + versetzt(kristall(), 0.75, (-0.32, -0.30, 0))
+
+
+def filzmantel():
+    return [prisma([((0, -0.18, 0), 0.24, 0.24), ((0, -0.48, 0), 0.15, 0.15), ((0, -0.82, 0), 0.02, 0.02)], m.gewinde, 12), prisma([((0, -0.20, 0), 0.40, 0.40), ((0, 0.10, 0), 0.44, 0.44), ((0, 0.46, 0), 0.40, 0.40)], einfach("wolle", 0.7, 0.4), 12),
+            *[prisma([((0, y, 0), 0.45, 0.45), ((0, y + 0.08, 0), 0.45, 0.45)], einfach("leder", 0.5), 12) for y in (-0.10, 0.28)], quader((0, -0.06, 0.45), (0.14, 0.13, 0.05), einfach("messing", 0.85)), zylinder((0, 0.46, 0), (0, 0.70, 0), 0.15, einfach("eisen", 0.5), 8)]
+
+
+def taktgeber():
+    """Metronom."""
+    return [quader((0, -0.02, 0), (0.86, 1.10, 0.60), einfach("holz", 0.55), oben=0.42), quader((0, -0.60, 0), (0.98, 0.12, 0.72), einfach("messing", 0.65)), quader((0, 0.0, 0.225), (0.30, 0.86, 0.10), einfach("leder", 0.15), dreh(x=-9)),
+            zylinder((0, -0.42, 0.34), (0.42, 0.66, 0.30), 0.035, einfach("messing", 0.85), 6), ball((0.27, 0.28, 0.33), (0.13, 0.13, 0.08), einfach("rot", 0.75))]
+
+
+def aderlampe():
+    """Grubenhelm mit einer Lampe, die Kristalle leuchten lässt."""
+    return [ball((0, 0, 0), (0.56, 0.44, 0.60), einfach("gold", 0.62), 8, 14), zylinder((0, -0.10, 0), (0, -0.02, 0), 0.72, einfach("gold", 0.45), 16), ball((0, -0.12, 0), (0.60, 0.10, 0.62), einfach("leder", 0.3), 5, 12),
+            zylinder((0, 0.20, 0.50), (0, 0.20, 0.72), 0.24, einfach("eisen", 0.55), 12), ball((0, 0.20, 0.72), (0.20, 0.20, 0.10), m.leuchtet("kristall", 1.0), 5, 12)]
+
+
+def diamantkopf():
+    spitzen = [prisma([((r * math.cos(a), y, r * math.sin(a)), 0.09, 0.09), ((1.5 * r * math.cos(a), y - 0.08, 1.5 * r * math.sin(a)), 0.01, 0.01)], einfach("kristall", 0.75), 5) for y, r, n in ((-0.02, 0.29, 7), (-0.30, 0.21, 5)) for a in np.linspace(0.3, 0.3 + 2 * math.pi, n, endpoint=False)]
+    return [prisma([((0, 0.30, 0), 0.32, 0.32), ((0, 0.05, 0), 0.32, 0.32), ((0, -0.42, 0), 0.18, 0.18)], einfach("eisen", 0.5), 12), prisma([((0, -0.38, 0), 0.20, 0.20), ((0, -0.56, 0), 0.15, 0.15), ((0, -0.84, 0), 0.02, 0.02)], einfach("kristall", 0.72), 7),
+            prisma([((0, 0.30, 0), 0.38, 0.38), ((0, 0.46, 0), 0.38, 0.38)], einfach("gold", 0.6), 10), zylinder((0, 0.46, 0), (0, 0.72, 0), 0.17, einfach("eisen", 0.5), 8), *spitzen]
+
+
+def tiefe_kaesten():
+    f = [quader((0, 0, 0), (0.86, 1.0, 0.66), m.latten(achse=1, breite=0.16), oben=1.15)] + [quader((0, y, 0), (0.92 + 0.10 * i, 0.10, 0.72 + 0.08 * i), einfach("eisen", 0.55)) for i, y in enumerate((-0.40, 0.06, 0.46))]
+    return f + [ball((0.20 * x, 0.55, 0.14 * z), (0.18, 0.13, 0.15), m.gold, 4, 6, 0.5, m=dreh(40 * x, 50 * z, 30)) for x in (-1, 0, 1) for z in (-1, 1)]
+
+
+def atemtakt_raeder():
+    """Rad, das der Atem anschiebt."""
+    wind = einfach("wolle", 0.95)
+    return versetzt(rad(einfach("messing", 0.6), 0.13), 0.9, (0.20, -0.10, 0)) + [bahn([((-0.95, y, 0.2), 0.02, 0.02), ((-0.55, y + 0.06, 0.2), 0.06, 0.06), ((x, y, 0.2), 0.05, 0.05), ((x + 0.10, y + 0.14, 0.2), 0.02, 0.02)], wind, 6, DICHTE) for y, x in ((0.50, 0.05), (0.18, -0.38), (-0.16, -0.48))]
+
+
+def doppelseil():
+    """Umlenkrad mit zwei Seilen."""
+    f = [ring(0.40, 0.09, einfach("eisen", 0.65), (0, 0.22, 0)), zylinder((0, 0.22, -0.12), (0, 0.22, 0.16), 0.13, einfach("messing", 0.75), 9), quader((0, 0.52, -0.16), (0.16, 0.72, 0.10), einfach("holz", 0.6))]
+    f += [zylinder((0.38 * math.cos(a), 0.22 + 0.38 * math.sin(a), 0), (-0.38 * math.cos(a), 0.22 - 0.38 * math.sin(a), 0), 0.045, einfach("holz", 0.6), 6) for a in np.radians((30, 90, 150))]
+    return f + [zylinder((x, 0.22, z), (x, -0.80, z), 0.05, einfach("wolle", 0.85, 0.4), 6) for x in (-0.44, 0.44) for z in (-0.02, 0.16)] + [quader((x, -0.72, 0.07), (0.26, 0.20, 0.34), einfach("holz", 0.5)) for x in (-0.44, 0.44)]
+
+
+def sammelkorb():
+    f = [bahn([((0, -0.50, 0), 0.34, 0.34), ((0, 0.0, 0), 0.46, 0.46), ((0, 0.34, 0), 0.56, 0.56)], m.latten(achse=0, breite=0.14, basis=0.65), 12, DICHTE, spitze=(True, False))] + [ring(0.44, 0.05, einfach("holz", 0.45), (0, 0.32, 0), 16, 0, 180)]
+    return f + [Flaeche(ring(0.56, 0.06, einfach("holz", 0.8)).p @ dreh(x=90).T + (0, 0.34, 0), einfach("holz", 0.8), DICHTE)] + [ball((0.24 * x, 0.40 + 0.06 * (z == 0), 0.22 * z), (0.22, 0.16, 0.20), m.gold, 4, 6, 0.5, m=dreh(40 * x, 50 * z, 30)) for x in (-1, 0, 1) for z in (-1, 0, 1)]
+
+
+def fangtuch():
+    f = [zylinder((x, -0.62, z), (x, 0.42, z), 0.06, einfach("holz", 0.6), 7) for x in (-0.66, 0.66) for z in (-0.30, 0.30)]
+    tuch = [[(x, 0.36 - 0.46 * (1 - (x / 0.66) ** 2) * (1 - 0.35 * abs(z) / 0.30) + dy, z) for z, dy in ((-0.34, 0), (0.34, 0), (0.34, -0.05), (-0.34, -0.05), (-0.34, 0))] for x in np.linspace(-0.66, 0.66, 13)]
+    return f + [Flaeche(tuch, m.streifen("rot", "wolle", 0, 0.22), DICHTE)] + [ball(o, (0.17, 0.14, 0.15), m.gold, 4, 6, 0.5) for o in ((-0.16, 0.06, 0.10), (0.18, 0.06, 0.08), (0.0, 0.22, 0.06))]
+
+
+def hebewerk():
+    """Zahnrad mit Kette und Haken."""
+    zahn = [quader((0.50 * math.cos(a) - 0.16, 0.50 * math.sin(a) + 0.26, 0), (0.20, 0.17, 0.20), einfach("messing", 0.72), dreh(z=math.degrees(a))) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]
+    f = [Flaeche(prisma([((0, 0, 0), 0.44, 0.44), ((0, 0.18, 0), 0.44, 0.44)], einfach("messing", 0.6), 18).p @ dreh(x=90).T + (-0.16, 0.26, -0.09), einfach("messing", 0.6), DICHTE), zylinder((-0.16, 0.26, 0.08), (-0.16, 0.26, 0.20), 0.15, einfach("eisen", 0.7), 9)]
+    kette = [ring(0.075, 0.03, einfach("eisen", 0.8), (0.42, 0.28 - 0.16 * i, 0.05), 10) for i in range(5)]
+    return f + zahn + kette + [bahn([((0.42, -0.44, 0.05), 0.06, 0.06), ((0.42, -0.62, 0.05), 0.07, 0.07), ((0.28, -0.80, 0.05), 0.07, 0.07), ((0.12, -0.66, 0.05), 0.02, 0.02)], einfach("eisen", 0.7), 7, DICHTE)]
+
+
+def herz(mitte, breite, tiefe, malen):
+    return [Flaeche(f.p, f.malen, DICHTE) for f in m.herz(mitte, breite, tiefe, malen)]
+
+
+def herzsteinsuche():
+    """Lupe über einem Herzstein."""
+    return [ring(0.44, 0.075, einfach("messing", 0.75), (-0.12, 0.16, 0.1)), zylinder((0.20, -0.16, 0.1), (0.62, -0.58, 0.1), 0.10, einfach("holz", 0.6), 8), *herz((-0.12, 0.16, 0), 0.56, 0.12, m.leuchtet("herz", 0.65))]
+
+
+def daunen():
+    return [ball((0, 0, 0), (0.74, 0.46, 0.26), einfach("wolle", 0.72), 10, 16, form=0.55), *[quader((x, 0, 0), (0.05, 0.86, 0.50), einfach("flicken", 0.7)) for x in (-0.42, 0.42)]] + versetzt(feder("wolle"), 0.55, (0.10, 0.46, 0.34), (0, 0, -50))
+
+
+def starker_sud():
+    """Kessel über dem Feuer."""
+    f = [ball((0, 0, 0), (0.56, 0.46, 0.56), einfach("eisen", 0.4), 10, 16), prisma([((0, 0.28, 0), 0.50, 0.50), ((0, 0.40, 0), 0.56, 0.56)], einfach("eisen", 0.6), 14), prisma([((0, 0.40, 0), 0.46, 0.46), ((0, 0.42, 0), 0.46, 0.46)], m.leuchtet("kristall", 0.75), 14)]
+    f += [ball(o, (d, d, d), m.leuchtet("kristall", 0.95), 4, 7) for o, d in (((-0.16, 0.48, 0.2), 0.10), ((0.18, 0.52, 0.1), 0.13), ((0.02, 0.72, 0.1), 0.07))]
+    return f + [bahn([((x, -0.72, 0.1), 0.13, 0.13), ((x * 1.15, -0.50, 0.12), 0.09, 0.09), ((x * 0.8, -0.32, 0.4), 0.01, 0.01)], einfach("gold", 0.8), 6, DICHTE) for x in (-0.34, 0.0, 0.34)]
+
+
+def federbuendel():
+    return [f for i, (w, farbe) in enumerate(((32, "flicken"), (-30, "rot"), (0, "wolle"))) for f in versetzt(versetzt(feder(farbe), 1, (0, 0.62, 0)), 1, (0, -0.62, 0.12 * i), (0, 0, w))] + [zylinder((-0.17, -0.60, 0.16), (0.17, -0.60, 0.16), 0.11, einfach("messing", 0.7), 8)]
+
+
+def laternen():
+    return versetzt(rueckzug(), 0.72, (-0.34, 0.14, -0.1)) + versetzt(rueckzug(), 0.72, (0.34, -0.22, 0.1))
+
+
+def vorhaenge():
+    f = [zylinder((-0.80, 0.62, 0), (0.80, 0.62, 0), 0.055, einfach("messing", 0.75), 8)] + [ball((x, 0.62, 0), (0.10, 0.10, 0.10), einfach("messing", 0.85)) for x in (-0.82, 0.82)]
+    for s in (-1, 1):
+        f += [bahn([((s * (0.12 + 0.17 * i), 0.60, 0.02), 0.10, 0.09), ((s * (0.20 + 0.15 * i), 0.0, 0.04), 0.10, 0.10), ((s * (0.36 + 0.09 * i), -0.25, 0.06), 0.075, 0.08), ((s * (0.30 + 0.14 * i), -0.72, 0.04), 0.11, 0.10)], einfach("rot", 0.62 - 0.12 * (i % 2)), 8, DICHTE) for i in range(4)]
+        f.append(quader((s * 0.50, -0.25, 0.10), (0.46, 0.08, 0.20), einfach("gold", 0.6)))
+    return f + [ball((0, 0.18, -0.2), (0.15, 0.15, 0.05), einfach("wolle", 0.95), 6, 10)]
+
+
+def traumfaenger():
+    f = [ring(0.46, 0.055, einfach("holz", 0.6), (0, 0.28, 0))]
+    ecken = [(0.45 * math.cos(a), 0.28 + 0.45 * math.sin(a), 0) for a in np.linspace(0, 2 * math.pi, 7, endpoint=False)]
+    f += [zylinder(ecken[i], ecken[(i + 3) % 7], 0.022, einfach("wolle", 0.9), 5) for i in range(7)] + [ball((0, 0.28, 0.05), (0.09, 0.09, 0.07), einfach("kristall", 0.75))]
+    return f + [g for x, y, farbe in ((-0.32, -0.38, "flicken"), (0, -0.52, "wolle"), (0.32, -0.38, "rot")) for g in versetzt(feder(farbe), 0.45, (x, y, 0.05), (0, 0, 180)) + [zylinder((x, y + 0.30, 0), (x, -0.10 if x else -0.18, 0), 0.02, einfach("wolle", 0.8), 5)]]
+
+
 BROM = {t[0]: t[3] for t in brom.teile()}
 KOPF = BROM["Gesicht"]
 
@@ -219,9 +353,15 @@ SYMBOLE = {
     "netze": (netze, (6, -12, 0)), "vorahnung": (vorahnung, (0, -8, 0)), "seufzer": (seufzer, (0, -24, 0)), "zweite_spieluhr": (zweite_spieluhr, (8, -22, 0)),
     "zone_kopf": (lambda: list(KOPF), (0, 0, 60)), "zone_hand": (lambda: BROM["Hand"] + BROM["Finger"], (52, 0, -90)),
     "zone_schulter": (lambda: BROM["Schulter"], (0, 0, 0)), "zone_brustkorb": (lambda: BROM["Brustkorb"] + BROM["Rumpf"][:1], (0, 0, 0)), "zone_bein": (lambda: BROM["Beine"][:7], (0, -35, 0)),
+    "sammler": (lambda: aus(m.sammler()), (12, 150, 0)), "taktbohrer": (lambda: aus(m.taktbohrer()), (12, -26, 0)), "klemmkeil": (lambda: aus(m.klemmkeil()), (14, -28, 0)),
+    "schlafmittel": (schlafmittel, (8, -14, 8)), "feder": (feder, (0, -10, -32)), "zweite_hacke": (zweite_hacke, (0, 0, 0)), "kristallmeissel": (kristallmeissel, (6, -14, 0)), "filzmantel": (filzmantel, (10, 0, -30)),
+    "taktgeber": (taktgeber, (8, -22, 0)), "aderlampe": (aderlampe, (10, -28, 0)), "tiefe_adern": (lambda: aus(m.ader()), (50, 0, 0)), "diamantkopf": (diamantkopf, (10, 0, -38)), "tiefe_kaesten": (tiefe_kaesten, (22, -30, 0)),
+    "atemtakt_raeder": (atemtakt_raeder, (4, -20, 0)), "doppelseil": (doppelseil, (6, -26, 0)), "sammelkorb": (sammelkorb, (24, -14, 0)), "fangtuch": (fangtuch, (24, -16, 0)), "hebewerk": (hebewerk, (4, -18, 0)),
+    "herzsteinsuche": (herzsteinsuche, (0, -8, 0)), "daunen": (daunen, (10, -14, -8)), "starker_sud": (starker_sud, (20, 0, 0)), "federbuendel": (federbuendel, (0, -8, 0)), "laternen": (laternen, (6, 0, 4)),
+    "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }
-KLEIN = {"muenze": (muenze, (0, -18, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}
+KLEIN = {"muenze": (muenze, (0, -18, 0)), "herzstein": (lambda: herz((0, 0, 0), 1.0, 0.3, einfach("herz", 0.62)), (0, -12, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}
 
 
 def lidschatten():

@@ -8,8 +8,8 @@ namespace SleepingGiant;
 public partial class OfferCard : Button
 {
     private readonly string _key;
-    private readonly TextureRect _icon, _badge = Style.Icon("symbol_schloss", 32), _coin = Style.Icon("symbol_muenze", 32);
-    private readonly Label _name = Style.Text("", 16), _price = Style.Title("", 22), _count = Style.Title("", 20, Style.Paper);
+    private readonly TextureRect _icon, _badge = Style.Icon("symbol_schloss", 32), _coin = Style.Icon("symbol_muenze", 32), _heart = Style.Icon("symbol_herzstein", 32);
+    private readonly Label _name = Style.Text("", 16), _price = Style.Title("", 22), _count = Style.Title("", 20, Style.Paper), _hearts = Style.Title("", 19, Style.Paper);
 
     public OfferCard(string key)
     {
@@ -21,7 +21,6 @@ public partial class OfferCard : Button
         _icon.Position = new Vector2(6, -4);
         _icon.PivotOffset = new Vector2(36, 36);
         _name.AddThemeFontOverride("font", Style.Display);
-        _name.AddThemeFontSizeOverride("font_size", 15);
         var price = Style.Row<HBoxContainer>(4, _coin, _price);
         var text = Style.Row<VBoxContainer>(-4, _name, price);
         text.Alignment = BoxContainer.AlignmentMode.Center;
@@ -30,6 +29,13 @@ public partial class OfferCard : Button
         (text.OffsetLeft, text.OffsetRight, text.OffsetBottom) = (79, -2, -8);
         AddChild(_badge);
         _badge.Position = new Vector2(50, 32);
+        // Was zusätzlich Herzsteine kostet, trägt sie am Symbol.
+        AddChild(_heart);
+        _heart.Position = new Vector2(38, 28);
+        _heart.Scale = Vector2.One * 1.15f;
+        _heart.AddChild(_hearts);
+        _hearts.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        (_hearts.HorizontalAlignment, _hearts.VerticalAlignment, _hearts.OffsetTop, _hearts.OffsetBottom) = (HorizontalAlignment.Center, VerticalAlignment.Center, -3, -3);
         AddChild(_count);
         _count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (_count.HorizontalAlignment, _count.VerticalAlignment, _count.OffsetRight, _count.OffsetBottom) = (HorizontalAlignment.Right, VerticalAlignment.Bottom, -10, -10);
@@ -54,9 +60,11 @@ public partial class OfferCard : Button
         var (shop, profile, owned) = (Session.Workshop, Session.Profile, Owned(_key));
         var offer = shop.Check(profile, _key);
         _name.Text = Tr($"ITEM_{_key.ToUpperInvariant()}");
+        _name.AddThemeFontSizeOverride("font_size", !Session.Full ? 15 : _name.Text.Length > 14 ? 13 : 14); // Zwei Karten nebeneinander sind schmal.
         _count.Text = owned > 0 ? $"×{owned}" : "";
         var buyable = offer is Offer.Available or Offer.TooExpensive;
         _coin.Visible = buyable;
+        (_heart.Visible, _hearts.Text) = (buyable && shop.Hearts(_key) > 0, shop.Hearts(_key).ToString());
         _price.Text = offer switch
         {
             Offer.Available or Offer.TooExpensive => ((int)shop.Price(profile, _key)).ToString(),

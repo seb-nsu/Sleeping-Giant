@@ -1,0 +1,210 @@
+using GiantCore.Motion;
+using GiantCore.Sleep;
+using SleepingGiant.Core.Meta;
+using SleepingGiant.Core.Mining;
+using SleepingGiant.Core.Run;
+
+namespace SleepingGiant.Core.Tests;
+
+/// <summary>Was nur das fertige Spiel hat: Herzsteine, Sammler, Taktbohrer, Klemmkeil, Schlafmittel, Feder und die späten Verbesserungen.</summary>
+public class FullGameTests
+{
+    private static readonly GameData Data = GameData.Load(RunEngineTests.Read, "brom", true);
+    private static readonly GameData WithHand = Data.WithZones(["brustkorb", "schulter", "hand"]);
+    private static readonly Workshop Shop = new(Data);
+
+    /// <summary>Ohne Träume, Morgen und Ereignisse der Nacht, damit nur die geprüfte Regel wirkt.</summary>
+    private static RunEngine Calm(double rest = 10) => new(WithHand with
+    {
+        Balance = Data.Balance with
+        {
+            ExhaleSpeed = 1, Dawn = Data.Balance.Dawn with { RestRise = 0 }, Night = Data.Balance.Night with { FromSeconds = 1e6 },
+        },
+        Giant = WithHand.Giant with
+        {
+            Cycle = new Cycle(120, rest, rest), Dream = Data.Giant.Dream with { ChancePerSecond = 0 }, TwitchAt = [],
+        },
+    }, new Loadout(Data.Machines.Keys.ToDictionary(k => k, _ => 2), 3, [.. Data.Tools.Keys]));
+
+    private static (RunState State, List<RunEvent> Events) Play(RunEngine engine, RunState state, long ticks, Func<RunState, IEnumerable<Command>>? player = null)
+    {
+        var events = new List<RunEvent>();
+        for (var i = 0L; i < ticks && state.Result is null; i++)
+        {
+            var step = engine.Step(state, player?.Invoke(state).ToArray() ?? []);
+            events.AddRange(step.Events);
+            state = step.State;
+        }
+
+        return (state, events);
+    }
+
+    private static RunState At(RunEngine engine, double unrest, bool first = false)
+    {
+        var start = engine.Start(1, first);
+        return start with { Giant = start.Giant with { Unrest = unrest, PhaseKey = Data.Giant.Phases.Last(p => p.From <= unrest).Key } };
+    }
+
+    [Fact]
+    public void Demo_HasNoneOfTheNewThings()
+    {
+        var demo = RunEngineTests.Data;
+        Assert.Equal((5, 2, 10), (demo.Machines.Count + 1, demo.Tools.Count, demo.Upgrades.Count));
+        Assert.Null(demo.Balance.Heartstones);
+        Assert.Equal((0, 0), (demo.Balance.Salvage, demo.Balance.Finale.Hearts));
+        Assert.Equal((8, 4, 30), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
+        Assert.NotEqual(GameData.Hash(RunEngineTests.Read, "brom", false), GameData.Hash(RunEngineTests.Read, "brom", true));
+    }
+
+    [Theory]
+    [InlineData(95, false, true)]
+    [InlineData(75, false, false)]
+    [InlineData(95, true, false)] // In der ersten Nacht gibt es noch keine.
+    public void Heartstones_AppearOnlyJustBeforeWaking(double unrest, bool first, bool found)
+    {
+        var engine = Calm(unrest);
+        var (state, events) = Play(engine, At(engine, unrest, first), 130, s => [new Dig(s.Tick, "schulter")]);
+        Assert.Equal(found, events.OfType<HeartstoneFound>().Any());
+        Assert.Equal(found ? 1 : 0, state.Hearts["schulter"]);
+    }
+
+    [Fact]
+    public void Heartstones_RideWithTheCartAndCountInTheResult()
+    {
+        var engine = Calm();
+        var start = engine.Start(1, false);
+        start = start with { Hearts = new Dictionary<string, int>(start.Hearts) { ["brustkorb"] = 2 }, Unsecured = new Dictionary<string, double>(start.Unsecured) { ["brustkorb"] = 20 } };
+        var (state, _) = Play(engine, start, 20000, s => s.Tick == 0 ? [new SendCart(0, 1, "brustkorb")] : s.SecuredHearts == 2 ? [new Retreat(s.Tick)] : []);
+        Assert.Equal(2, state.Result!.Hearts);
+        Assert.Equal(2, Shop.NewProfile().WithResult(state.Result).Hearts);
+    }
+
+    [Fact]
+    public void Gatherer_SavesHalfOfWhatATwitchShakesOff()
+    {
+        var engine = Calm();
+        RunState Dropped(bool gatherer)
+        {
+            var start = engine.Start(1, false);
+            start = start with { Unsecured = new Dictionary<string, double>(start.Unsecured) { ["schulter"] = 200 } };
+            return Play(engine, start, 600, s => s.Tick == 0
+                ? [new UseTool(0, "feder", "schulter"), .. gatherer ? new Command[] { new PlaceMachine(0, "sammler", "schulter") } : []] : []).State;
+        }
+
+        var (without, with) = (Dropped(false), Dropped(true));
+        Assert.True(without.Fallen["schulter"] > 0);
+        Assert.Equal(0, without.Secured);
+        Assert.Equal(0, with.Fallen["schulter"], 6);
+        Assert.Equal(without.Fallen["schulter"], with.Secured, 6);
+    }
+
+    [Fact]
+    public void BeatDrill_YieldsMoreTheFasterTheHeart()
+    {
+        var drill = Data.Machines["taktbohrer"];
+        Assert.Equal(drill.Yield, drill.YieldAt(50), 6);
+        Assert.Equal(drill.Yield * 130 / 90, drill.YieldAt(90), 6);
+        var other = Data.Machines["bohrer"];
+        Assert.Equal(other.YieldAt(0), other.YieldAt(100));
+    }
+
+    [Fact]
+    public void Wedge_KeepsTheHandOpenOnceAndIsBrokenAfterwards()
+    {
+        var engine = Calm(70);
+        var closed = false;
+        var (state, events) = Play(engine, At(engine, 60), 1000, s =>
+        {
+            closed |= s.Machines.Any(m => m is { Key: "klemmkeil", On: true }) && s.ClosedZone is not null;
+            var broken = s.Machines.FirstOrDefault(m => m is { Key: "klemmkeil", On: false });
+            return s.Tick == 0 ? [new PlaceMachine(0, "klemmkeil", "hand"), new PlaceMachine(0, "klemmkeil", "schulter")] : broken is not null ? [new TakeMachine(s.Tick, broken.Id)] : [];
+        });
+        Assert.False(closed);
+        Assert.Single(events.OfType<WedgeBroke>());
+        Assert.Contains(events.OfType<VeinRevealed>(), v => v.Vein.ZoneKey == "hand");
+        Assert.Contains(events.OfType<CommandRejected>(), r => r.Command is PlaceMachine { ZoneKey: "schulter" });
+        Assert.Contains(events.OfType<CommandRejected>(), r => r.Command is TakeMachine);
+        Assert.False(Assert.Single(state.Machines).On);
+    }
+
+    [Fact]
+    public void SleepingDraught_CalmsHimWhileItLasts()
+    {
+        var engine = Calm(60);
+        double After(long ticks, bool drunk) => Play(engine, At(engine, 60), ticks, s => drunk && s.Tick == 0 ? [new UseTool(0, "schlafmittel")] : []).State.Giant.Unrest;
+        Assert.True(After(800, true) < After(800, false) - 10);
+        Assert.Equal(After(6000, false), After(6000, true), 0);
+    }
+
+    [Fact]
+    public void Feather_TickledZoneTwitchesAndOpensAVein()
+    {
+        var engine = Calm();
+        var (state, events) = Play(engine, engine.Start(1, false), 50, s => s.Tick switch
+        {
+            0 => [new UseTool(0, "feder")], // Ohne Zone geht sie nicht und bleibt übrig.
+            1 => [new UseTool(1, "feder", "schulter")],
+            _ => [],
+        });
+        Assert.Equal(new UseTool(0, "feder"), Assert.Single(events.OfType<CommandRejected>()).Command);
+        Assert.Contains(events.OfType<GiantDid>(), e => e.Event is Twitch { ZoneKey: "schulter" });
+        Assert.Equal("schulter", Assert.Single(events.OfType<VeinRevealed>()).Vein.ZoneKey);
+        Assert.Equal(1, engine.UsesLeft(state, "feder"));
+    }
+
+    [Fact]
+    public void LateUpgrades_CostHeartstones()
+    {
+        var rich = Shop.NewProfile() with { Gold = 1e6, Upgrades = ["bohrkopf"] };
+        var price = Shop.Hearts("diamantkopf");
+        Assert.True(price > 0);
+        Assert.Equal(Offer.TooExpensive, Shop.Check(rich with { Hearts = price - 1 }, "diamantkopf"));
+        var bought = Shop.Buy(rich with { Hearts = price + 1 }, "diamantkopf");
+        Assert.Equal((1, 1e6 - Data.Upgrades["diamantkopf"].Cost), (bought.Hearts, bought.Gold));
+        Assert.Equal(bought.Hearts, Profile.Load(bought.Save()).Hearts);
+    }
+
+    [Fact]
+    public void EveryUpgrade_ChangesTheNight()
+    {
+        var plain = Shop.Prepare(Shop.NewProfile()).Data;
+        foreach (var key in Data.Upgrades.Keys)
+        {
+            var better = Shop.Prepare(Shop.NewProfile() with { Upgrades = [key] }).Data;
+            var changed = !better.Balance.Equals(plain.Balance) || !better.Cart.Equals(plain.Cart) || !better.Giant.Equals(plain.Giant)
+                || better.Machines.Any(m => m.Value != plain.Machines[m.Key]) || better.Tools.Any(t => t.Value != plain.Tools[t.Key]);
+            Assert.True(changed, key);
+        }
+
+        Assert.Equal(plain.Balance, Shop.Prepare(Shop.NewProfile()).Data.Balance);
+    }
+
+    [Fact]
+    public void NightWithEverything_ReplaysExactly()
+    {
+        var profile = Shop.NewProfile() with
+        {
+            Machines = Data.Machines.Keys.ToDictionary(k => k, _ => 2), Tools = [.. Data.Tools.Keys], Upgrades = [.. Data.Upgrades.Keys], Zones = ["hand"], Runs = 3, Hearts = 2,
+        };
+        var engine = Shop.Prepare(profile);
+        var state = engine.Start(7, false);
+        var commands = new List<Command>();
+        while (state.Result is null && state.Tick < 4000)
+        {
+            Command[] now = state.Tick switch
+            {
+                0 => [.. Data.Machines.Keys.Select(k => new PlaceMachine(0, k, "hand")), new SendCart(0, 1, "hand")],
+                400 => [new UseTool(400, "feder", "hand")],
+                900 => [new UseTool(900, "schlafmittel")],
+                _ => [],
+            };
+            commands.AddRange(now);
+            state = engine.Step(state, now).State;
+        }
+
+        var log = NightLog.Load(new NightLog("test", "test", 7, profile, state.Tick, state.Result, commands).Save());
+        Assert.Equal(new UseTool(400, "feder", "hand"), log.Commands.OfType<UseTool>().First());
+        var last = log.Replay(Data).Last().State;
+        Assert.Equal((state.Tick, state.Secured, state.Giant.Unrest, state.SecuredHearts), (last.Tick, last.Secured, last.Giant.Unrest, last.SecuredHearts));
+    }
+}

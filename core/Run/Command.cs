@@ -27,8 +27,8 @@ public sealed record Dig(long Tick, string ZoneKey) : Command(Tick);
 /// <summary>Wagen einer Zone zuteilen und sofort losschicken, auch wenn dort noch keine volle Ladung liegt.</summary>
 public sealed record SendCart(long Tick, int CartId, string ZoneKey) : Command(Tick);
 
-/// <summary>Glocke oder Spieluhr benutzen.</summary>
-public sealed record UseTool(long Tick, string ToolKey) : Command(Tick);
+/// <summary>Werkzeug benutzen. Eine Zone braucht nur die Feder.</summary>
+public sealed record UseTool(long Tick, string ToolKey, string? ZoneKey = null) : Command(Tick);
 
 /// <summary>Die Eule verscheuchen.</summary>
 public sealed record ShooOwl(long Tick) : Command(Tick);

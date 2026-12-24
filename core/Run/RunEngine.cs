@@ -34,6 +34,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         0,
         0,
         0,
+        data.Giant.Zones.ToDictionary(z => z.Key, _ => 0),
+        0,
+        0,
+        data.Giant.Zones.ToDictionary(z => z.Key, _ => 0.0),
+        null,
         null,
         null,
         0,
@@ -65,6 +70,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         work.Mine();
         work.DriveCarts();
         work.Haul();
+        work.Gather();
         work.AdvanceGiant();
         work.CheckEnd();
         return work.Finish();
@@ -83,6 +89,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private readonly List<ToolEffect> _effects = [.. state.Effects];
         private readonly Dictionary<string, double> _unsecured = new(state.Unsecured);
         private readonly Dictionary<string, double> _crystals = new(state.Crystals);
+        private readonly Dictionary<string, int> _hearts = new(state.Hearts);
+        private readonly Dictionary<string, double> _fallen = new(state.Fallen);
         private readonly List<NoiseSource> _noise = [];
         private int _machinesPlaced = state.MachinesPlaced;
         private int _veinsRevealed = state.VeinsRevealed;
@@ -90,6 +98,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private double _secured = state.Secured;
         private double _securedCrystals = state.SecuredCrystals;
         private double _dropped = state.Dropped;
+        private double _heartSeconds = state.HeartSeconds;
+        private int _securedHearts = state.SecuredHearts;
         private Owl? _owl = state.Owl;
         private FallingStar? _star = state.Star;
         private long _dawnDelay = state.DawnDelay;
@@ -121,7 +131,13 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         {
             if (_evacuation is not null || !_unsecured.ContainsKey(c.ZoneKey)
                 || engine.Remaining(state with { Machines = _machines }, c.MachineKey) <= 0
-                || (_data.Machines[c.MachineKey].OnePerZone && _machines.Any(m => m.ZoneKey == c.ZoneKey && m.Key == c.MachineKey)))
+                || (_data.Machines[c.MachineKey].OnePerZone && _machines.Any(m => m.ZoneKey == c.ZoneKey && m.Key == c.MachineKey && m.On)))
+            {
+                return false;
+            }
+
+            // Der Keil gehört in die offene Hand.
+            if (_data.Machines[c.MachineKey].Wedge && (c.ZoneKey != _data.Giant.HandClose?.ZoneKey || IsClosed(c.ZoneKey)))
             {
                 return false;
             }
@@ -134,7 +150,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private bool Take(TakeMachine c)
         {
-            if (_evacuation is not null || _machines.Find(m => m.Id == c.MachineId) is not { } machine || IsClosed(machine.ZoneKey))
+            if (_evacuation is not null || _machines.Find(m => m.Id == c.MachineId) is not { } machine || IsClosed(machine.ZoneKey)
+                || (_data.Machines[machine.Key].Wedge && !machine.On))
             {
                 return false;
             }
@@ -144,7 +161,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             return true;
         }
 
-        private bool IsClosed(string zone) => _giant.Hand.ClosedZone == zone;
+        private bool IsClosed(string zone) => _giant.Hand.ClosedZone == zone && !_machines.Any(m => m.On && m.ZoneKey == zone && _data.Machines[m.Key].Wedge);
 
         private bool Switch(SetDrill c)
         {
@@ -202,9 +219,21 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             }
 
             var tool = _data.Tools[c.ToolKey];
+            if (tool.TwitchSeconds > 0)
+            {
+                if (c.ZoneKey is not { } tickled || !_unsecured.ContainsKey(tickled))
+                {
+                    return false;
+                }
+
+                var omen = new Omen(OmenKind.Twitch, _tick + SimTime.ToTicks(tool.TwitchSeconds), tickled);
+                _giant = _giant with { Omens = [.. _giant.Omens, omen] };
+                _events.Add(new GiantDid(_tick, new OmenStarted(_tick, omen)));
+            }
+
             var ticks = tool.Seconds > 0 ? SimTime.ToTicks(tool.Seconds) : 1;
             _toolsUsed[c.ToolKey] = _toolsUsed.GetValueOrDefault(c.ToolKey) + 1;
-            _effects.Add(new ToolEffect(c.ToolKey, tool.Unrest / ticks, ticks));
+            _effects.Add(new ToolEffect(c.ToolKey, tool.Unrest / ticks, ticks, tool.Rest));
             _dawnDelay += tool.DawnDelay > 0 ? SimTime.ToTicks(tool.DawnDelay) : 0;
             if (tool.VeinSeconds > 0)
             {
@@ -307,19 +336,22 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 return;
             }
 
+            var worked = new Dictionary<string, double>();
             var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds;
             var share = _data.PhaseCrystals[_giant.PhaseKey] * _data.Balance.Crystals.DepthAt(_tick);
             // Eingeklemmte Maschinen stehen still und machen keinen Lärm.
-            foreach (var machine in _machines.Where(m => m.On && _data.Machines[m.Key].Haul == 0 && !IsClosed(m.ZoneKey)))
+            foreach (var machine in _machines.Where(m => m.On && _data.Machines[m.Key].Yield > 0 && !IsClosed(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
-                Work(machine.ZoneKey, def.Yield, def.Noise);
+                Work(machine.ZoneKey, def.YieldAt(_giant.Unrest), def.Noise);
             }
 
             if (_digZone is not null && !IsClosed(_digZone))
             {
                 Work(_digZone, _data.Balance.HandYield, _data.Machines["hacke"].Noise);
             }
+
+            FindHeartstones(worked);
 
             void Work(string zone, double yield, double noise)
             {
@@ -333,6 +365,29 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 _crystals[zone] += amount * here;
                 _unsecured[zone] += amount * (1 - here);
                 _noise.Add(new NoiseSource(zone, noise));
+                worked[zone] = worked.GetValueOrDefault(zone) + yield;
+            }
+        }
+
+        /// <summary>
+        /// Herzsteine gibt es nur in der letzten Schlafphase, dort wo gerade am meisten abgebaut wird. Es zählt die Zeit am Stück, nicht
+        /// die Menge. Wer die Schwelle nur streift, findet keinen. In der ersten Nacht gibt es noch keine.
+        /// </summary>
+        private void FindHeartstones(Dictionary<string, double> worked)
+        {
+            if (_data.Balance.Heartstones is not { } rule || state.IsFirstRun || worked.Count == 0 || _giant.PhaseKey != _data.Giant.Phases[^1].Key)
+            {
+                _heartSeconds = 0;
+                return;
+            }
+
+            _heartSeconds += SimTime.StepSeconds;
+            if (_heartSeconds >= rule.Seconds)
+            {
+                _heartSeconds -= rule.Seconds;
+                var zone = worked.MaxBy(w => w.Value).Key;
+                _hearts[zone]++;
+                _events.Add(new HeartstoneFound(_tick, zone));
             }
         }
 
@@ -351,26 +406,44 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         /// <summary>Seilbahnen fahren dauernd, auch in der Evakuierung. Ohne Gold laufen sie leer und machen keinen Lärm.</summary>
         public void Haul()
         {
-            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Haul > 0 && !IsClosed(m.ZoneKey) && Loose(m.ZoneKey) > 0))
+            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Haul > 0 && !IsClosed(m.ZoneKey) && HasLoad(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
-                var (value, crystals) = Load(machine.ZoneKey, def.Haul * SimTime.StepSeconds);
+                var (value, crystals, hearts) = Load(machine.ZoneKey, def.Haul * SimTime.StepSeconds);
                 _secured += value;
                 _securedCrystals += crystals;
+                _securedHearts += hearts;
+                _noise.Add(new NoiseSource(machine.ZoneKey, def.Noise));
+            }
+        }
+
+        /// <summary>Sammler holen heruntergefallenes Gold unter ihrer Zone, auch in der Evakuierung. Am Boden stört sie die geschlossene Hand nicht.</summary>
+        public void Gather()
+        {
+            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Gather > 0 && _fallen[m.ZoneKey] > 0))
+            {
+                var def = _data.Machines[machine.Key];
+                var amount = Math.Min(_fallen[machine.ZoneKey], def.Gather * SimTime.StepSeconds);
+                _fallen[machine.ZoneKey] -= amount;
+                _secured += amount;
                 _noise.Add(new NoiseSource(machine.ZoneKey, def.Noise));
             }
         }
 
         private double Loose(string zone) => _unsecured[zone] + _crystals[zone];
 
-        /// <summary>Lädt höchstens so viel auf, Kristalle zuerst. Liefert den Wert in Gold und die Zahl der Kristalle.</summary>
-        private (double Value, double Crystals) Load(string zone, double room)
+        private bool HasLoad(string zone) => Loose(zone) > 0 || _hearts[zone] > 0;
+
+        /// <summary>Lädt höchstens so viel auf, Kristalle zuerst und alle Herzsteine. Liefert den Wert in Gold und die Zahl der Kristalle und Herzsteine.</summary>
+        private (double Value, double Crystals, int Hearts) Load(string zone, double room)
         {
+            var hearts = _hearts[zone];
+            _hearts[zone] = 0;
             var crystals = Math.Min(room, _crystals[zone]);
             var gold = Math.Min(room - crystals, _unsecured[zone]);
             _crystals[zone] -= crystals;
             _unsecured[zone] -= gold;
-            return (gold + crystals * _data.Balance.Crystals.Value, crystals);
+            return (gold + crystals * _data.Balance.Crystals.Value, crystals, hearts);
         }
 
         private Cart Drive(Cart cart)
@@ -383,21 +456,22 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                     return cart; // Wartet vor der geschlossenen Hand.
                 }
 
-                var (value, crystals) = Load(zone, _data.Cart.Capacity);
+                var (value, crystals, hearts) = Load(zone, _data.Cart.Capacity);
                 _events.Add(new CartLoaded(_tick, cart.Id, value));
-                return Leg(cart with { Load = value, Crystals = crystals }, CartPhase.Returning, zone);
+                return Leg(cart with { Load = value, Crystals = crystals, Hearts = hearts }, CartPhase.Returning, zone);
             }
 
             if (cart.Phase == CartPhase.Returning && _tick >= cart.DueTick)
             {
-                if (cart.Load > 0)
+                if (cart.Load > 0 || cart.Hearts > 0)
                 {
                     _secured += cart.Load;
                     _securedCrystals += cart.Crystals;
-                    _events.Add(new GoldSecured(_tick, cart.Id, cart.Load, cart.Crystals));
+                    _securedHearts += cart.Hearts;
+                    _events.Add(new GoldSecured(_tick, cart.Id, cart.Load, cart.Crystals, cart.Hearts));
                 }
 
-                cart = cart with { Phase = CartPhase.Parked, RouteZone = null, Load = 0, Crystals = 0 };
+                cart = cart with { Phase = CartPhase.Parked, RouteZone = null, Load = 0, Crystals = 0, Hearts = 0 };
             }
 
             var ready = cart.Phase == CartPhase.Parked || (cart.Phase == CartPhase.Reacting && _tick >= cart.DueTick);
@@ -409,7 +483,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             // Nichts zu holen, solange die Hand zu ist. Wer den Wagen von Hand schickt, lässt ihn davor warten.
             // Von selbst fährt ein Wagen nur für eine volle Ladung, in der Evakuierung für jede.
             var worthIt = !IsClosed(target)
-                && (Loose(target) >= _data.Cart.Capacity || (_evacuation is not null && Loose(target) > 0));
+                && (Loose(target) >= _data.Cart.Capacity || (_evacuation is not null && HasLoad(target)));
             return cart.Sent || worthIt
                 ? Leg(cart with { Sent = false }, CartPhase.Outbound, target)
                 : cart with { Phase = CartPhase.Parked };
@@ -430,7 +504,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         public void AdvanceGiant()
         {
-            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), RestOffsetAt(_tick), _effects.Sum(e => e.PerTick));
+            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), RestOffsetAt(_tick) + _effects.Sum(e => e.Rest), _effects.Sum(e => e.PerTick));
             var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
             _effects.Clear();
             _effects.AddRange(running);
@@ -443,10 +517,29 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 {
                     Shake(twitch.ZoneKey);
                 }
+                else if (e is HandClosed grip && !IsClosed(grip.ZoneKey))
+                {
+                    // Der Keil spreizt die Finger, und dazwischen liegen Kristalle.
+                    Reveal(grip.ZoneKey, SimTime.ToSeconds(grip.OpenTick - _tick), true);
+                }
+                else if (e is HandOpened opened)
+                {
+                    BreakWedge(opened.ZoneKey);
+                }
                 else if (e is WakeStarted wake)
                 {
                     Disturb(EndReason.Woke, wake.StandUpTick);
                 }
+            }
+        }
+
+        private void BreakWedge(string zone)
+        {
+            var index = _machines.FindIndex(m => m.On && m.ZoneKey == zone && _data.Machines[m.Key].Wedge);
+            if (index >= 0)
+            {
+                _machines[index] = _machines[index] with { On = false };
+                _events.Add(new WedgeBroke(_tick, _machines[index].Id));
             }
         }
 
@@ -464,7 +557,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 var amount = (_unsecured[zone] + _crystals[zone] * _data.Balance.Crystals.Value) * loss;
                 _unsecured[zone] *= 1 - loss;
                 _crystals[zone] *= 1 - loss;
-                _dropped += amount;
+                var saved = amount * _data.Balance.Salvage;
+                _fallen[zone] += saved;
+                _dropped += amount - saved;
                 _events.Add(new GoldDropped(_tick, zone, amount));
             }
 
@@ -484,11 +579,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
             if (_evacuation is { } evacuation && _tick >= evacuation.EndTick)
             {
-                var left = _unsecured.Values.Sum() + _crystals.Values.Sum() * _data.Balance.Crystals.Value + _carts.Sum(c => c.Load);
+                var left = _unsecured.Values.Sum() + _crystals.Values.Sum() * _data.Balance.Crystals.Value + _carts.Sum(c => c.Load) + _fallen.Values.Sum();
                 // Nur wer den Riesen bis zuletzt schlafen lässt, bekommt den Bonus.
                 var bonus = evacuation.Reason == EndReason.Retreat ? _secured * _data.Balance.Retreat.Bonus : 0;
                 _secured += bonus;
-                _result = new RunResult(evacuation.Reason, seconds, _secured, _dropped + left, left, _securedCrystals, bonus);
+                _result = new RunResult(evacuation.Reason, seconds, _secured, _dropped + left, left, _securedCrystals, bonus, _securedHearts);
                 _events.Add(new RunEnded(_tick, _result));
             }
         }
@@ -529,6 +624,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Secured = _secured,
                 SecuredCrystals = _securedCrystals,
                 Dropped = _dropped,
+                Hearts = _hearts,
+                HeartSeconds = _heartSeconds,
+                SecuredHearts = _securedHearts,
+                Fallen = _fallen,
+                ClosedZone = _giant.Hand.ClosedZone is { } shut && IsClosed(shut) ? shut : null,
                 Owl = _owl,
                 Star = _star,
                 DawnDelay = _dawnDelay,

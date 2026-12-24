@@ -118,16 +118,17 @@ public partial class RunScene : Node3D
         _giant.EyeTarget = _state.Evacuation is { } evacuation && awake
             ? 1 - Mathf.Clamp((float)SimTime.ToSeconds(evacuation.EndTick - _state.Tick) / (float)_engine.Data.Giant.Wake.StandUpSeconds, 0, 1) * 0.8f
             : 0;
-        _giant.CurlTarget = _state.Giant.Hand.ClosedZone is not null ? 1 : _state.Giant.Omens.Any(o => o.Kind == OmenKind.HandClose) ? 0.4f : 0;
+        // Hält ein Keil die Hand offen, krümmen sich nur die Finger.
+        _giant.CurlTarget = _state.ClosedZone is not null ? 1 : _state.Giant.Hand.ClosedZone is not null ? 0.4f : _state.Giant.Omens.Any(o => o.Kind == OmenKind.HandClose) ? 0.4f : 0;
         var fraction = Math.Min(1, _pending / SimTime.StepSeconds);
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
         _giant.Animate((float)delta, unrest, (float)breath, awake);
-        _mine.Show(_state, (float)fraction, (float)delta);
+        _mine.Show(_state, (float)fraction, (float)delta, _audio.BeatShare);
         _night.Show(_state, (float)delta);
         Music.Play(this, _state.Result is not null ? null : awake ? "schwelle" : Music.LayerAt(SimTime.ToSeconds(_state.Tick) / _engine.Data.Balance.RunSeconds));
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
-            _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);
+            _state.Evacuation is null ? Running("bohrer") : 0, _state.Evacuation is null ? Running("taktbohrer") : 0, _state.Result is not null);
         _scenery.Flicker(_audio.Pulse, unrest);
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null);
@@ -143,6 +144,8 @@ public partial class RunScene : Node3D
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse,
             () => _night.OwlPosition is { } owl ? _camera.UnprojectPosition(owl) : null);
     }
+
+    private int Running(string key) => _state.Machines.Count(m => m.Key == key && m.On && m.ZoneKey != _state.ClosedZone);
 
     /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
     private void HoldRetreat(float delta)
@@ -342,6 +345,19 @@ public partial class RunScene : Node3D
                 break;
             case GoldDropped dropped:
                 _mine.Spill(dropped.ZoneKey, dropped.Amount);
+                if (_engine.Data.Balance.Salvage > 0)
+                {
+                    Explain("sammler");
+                }
+
+                break;
+            case HeartstoneFound:
+                _audio.Heartstone();
+                Explain("herzstein");
+                break;
+            case WedgeBroke:
+                _audio.Knuckles();
+                Explain("keil");
                 break;
             case VeinRevealed:
                 _audio.Vein();
@@ -418,6 +434,13 @@ public partial class RunScene : Node3D
     {
         switch (@event)
         {
+            case InputEventJoypadMotion trigger:
+                if (Pad.Triggered(trigger) is not 0 and var step && _hud.NextTool(_cart is not null ? "wagen" : _tool, step) is { } next)
+                {
+                    (_tool, _cart) = (next, null);
+                }
+
+                break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click:
                 Click(click.Position);
                 break;
@@ -533,14 +556,15 @@ public partial class RunScene : Node3D
 
     private void Select(string tool)
     {
-        if (_engine.Data.Tools.ContainsKey(tool))
+        var known = _engine.Data.Tools.TryGetValue(tool, out var definition);
+        if (known && definition!.TwitchSeconds == 0)
         {
-            _commands.Add(new UseTool(_state.Tick, tool)); // Werkzeuge wirken sofort, ohne Zone.
+            _commands.Add(new UseTool(_state.Tick, tool)); // Wirkt sofort, ohne Zone. Nur die Feder braucht eine.
             return;
         }
 
         _cart = null;
-        var usable = tool == "wagen" || (_state.Evacuation is null && _engine.Remaining(_state, tool) > 0);
+        var usable = tool == "wagen" || (_state.Evacuation is null && (known ? _engine.UsesLeft(_state, tool) : _engine.Remaining(_state, tool)) > 0);
         _tool = _tool == tool || !usable ? null : tool;
     }
 
@@ -568,6 +592,11 @@ public partial class RunScene : Node3D
             _commands.Add(new SendCart(_state.Tick, chosen, zone));
             (_tool, _cart) = (null, null);
         }
+        else if (_tool is not null && _engine.Data.Tools.TryGetValue(_tool, out var tool) && (zone is not null || tool.TwitchSeconds == 0))
+        {
+            _commands.Add(new UseTool(_state.Tick, _tool, tool.TwitchSeconds == 0 ? null : zone));
+            _tool = null;
+        }
         else if (zone is not null && _tool is not null && _engine.Data.Machines.ContainsKey(_tool))
         {
             _commands.Add(new PlaceMachine(_state.Tick, _tool!, zone!));
@@ -576,7 +605,7 @@ public partial class RunScene : Node3D
                 _tool = null;
             }
         }
-        else if (_tool is null && NearestMachine(at, "bohrer") is { } id)
+        else if (_tool is null && NearestMachine(at, onlySwitchable: true) is { } id)
         {
             _commands.Add(new SetDrill(_state.Tick, id, !_state.Machines.Single(m => m.Id == id).On));
         }
@@ -586,7 +615,7 @@ public partial class RunScene : Node3D
     private string? DigZone(Vector2 mouse) =>
         _tool is null && _cart is null && _state.Evacuation is null
         && (Input.IsMouseButtonPressed(MouseButton.Left) || Pad.Holds(JoyButton.A))
-        && ZoneAt(mouse) is { } zone && zone != _state.Giant.Hand.ClosedZone ? zone : null;
+        && ZoneAt(mouse) is { } zone && zone != _state.ClosedZone ? zone : null;
 
     private string? ZoneAt(Vector2 at)
     {
@@ -607,8 +636,8 @@ public partial class RunScene : Node3D
             .FirstOrDefault();
     }
 
-    private int? NearestMachine(Vector2 at, string? key = null) => _state.Machines
-        .Where(m => key is null || m.Key == key)
+    private int? NearestMachine(Vector2 at, bool onlySwitchable = false) => _state.Machines
+        .Where(m => !onlySwitchable || _engine.Data.Machines[m.Key].Switchable)
         .Where(m => _mine.Has(m.Id))
         .Select(m => (m.Id, Distance: _camera.UnprojectPosition(_mine.MachinePosition(m.Id)).DistanceTo(at)))
         .Where(m => m.Distance < 20)

@@ -15,8 +15,8 @@ namespace SleepingGiant;
 /// --finale-test (kauft das Kletterseil, überspringt den Abschluss und kehrt in die Werkstatt zurück),
 /// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
-/// --laune=vollmond (Laune der Nacht), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause|eule|stern|kristallader|tief|traum|schwelle,
+/// --laune=vollmond (Laune der Nacht), --demo (Demo statt fertigem Spiel), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|evakuierung|aufstehen|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
 /// --bild-atem=0.5 (wartet auf diese Stelle im Atemzug)
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class TestRun
     private readonly double _retreatAt;
     private readonly string? _mood;
     private readonly double _breath;
-    private const int StepCount = 22;
+    private static int StepCount => Session.Full ? 23 : 22;
     private readonly bool _finaleTest;
     private int _workshopFrame, _titleFrame, _finaleFrame;
     private Vector2 _pointerBefore;
@@ -106,7 +106,7 @@ public sealed class TestRun
         var stock = _full ? data.Balance.Limits : data.Balance.Reference;
         return shop.NewProfile() with
         {
-            Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+            Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Hearts = _finaleTest ? data.Balance.Finale.Hearts : 0, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
@@ -122,7 +122,7 @@ public sealed class TestRun
 
     public IEnumerable<Command> Play(RunState s) => _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
     [
-        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key].OnePerZone ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
+        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key] is var kind && kind.Wedge ? "hand" : kind.OnePerZone ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
 
@@ -268,12 +268,15 @@ public sealed class TestRun
     {
         switch (++_workshopFrame)
         {
+            case 5 when _clicks || _finaleTest || _pictureAt == "verbesserungen":
+                offer(_finaleTest ? "kletterseil" : "handschuhe"); // Schlägt die richtige Seite auf.
+                break;
             case 10 when _finaleTest:
                 Mouse(scene, offer("kletterseil"), true);
                 Mouse(scene, offer("kletterseil"), false);
                 break;
             case > 10 when _finaleTest && _finaleFrame > 0:
-                var ok = Session.Profile is { Climbed: true, Gold: 0 };
+                var ok = Session.Profile is { Climbed: true, Gold: 0, Hearts: 0 };
                 GD.Print(ok ? "Finale-Test bestanden" : "ERROR: Finale-Test: Kletterseil nicht bezahlt");
                 Music.Quit(scene, ok ? 0 : 1);
                 break;
@@ -390,6 +393,9 @@ public sealed class TestRun
                 () => _viewBefore > 0 && zone("brustkorb").X > 300),
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
+            .. Session.Full
+                ? new (string, Action, Func<bool>)[] { ("G und Klick kitzeln die Schulter", () => { Key(Godot.Key.G); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); }, () => state.ToolsUsed.GetValueOrDefault("feder") == 1 && state.Giant.Omens.Any(o => o.ZoneKey == "schulter")) }
+                : [],
             ("Escape hält an, schließt die Lizenzen und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
             ("Ohne Fokus hält das Spiel an", LoseFocus, () => _paused && !scene.GetTree().Paused),
             ("R schaltet alle Bohrer aus", () => Key(Godot.Key.R), () => state.Machines.All(m => !m.On)),
@@ -494,6 +500,7 @@ public sealed class TestRun
             "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state),
             "schwelle" => state.Giant.Unrest >= 85 && Inhales(state),
             "eule" => state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots,
+            "herzstein" => state.Hearts.Values.Any(h => h > 0),
             "stern" => state.Star is { } s && state.Tick > s.DueTick - 14,
             "kristallader" => state.Veins.Any(v => v.IsCrystal && v.EndTick - state.Tick < 270),
             _ => state.Tick >= _pictureAfter * 10,

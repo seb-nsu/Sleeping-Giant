@@ -128,7 +128,7 @@ Beim Knopf „Rückzug“ gilt dasselbe ohne Aufstehen. Der Spieler wählt also 
 | Werkzeug | Wirkung | Pro Lauf |
 | --- | --- | --- |
 | Spieluhr | Unruhe −25 über 10 Sekunden | 1 |
-| Schlafmittel | Ruhewert −15 für 60 Sekunden, Atem wird langsamer | 1 |
+| Schlafmittel | Ruhewert −25 für 90 Sekunden \[mit −15 und 60 Sekunden brachte es im Simulator nichts\] | 1 |
 | Glocke | Unruhe +20 sofort, schiebt in den Traum | 2 |
 | Feder | löst nach 3 Sekunden ein Zucken in einer gewählten Zone aus (legt Adern frei) | 2 |
 | Kissen | erzwingt beim nächsten Traum ein Umdrehen (nur Orm) | 1 |
@@ -181,16 +181,18 @@ Die Demo zeigt einen Riesen mit drei Zonen, das Release drei Riesen mit je fünf
 | Bohrer | schneller, lauter Abbau | 50 | ja |
 | Wagen | Transport, 20 Gold je Fahrt | 40 | ja |
 | Dämpfer | −40 % Lärm in der Zone | 80 | ja |
-| Seilbahn | leiser Dauertransport | 200 | nein |
-| Sammler | holt Gold aus dem Bergungsfeld | 120 | nein |
-| Taktbohrer | Bohrer, der dem Herzschlag folgt | 300 | nein |
-| Klemmkeil | hält die Hand einen Traum lang offen | 150 | nein |
+| Seilbahn | leiser Dauertransport | 200 | ja |
+| Sammler | holt Gold aus dem Bergungsfeld | 3000 | nein |
+| Taktbohrer | Bohrer, der dem Herzschlag folgt | 6000 | nein |
+| Klemmkeil | hält die Hand einmal offen und legt dabei Kristalle frei, danach zerbrochen | 2500 | nein |
+
+Sammler, Taktbohrer und Klemmkeil sind seit dem 24.12.2026 eingebaut. Die geltenden Preise stehen in `game/data/`.
 
 Die Demo hat vier Maschinen und zwei Transportwege (Wagen, später Seilbahn), das Release 8 bis 10 Maschinen und 6 Module wie stärkere Bohrköpfe, größere Wagen oder leisere Räder.
 
 ### Werkzeuge zur Manipulation
 
-Spieluhr und Glocke sind in der Demo enthalten. Schlafmittel, Feder und Kissen kommen im Release dazu (Wirkungen in Abschnitt 3).
+Spieluhr und Glocke sind in der Demo enthalten. Schlafmittel, Feder und Kissen kommen im Release dazu (Wirkungen in Abschnitt 3). Schlafmittel und Feder sind seit dem 24.12.2026 eingebaut, das Kissen kommt mit Orm.
 
 ### Upgrade-Baum
 
@@ -200,7 +202,7 @@ Spieluhr und Glocke sind in der Demo enthalten. Schlafmittel, Feder und Kissen k
 | Transport | Wagen +10 Gold, Atemtakt-Räder, zweite Seilbahn | 10 |
 | Schlafkunde | Seufzer früher hörbar, Umdreh-Vorzeichen +2 Sekunden, Herzsteinsuche | 10 |
 
-Späte Knoten (ab etwa Lauf 15) kosten Herzsteine, damit der Spieler die Schwelle aufsuchen muss.
+Späte Knoten (ab etwa Lauf 13) kosten Herzsteine, damit der Spieler die Schwelle aufsuchen muss. Alle 30 Knoten sind seit dem 24.12.2026 eingebaut.
 
 ### Umfang auf einen Blick
 
@@ -407,6 +409,8 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Demo, Ton (eingebaut am 24.12.2026, noch nicht angehört) | Hackenschlag neu geschnitten, Bohrer als Schleife an der Stelle, wo Anfang und Ende am besten zusammenpassen, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
 | Demo, Technik (eingebaut am 24.12.2026) | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten; Symbol und Version |
 | Demo, Technik | Reste aus dem Export (`.pdb`-Dateien bleiben bis zum Spieltest für lesbare Fehlerberichte); im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian |
+| Fertiges Spiel (eingebaut am 24.12.2026) | Herzsteine, Sammler, Taktbohrer, Klemmkeil, Schlafmittel, Feder und 20 weitere Verbesserungen, getrennt von der Demo |
+| Fertiges Spiel | Ilse und Orm mit eigenen Zonen, Kissen, Umdrehen, gemeinsames Finale, zuletzt der Abspann |
 | Demo, Lizenzen (eingebaut am 24.12.2026) | Ton-Modelle in der Lizenzliste |
 | Vor dem Verkauf | Sebastian registriert sich bei Stability AI. Das verlangt die Community License (Abschnitt III) bei kommerzieller Nutzung |
 | Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |

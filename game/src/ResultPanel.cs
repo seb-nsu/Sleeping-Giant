@@ -9,11 +9,11 @@ public partial class ResultPanel : ColorRect
 {
     private const float CountSeconds = 0.9f;
 
-    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _crystals = Number(), _bonus = Number(), _left = Number(), _best = Number(), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
+    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _crystals = Number(), _hearts = Number(), _bonus = Number(), _left = Number(), _best = Number(), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
     private readonly TextureRect _picture = Style.Icon("symbol_rueckzug", 144);
     private readonly Label _lesson = Style.Text("NOTE_ERWACHT", 18, Style.Ink);
     private Control _lessonNote = null!, _bestLine = null!;
-    private Control _panel = null!, _recordTag = null!, _crystalLine = null!, _bonusLine = null!;
+    private Control _panel = null!, _recordTag = null!, _crystalLine = null!, _heartLine = null!, _bonusLine = null!;
     private int _gold;
     private CenterContainer _center = null!;
     private double _open;
@@ -44,12 +44,13 @@ public partial class ResultPanel : ColorRect
 
         (_crystalLine, _bonusLine) = (Line("RESULT_CRYSTALS", _crystals, "symbol_kristall"), Line("RESULT_BONUS", _bonus));
         _bestLine = Line("RESULT_BEST", _best);
+        _heartLine = Line("RESULT_HEARTS", _hearts, "symbol_herzstein");
         (_lesson.AutowrapMode, _lesson.CustomMinimumSize, _lesson.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(390, 0), HorizontalAlignment.Center);
         _lessonNote = Style.Panel("pergament", 16, 11, _lesson);
         var left = Line("RESULT_LEFT", _left);
         left.Modulate = new Color(1, 1, 1, 0.62f); // Klein und blass: Der Blick gehört dem, was man geschafft hat.
         var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _recordTag,
-            _crystalLine, _bonusLine, _bestLine, left, new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
+            _heartLine, _crystalLine, _bonusLine, _bestLine, left, new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
         _panel = Style.Panel("tafel", 24, 30, page);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -79,6 +80,7 @@ public partial class ResultPanel : ColorRect
         _picture.Texture = Style.Picture(picture);
         _gold = (int)result.Secured;
         (_crystals.Text, _bonus.Text) = (((int)result.Crystals).ToString(), $"+{(int)result.Bonus}");
+        (_hearts.Text, _heartLine.Visible) = (result.Hearts.ToString(), result.Hearts > 0);
         (_crystalLine.Visible, _bonusLine.Visible) = (result.Crystals >= 1, result.Bonus >= 1);
         (_left.Text, _best.Text, _recordTag.Visible) = (((int)result.Left).ToString(), best.ToString(), record && !lesson);
         (_lessonNote.Visible, _bestLine.Visible) = (lesson, !lesson); // Beides zusammen wäre zu hoch, und beim ersten Mal ist alles Bestwert.

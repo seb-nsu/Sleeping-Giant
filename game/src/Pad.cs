@@ -10,6 +10,8 @@ public static class Pad
 
     private static int _device;
 
+    private static int _trigger;
+
     public static bool Active { get; private set; }
 
     public static void Observe(InputEvent @event)
@@ -45,6 +47,23 @@ public static class Pad
         var raw = new Vector2(Input.GetJoyAxis(_device, x), Input.GetJoyAxis(_device, y));
         var force = Mathf.Clamp((raw.Length() - DeadZone) / (1 - DeadZone), 0, 1);
         return raw.Normalized() * force * force;
+    }
+
+    /// <summary>Ein Trigger wurde eben durchgedrückt: 1 rechts, -1 links, sonst 0. Danach muss er erst wieder los.</summary>
+    public static int Triggered(InputEventJoypadMotion motion)
+    {
+        var side = motion.Axis switch { JoyAxis.TriggerRight => 1, JoyAxis.TriggerLeft => -1, _ => 0 };
+        if (side != 0 && motion.AxisValue > 0.6f && _trigger != side)
+        {
+            return _trigger = side;
+        }
+
+        if (side == _trigger && motion.AxisValue < 0.3f)
+        {
+            _trigger = 0;
+        }
+
+        return 0;
     }
 
     public static bool Holds(JoyButton button) => Active && Input.IsJoyButtonPressed(_device, button);

@@ -14,9 +14,11 @@ from pathlib import Path
 
 import numpy as np
 
+import brom
 from brom import Flaeche, bahn, bauen, einfach, halbkugel, rauschen, zufall
 
 DICHTE = 44  # Bildpunkte je Meter im Modell
+brom.REIHEN["herz"] = brom.farben("2a0410", "5c0a1e", "98142e", "cf203c", "ee3f58", "ff7a86", "ffd2cf")
 
 
 # ---------- Formen ----------
@@ -186,6 +188,49 @@ def bohrer():
     spitze = [prisma([((0, 0.56, 0), 0.11, 0.11), ((0, 0.40, 0), 0.115, 0.115), ((0, 0.18, 0), 0.08, 0.08), ((0, -0.02, 0), 0.012, 0.012)], gewinde, 8),
               quader((0, 0.46, 0), (0.30, 0.05, 0.05), einfach("messing", 0.75))]
     return [teil("Gestell", gestell), teil("Spitze", spitze, (0, 0.5, 0))]
+
+
+def herz(mitte, breite, tiefe, malen):
+    """Herz in der Bildebene, die Spitze zeigt nach unten."""
+    x, y, z = mitte
+    return [ball((x + 0.24 * breite * s, y + 0.18 * breite, z), (0.29 * breite, 0.29 * breite, tiefe), malen, 6, 10) for s in (-1, 1)] + [
+        prisma([((x, y + 0.20 * breite, z), tiefe * 0.95, 0.50 * breite), ((x, y - 0.05 * breite, z), tiefe * 0.8, 0.36 * breite), ((x, y - 0.50 * breite, z), 0.01, 0.01)], malen, 10)]
+
+
+def taktbohrer():
+    """Ramme, die mit dem Herzschlag fällt: hoher Bock, rotes Kesselherz und ein schwerer Meißel."""
+    bock = [balken((0.34 * x, 0, 0.24 * z), (0.13 * x, 1.12, 0.10 * z), 0.065, 0.65 if z > 0 else 0.42) for x in (-1, 1) for z in (-1, 1)]
+    bock += [quader((0, 1.14, 0), (0.42, 0.08, 0.34), einfach("eisen", 0.5)), balken((-0.27, 0.36, 0.17), (0.27, 0.36, 0.17), 0.05, 0.7), balken((-0.27, 0.36, -0.17), (0.27, 0.36, -0.17), 0.05, 0.45)]
+    bock += [zylinder((-0.10, 1.16, -0.05), (-0.10, 1.40, -0.05), 0.045, einfach("eisen", 0.4), 7), zylinder((-0.10, 1.38, -0.05), (-0.10, 1.47, -0.05), 0.06, einfach("eisen", 0.6), 7, 0.09)]
+    ramme = [zylinder((0, 0.98, 0), (0, 0.52, 0), 0.05, einfach("messing", 0.7), 8), *herz((0, 0.74, 0.12), 0.34, 0.11, einfach("herz", 0.6)),
+             prisma([((0, 0.54, 0), 0.13, 0.13), ((0, 0.40, 0), 0.13, 0.13), ((0, 0.18, 0), 0.075, 0.075), ((0, 0.0, 0), 0.012, 0.012)], einfach("eisen", 0.7), 8),
+             zylinder((0, 0.44, 0), (0, 0.50, 0), 0.15, einfach("messing", 0.75), 10)]
+    return [teil("Bock", bock), teil("Ramme", ramme, (0, 0.5, 0))]
+
+
+def sammler():
+    """Bergmann mit Kiepe voller Gold auf dem Rücken und einem Rechen."""
+    figur = [t for t in hacke() if t[0] == "Figur"][0][3]
+    kiepe = [bahn([((0, 0.22, -0.23), 0.10, 0.12), ((0, 0.40, -0.25), 0.13, 0.16), ((0, 0.56, -0.26), 0.15, 0.19)], latten(achse=1, breite=0.07), 8, DICHTE, spitze=(True, False)),
+             *[ball((0.07 * x, 0.57, -0.26 + 0.07 * z), (0.08, 0.06, 0.07), gold, 4, 6, 0.5, m=dreh(40 * x, 50 * z, 30)) for x, z in ((-1, 0), (1, 0), (0, 1), (0, -1), (0, 0))]]
+    rechen = [zylinder((0.12, 0.34, 0.03), (0.21, 0.33, 0.12), 0.045, einfach("flicken", 0.62), 6), ball((0.215, 0.33, 0.13), (0.05, 0.05, 0.05), einfach("gesicht", 0.66), 4, 6),
+              zylinder((0.20, 0.66, 0.02), (0.24, 0.04, 0.34), 0.022, einfach("holz", 0.7), 6), quader((0.24, 0.05, 0.35), (0.34, 0.04, 0.05), einfach("eisen", 0.6)),
+              *[quader((0.24 + 0.075 * i, 0.02, 0.37), (0.025, 0.07, 0.03), einfach("eisen", 0.75)) for i in range(-2, 3)]]
+    return [teil("Figur", figur + kiepe), teil("Rechen", rechen, (0.12, 0.34, 0.06))]
+
+
+def klemmkeil():
+    """Stützbalken mit eisernen Schuhen und zwei Keilen darunter."""
+    f = [quader((0, 0.56, 0), (0.24, 0.86, 0.24), latten(achse=1, breite=0.12)), quader((0, 1.01, 0), (0.56, 0.10, 0.36), einfach("eisen", 0.55)), quader((0, 0.10, 0), (0.62, 0.10, 0.40), einfach("eisen", 0.45))]
+    f += [quader((0, y, 0), (0.28, 0.07, 0.28), einfach("messing", 0.7)) for y in (0.30, 0.82)]
+    f += [prisma([((0.10 * s, 0.05, 0), 0.10, 0.17), ((0.42 * s, 0.03, 0), 0.03, 0.17)], einfach("rot", 0.6), 4, 45) for s in (-1, 1)]
+    return [teil("Keil", f)]
+
+
+def herzstein():
+    """Herzstein: rotes, von innen glühendes Herz in einer Kruste aus Fels."""
+    kruste = [ball((0.26 * math.cos(w), 0.08, 0.20 * math.sin(w)), (0.17, 0.13, 0.15), einfach("eisen", 0.45), 4, 6, 0.4, m=dreh(40 * i, 55 * i, 20)) for i, w in enumerate(np.linspace(0, 2 * math.pi, 6, endpoint=False))]
+    return [teil("Kruste", kruste), teil("Glut", herz((0, 0.50, 0), 0.72, 0.20, leuchtet("herz", 0.62)))]
 
 
 def hacke():
@@ -368,7 +413,7 @@ def gondel():
     return [teil("Kuebel", f), teil("Ladung", ladung, (0, -0.6, 0))]
 
 
-MODELLE = (bohrer, hacke, daempfer, wagen, lager, haufen, ader, gleis, turm, turmkopf, buehne, steg, leiter, seilbahn, gondel)
+MODELLE = (bohrer, taktbohrer, sammler, klemmkeil, herzstein, hacke, daempfer, wagen, lager, haufen, ader, gleis, turm, turmkopf, buehne, steg, leiter, seilbahn, gondel)
 
 if __name__ == "__main__":
     ordner, wahl = Path(sys.argv[1]), sys.argv[2:]

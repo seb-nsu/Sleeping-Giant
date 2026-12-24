@@ -158,3 +158,63 @@ KEYNAME_LEFT,←,←
 KEYNAME_RIGHT,→,→
 KEYNAME_UP,↑,↑
 KEYNAME_DOWN,↓,↓
+UPGRADES,Verbesserungen,Upgrades
+NOTE_HERZSTEIN,"Ein Herzstein! Es gibt sie nur, wenn du kurz vor dem Erwachen weiter abbaust.",A heartstone! They only appear if you keep mining when he is about to wake.
+NOTE_SAMMLER,"Beim Zucken fällt Gold herunter. Die Hälfte bleibt unten liegen, ein Sammler liest sie auf.","Twitches shake gold off him. Half of it stays on the ground, and a gatherer can pick it up."
+NOTE_KEIL,"Der Keil hat gehalten, solange die Hand zu war. Jetzt ist er zerbrochen.",The wedge held for as long as the hand was closing. Now it is broken.
+RESULT_HEARTS,Herzsteine,Heartstones
+OFFER_MISSING_HEARTS,"Herzsteine, die noch fehlen: {0}",Heartstones still needed: {0}
+HINT_USE,Klick benutzt es. Rechtsklick bricht ab.,Click to use it. Right click cancels.
+HINT_USE_PAD,Mit A benutzen. B bricht ab.,Use it with A. B cancels.
+FINALE_TITLE_FULL,Fortsetzung folgt,To be continued
+FINALE_TEXT_FULL,"Er hat dich gesehen. Hinter ihm schlafen noch Ilse und Orm, an ihnen wird gerade gebaut.","He has seen you. Ilse and Orm are still asleep behind him, and they are being built right now."
+ITEM_SAMMLER,Sammler,Gatherer
+INFO_SAMMLER,"Steht unter seiner Zone und liest auf, was beim Zucken herunterfällt. Einer je Zone.",Stands below its zone and picks up what twitches shake off. One per zone.
+ITEM_TAKTBOHRER,Taktbohrer,Beat drill
+INFO_TAKTBOHRER,"Schlägt mit seinem Herzen. Je unruhiger er schläft, desto mehr bringt er.","Strikes with his heartbeat. The more restless his sleep, the more it yields."
+ITEM_KLEMMKEIL,Klemmkeil,Wedge
+INFO_KLEMMKEIL,Hält die Hand einmal offen und legt dabei Kristalle frei. Danach ist er für diese Nacht zerbrochen.,Holds the hand open once and lays bare crystals. After that it is broken for the night.
+ITEM_SCHLAFMITTEL,Schlafmittel,Sleeping draught
+INFO_SCHLAFMITTEL,"Er schläft anderthalb Minuten lang ruhiger, auch bei Lärm. Einmal je Nacht.","He sleeps more calmly for a minute and a half, even with noise. Once per night."
+ITEM_FEDER,Feder,Feather
+INFO_FEDER,"Kitzelt eine Zone. Dort zuckt er gleich, und eine Ader platzt auf. Zweimal je Nacht.","Tickles a zone. He twitches there at once, and a vein bursts open. Twice per night."
+ITEM_ZWEITE_HACKE,Zweite Hacke,Second pick
+INFO_ZWEITE_HACKE,Bergleute mit Hacke bringen doppelt so viel.,Miners with picks yield twice as much.
+ITEM_KRISTALLMEISSEL,Kristallmeißel,Crystal chisel
+INFO_KRISTALLMEISSEL,Jeder Kristall ist mehr Gold wert.,Every crystal is worth more gold.
+ITEM_FILZMANTEL,Filzmantel,Felt jacket
+INFO_FILZMANTEL,Bohrer sind noch etwas leiser.,Drills are quieter still.
+ITEM_TAKTGEBER,Taktgeber,Metronome
+INFO_TAKTGEBER,Taktbohrer bringen ein Viertel mehr.,Beat drills yield a quarter more.
+ITEM_ADERLAMPE,Aderlampe,Vein lamp
+INFO_ADERLAMPE,Adern bleiben zehn Sekunden länger offen.,Veins stay open ten seconds longer.
+ITEM_TIEFE_ADERN,Tiefe Adern,Deep veins
+INFO_TIEFE_ADERN,Adern bringen noch mehr.,Veins yield even more.
+ITEM_DIAMANTKOPF,Diamantkopf,Diamond bit
+INFO_DIAMANTKOPF,Bohrer bringen noch ein Viertel mehr.,Drills yield another quarter more.
+ITEM_TIEFE_KAESTEN,Tiefe Kästen,Deep boxes
+INFO_TIEFE_KAESTEN,Jeder Wagen fasst noch 10 Gold mehr.,Each cart holds another 10 gold.
+ITEM_ATEMTAKT_RAEDER,Atemräder,Breath wheels
+INFO_ATEMTAKT_RAEDER,"Wer beim Ausatmen losfährt, ist noch schneller am Brustkorb.",Carts that leave as he breathes out reach the chest even faster.
+ITEM_DOPPELSEIL,Doppelseil,Double rope
+INFO_DOPPELSEIL,Seilbahnen bringen die Hälfte mehr ins Lager.,Ropeways bring half as much again to storage.
+ITEM_SAMMELKORB,Sammelkorb,Gathering basket
+INFO_SAMMELKORB,Sammler lesen doppelt so schnell auf.,Gatherers pick up twice as fast.
+ITEM_FANGTUCH,Fangtuch,Catch cloth
+INFO_FANGTUCH,Beim Zucken bleibt unten mehr Gold heil.,More of the gold that falls survives on the ground.
+ITEM_HEBEWERK,Hebewerk,Hoist
+INFO_HEBEWERK,Wagen sind auf jedem Weg ein Fünftel schneller.,Carts are a fifth faster on every trip.
+ITEM_HERZSTEINSUCHE,Steinsuche,Stone sense
+INFO_HERZSTEINSUCHE,Du findest Herzsteine schneller.,You find heartstones sooner.
+ITEM_DAUNEN,Daunen,Down filling
+INFO_DAUNEN,Dämpfer schlucken noch mehr Lärm.,Dampers swallow even more noise.
+ITEM_STARKER_SUD,Starker Sud,Strong brew
+INFO_STARKER_SUD,Das Schlafmittel wirkt eine halbe Minute länger.,The sleeping draught lasts half a minute longer.
+ITEM_FEDERBUENDEL,Federbündel,Feather bundle
+INFO_FEDERBUENDEL,Die Feder kitzelt einmal mehr je Nacht.,The feather tickles once more per night.
+ITEM_LATERNEN,Laternen,Lanterns
+INFO_LATERNEN,Der leise Rückzug bringt mehr Bonus.,The quiet retreat earns a bigger bonus.
+ITEM_VORHAENGE,Vorhänge,Curtains
+INFO_VORHAENGE,Der Morgen macht ihn erst später unruhig.,Morning makes him restless only later.
+ITEM_TRAUMFAENGER,Traumfänger,Dream catcher
+INFO_TRAUMFAENGER,Träume regen ihn weniger auf.,Dreams stir him less.

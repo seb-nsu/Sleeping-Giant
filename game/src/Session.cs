@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using Godot;
 using SleepingGiant.Core;
 using SleepingGiant.Core.Meta;
@@ -13,16 +11,20 @@ namespace SleepingGiant;
 /// <summary>Spieldaten und Profil, gemeinsam für Lauf und Werkstatt. In Prüfläufen wird nichts gespeichert.</summary>
 public static class Session
 {
-    private const string SavePath = "user://profil.json";
-    private const string OldPath = "user://profil-alt.json";
+    private const string DemoPath = "user://profil.json";
+
+    /// <summary>Fertiges Spiel statt Demo. Der Export der Demo lässt voll.json weg, --demo tut im Editor so, als fehlte sie.</summary>
+    public static bool Full { get; } = FileAccess.FileExists($"res://data/{GameData.FullData}") && !OS.GetCmdlineUserArgs().Contains("--demo");
+
+    private static readonly string SavePath = Full ? "user://profil-voll.json" : DemoPath;
+    private static readonly string OldPath = Full ? "user://profil-voll-alt.json" : "user://profil-alt.json";
 
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
-    public static GameData Data { get; } = GameData.Load(ReadData, "brom");
+    public static GameData Data { get; } = GameData.Load(ReadData, "brom", Full);
 
-    /// <summary>Prüfsumme der Spieldaten. Ein Protokoll lässt sich nur mit denselben Daten nachspielen.</summary>
-    public static string DataHash { get; } = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-        string.Concat(GameData.Files("brom").Select(ReadData)).Replace("\r", ""))))[..12];
+    /// <inheritdoc cref="GameData.Hash"/>
+    public static string DataHash { get; } = GameData.Hash(ReadData, "brom", Full);
 
     /// <summary>Ab dieser Unruhe beginnt die Schlafphase. Danach richten sich alle Zeichen, die man sieht und hört.</summary>
     public static float Threshold(string phase) => (float)Data.Giant.Phases.First(p => p.Key == phase).From;
@@ -75,7 +77,7 @@ public static class Session
     {
         if (!FileAccess.FileExists(SavePath))
         {
-            return Workshop.NewProfile();
+            return Full ? FromDemo() : Workshop.NewProfile();
         }
 
         try
@@ -89,6 +91,19 @@ public static class Session
             DirAccess.RenameAbsolute(SavePath, backup);
             GD.PushError($"{e.Message} Aufgehoben als {backup}, es beginnt ein neues Spiel.");
             return Workshop.NewProfile();
+        }
+    }
+
+    /// <summary>Wer die Demo gespielt hat, macht im fertigen Spiel dort weiter. Das Seil muss er neu kaufen, es ist hier teurer.</summary>
+    private static Profile FromDemo()
+    {
+        try
+        {
+            return FileAccess.FileExists(DemoPath) ? Profile.Load(FileAccess.GetFileAsString(DemoPath)) with { Climbed = false } : Workshop.NewProfile();
+        }
+        catch (InvalidDataException)
+        {
+            return Workshop.NewProfile(); // Um den kaputten Stand kümmert sich die Demo.
         }
     }
 

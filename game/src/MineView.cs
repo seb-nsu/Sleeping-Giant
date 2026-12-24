@@ -14,6 +14,9 @@ public partial class MineView : Node3D
     /// <summary>Verkleinert alles außer Brom. Je kleiner, desto riesiger wirkt er.</summary>
     public const float Small = 0.25f;
 
+    /// <summary>So viele Herzsteine sieht man höchstens in einer Zone liegen.</summary>
+    private const int HeartsShown = 5;
+
     private static readonly Vector3 Storage = new(-2.9f, 0, 3.9f);
 
     // Plätze für Haufen, Maschinen und Adern je Zone: x und z auf dem Körper. Die Höhe kommt aus dem Modell.
@@ -54,6 +57,9 @@ public partial class MineView : Node3D
     private readonly Dictionary<string, Node3D> _piles = [];
     private readonly Dictionary<string, Node3D> _crystals = [];
     private readonly Dictionary<int, Node3D> _cartCrystals = [];
+    private readonly Dictionary<int, Node3D> _cartHearts = [];
+    private readonly Dictionary<string, Node3D[]> _hearts = [];
+    private readonly Dictionary<string, Node3D> _fallen = [];
     private readonly Dictionary<int, Node3D> _machines = [];
     private readonly Dictionary<int, int> _slots = [];
     private readonly Dictionary<int, Node3D> _carts = [];
@@ -84,6 +90,11 @@ public partial class MineView : Node3D
             _masts[zone] = Stand(Masts[zone]);
             _piles[zone] = Load("haufen");
             AddChild(_crystals[zone] = Look.Crystals());
+            if (Session.Full)
+            {
+                _hearts[zone] = [.. Enumerable.Range(0, HeartsShown).Select(_ => Load("herzstein"))];
+                _fallen[zone] = Load("haufen");
+            }
         }
 
         AddChild(_works);
@@ -97,6 +108,12 @@ public partial class MineView : Node3D
             var crystals = _cartCrystals[cart.Id] = Look.Crystals();
             node.AddChild(crystals);
             (crystals.Position, crystals.Scale) = (new Vector3(0, 0.42f, 0), Vector3.One * 0.62f);
+            if (Session.Full)
+            {
+                var heart = _cartHearts[cart.Id] = Look.Load("herzstein");
+                node.AddChild(heart);
+                (heart.Position, heart.Scale) = (new Vector3(0, 0.55f, 0.1f), Vector3.One * 0.8f);
+            }
         }
     }
 
@@ -152,11 +169,14 @@ public partial class MineView : Node3D
             Spill(zone, gold);
         }
 
-        foreach (var node in _piles.Values.Concat(_crystals.Values).Concat(_veins.Values))
+        foreach (var node in _piles.Values.Concat(_crystals.Values).Concat(_veins.Values).Concat(_fallen.Values).Concat(_hearts.Values.SelectMany(h => h)))
         {
             node.Visible = false;
         }
     }
+
+    /// <summary>Boden unter einer Zone. Dorthin fällt das Gold beim Zucken, und dort steht der Sammler.</summary>
+    private Vector3 Below(string zone) => new(_places[zone].Pile.X, 0, 3.15f);
 
     private void Fly(Node3D node, Vector3 from, Vector3 to, float height, float delay, float seconds) =>
         _flights.Add(new Flight(node, from, to, height, _time + delay, seconds));
@@ -190,7 +210,8 @@ public partial class MineView : Node3D
         return slots[slot % slots.Length] + new Vector3(0.13f, 0, 0.1f) * (slot / slots.Length);
     }
 
-    public void Show(RunState state, float tickFraction, float delta)
+    /// <param name="beat">Wie weit es bis zum nächsten Herzschlag ist, 0 bis 1.</param>
+    public void Show(RunState state, float tickFraction, float delta, float beat)
     {
         _time += delta;
         MoveFlights();
@@ -218,12 +239,21 @@ public partial class MineView : Node3D
             if (machine.Key == "seilbahn")
             {
                 node.Position = _giant.Follow(machine.ZoneKey, _masts[machine.ZoneKey]);
-                _ropes.Show(machine.Id, node, state.Unsecured[machine.ZoneKey] + state.Crystals[machine.ZoneKey] > 0 && state.Giant.Hand.ClosedZone != machine.ZoneKey, delta);
+                _ropes.Show(machine.Id, node, state.Unsecured[machine.ZoneKey] + state.Crystals[machine.ZoneKey] > 0 && state.ClosedZone != machine.ZoneKey, delta);
+                continue;
+            }
+
+            if (machine.Key == "sammler")
+            {
+                var full = state.Fallen[machine.ZoneKey] > 0;
+                node.Position = Below(machine.ZoneKey) + new Vector3(0.28f, 0, 0.12f);
+                ((Node3D)node.FindChild("Rechen", true, false)).Rotation = new Vector3(full ? 0.35f * Mathf.Sin(_time * 5 + machine.Id) : 0, 0, 0);
+                node.Rotation = new Vector3(0, -0.7f, 0);
                 continue;
             }
 
             node.Position = _giant.Follow(machine.ZoneKey, SlotOf(machine, state));
-            var working = machine.On && state.Evacuation is null && state.Giant.Hand.ClosedZone != machine.ZoneKey;
+            var working = machine.On && state.Evacuation is null && state.ClosedZone != machine.ZoneKey;
             if (machine.Key == "bohrer")
             {
                 var bit = (Node3D)node.FindChild("Spitze", true, false);
@@ -235,6 +265,17 @@ public partial class MineView : Node3D
 
                 // Ausgeschaltete Bohrer ziehen die Spitze ein und kippen, damit man den Zustand von weitem sieht.
                 node.Rotation = new Vector3(0, 0, machine.On ? 0 : 0.35f);
+            }
+            else if (machine.Key == "taktbohrer")
+            {
+                // Hebt sich zwischen den Schlägen und fällt genau mit dem Herzen.
+                var lift = !working ? 0 : beat < 0.85f ? Mathf.SmoothStep(0, 1, beat / 0.85f) : 1 - Mathf.Pow((beat - 0.85f) / 0.15f, 2);
+                ((Node3D)node.FindChild("Ramme", true, false)).Position = new Vector3(0, 0.5f + 0.34f * lift, 0);
+                node.Rotation = new Vector3(0, 0, machine.On ? 0 : 0.35f);
+            }
+            else if (machine.Key == "klemmkeil")
+            {
+                node.Rotation = new Vector3(0, 0, machine.On ? 0 : 1.35f); // Zerbrochen liegt er da.
             }
             else if (working && machine.Key == "hacke")
             {
@@ -259,6 +300,23 @@ public partial class MineView : Node3D
             crystals.Position = pile.Position + new Vector3(0, 0, 0.35f * pile.Scale.Z * (pile.Visible ? 1 : 0));
         }
 
+        foreach (var (zone, pile) in _fallen)
+        {
+            var size = Mathf.Pow((float)state.Fallen[zone] / 25, 1 / 3f);
+            (pile.Visible, pile.Scale, pile.Position) = (size > 0.15f, Vector3.One * Small * Mathf.Clamp(size, 0.15f, 2.6f), Below(zone));
+        }
+
+        foreach (var (zone, hearts) in _hearts)
+        {
+            // Im Halbkreis vor dem Haufen, im Takt des Herzens.
+            for (var i = 0; i < hearts.Length; i++)
+            {
+                hearts[i].Visible = i < state.Hearts[zone];
+                hearts[i].Position = _giant.Follow(zone, _places[zone].Pile) + new Vector3(0.24f * (i % 2 == 0 ? i / 2 : -(i + 1) / 2), 0.04f, 0.30f - 0.03f * i);
+                hearts[i].Scale = Vector3.One * Small * (1.25f + 0.25f * Mathf.Exp(-beat * 5));
+            }
+        }
+
         foreach (var cart in state.Carts)
         {
             var node = _carts[cart.Id];
@@ -275,6 +333,10 @@ public partial class MineView : Node3D
 
             ((Node3D)node.FindChild("Ladung", true, false)).Visible = cart.Load > 0;
             _cartCrystals[cart.Id].Visible = cart.Crystals >= 0.5;
+            if (_cartHearts.TryGetValue(cart.Id, out var heart))
+            {
+                heart.Visible = cart.Hearts > 0;
+            }
         }
     }
 

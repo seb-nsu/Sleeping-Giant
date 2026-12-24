@@ -13,6 +13,15 @@ public static class Keys
     public const string Drills = "alle_bohrer", Repeat = "letzte_nacht", Retreat = "rueckzug", Left = "links", Right = "rechts";
     private const string Section = "tasten";
 
+    /// <summary>Kommt mit dem fertigen Spiel dazu.</summary>
+    private static readonly (string Action, string Text, Key Fallback)[] Added =
+    [
+        ("sammler", "ITEM_SAMMLER", Key.Key6), ("taktbohrer", "ITEM_TAKTBOHRER", Key.Key7), ("klemmkeil", "ITEM_KLEMMKEIL", Key.Key8),
+        ("schlafmittel", "ITEM_SCHLAFMITTEL", Key.F), ("feder", "ITEM_FEDER", Key.G),
+    ];
+
+    private static readonly Key[] Spare = [Key.Key9, Key.Key0, Key.H, Key.J, Key.K, Key.L, Key.U, Key.I, Key.O, Key.P, Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N, Key.M];
+
     /// <summary>Aktion, Beschriftung in den Einstellungen und Vorgabe. Werkzeuge heißen wie in den Spieldaten.</summary>
     public static readonly (string Action, string Text, Key Fallback)[] All =
     [
@@ -20,6 +29,7 @@ public static class Keys
         ("daempfer", "ITEM_DAEMPFER", Key.Key4), ("seilbahn", "ITEM_SEILBAHN", Key.Key5), ("glocke", "ITEM_GLOCKE", Key.Q),
         ("spieluhr", "ITEM_SPIELUHR", Key.E), (Drills, "ACTION_DRILLS", Key.R), (Repeat, "REPEAT_NIGHT", Key.T),
         (Retreat, "ACTION_RETREAT", Key.Space), (Left, "ACTION_LEFT", Key.A), (Right, "ACTION_RIGHT", Key.D),
+        .. Session.Full ? Added : [],
     ];
 
     /// <summary>Schon ermittelte Beschriftungen, denn die Leiste fragt in jedem Bild danach.</summary>
@@ -68,6 +78,15 @@ public static class Keys
     public static void Load(ConfigFile file)
     {
         var bound = All.ToDictionary(a => a.Action, a => (Key)file.GetValue(Section, a.Action, (long)a.Fallback).AsInt64());
+        // Wer in der Demo eine Taste belegt hat, die jetzt etwas Neues will, behält sie. Das Neue weicht aus.
+        foreach (var (action, _, fallback) in Added.Where(a => bound.ContainsKey(a.Action) && !file.HasSectionKey(Section, a.Action)))
+        {
+            if (bound.Any(b => b.Key != action && b.Value == fallback))
+            {
+                bound[action] = Spare.First(k => !bound.ContainsValue(k));
+            }
+        }
+
         s_bound = bound.Values.Distinct().Count() == bound.Count && bound.Values.All(Allows) ? bound : Defaults();
     }
 

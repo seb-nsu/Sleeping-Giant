@@ -21,6 +21,9 @@ Windows-Fassung bauen (Export-Vorlagen liegen in `werkzeuge\godot\export-vorlage
 py -3 tools/lizenzen_beilegen.py build/windows
 ```
 
+Das ist die Demo. Das fertige Spiel hat zusätzlich `game/data/voll.json`, die Voreinstellung dafür heißt „Windows Vollversion“ und baut nach `build/windows-voll/`.
+Im Editor läuft das fertige Spiel, mit `-- --demo` die Demo.
+
 Godot 4.7.2 .NET und das .NET 10 SDK werden gebraucht. Das Godot-Projekt liegt unter `game/`.
 
 - [Entwicklungskonzept](docs/konzept.md): übergabefertig, mit Regeln, Startwerten, Technik und erstem Auftrag an Claude Code
