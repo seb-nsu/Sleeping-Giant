@@ -12,11 +12,13 @@ public partial class Boot : Node
 
     public const string CreditsScene = "res://scenes/Abspann.tscn";
 
+    public const string ChallengeScene = "res://scenes/Herausforderungen.tscn";
+
     public override void _Ready()
     {
         Options.Setup();
         GetTree().CallDeferred(
             SceneTree.MethodName.ChangeSceneToFile,
-            Session.Test is null or { StartsInTitle: true } ? TitleScene : Session.Test.StartsInFinale ? FinaleScene : Session.Test.StartsInCredits ? CreditsScene : Session.Test.StartsInWorkshop ? WorkshopScene : RunScene);
+            Session.Test is null or { StartsInTitle: true } ? TitleScene : Session.Test.StartsInChallenges ? ChallengeScene : Session.Test.StartsInFinale ? FinaleScene : Session.Test.StartsInCredits ? CreditsScene : Session.Test.StartsInWorkshop ? WorkshopScene : RunScene);
     }
 }

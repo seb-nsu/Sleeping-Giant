@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Run;
 
 namespace SleepingGiant;
@@ -9,11 +10,12 @@ public partial class ResultPanel : ColorRect
 {
     private const float CountSeconds = 0.9f;
 
-    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _crystals = Number(), _hearts = Number(), _bonus = Number(), _left = Number(), _chamber = Number(), _flight = Number(), _best = Number(), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
+    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _crystals = Number(), _hearts = Number(), _bonus = Number(), _left = Number(), _chamber = Number(), _flight = Number(), _best = Number(), _place = Style.Title("", 24, Style.Paper), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
     private readonly TextureRect _picture = Style.Icon("symbol_rueckzug", 144);
+    private readonly TextureRect _medal = Style.Icon("symbol_medaille_gold", 60);
     private readonly Label _lesson = Style.Text(Session.Words("NOTE_ERWACHT"), 18, Style.Ink);
     private Control _lessonNote = null!, _bestLine = null!;
-    private Control _panel = null!, _recordTag = null!, _chamberLine = null!, _flightLine = null!, _crystalLine = null!, _heartLine = null!, _bonusLine = null!;
+    private Control _panel = null!, _placeLine = null!, _recordTag = null!, _chamberLine = null!, _flightLine = null!, _crystalLine = null!, _heartLine = null!, _bonusLine = null!;
     private int _gold;
     private CenterContainer _center = null!;
     private double _open;
@@ -28,7 +30,7 @@ public partial class ResultPanel : ColorRect
         var next = Style.Button("", "gold", () => ContinuePressed?.Invoke());
         // Kein Fokus: Eingabe und A löst der Lauf selbst aus.
         (next.FocusMode, next.CustomMinimumSize) = (FocusModeEnum.None, new Vector2(420, 70));
-        var label = Style.Text("TO_WORKSHOP", 28, Style.Ink);
+        var label = Style.Text(Session.Challenge is null ? "TO_WORKSHOP" : "TO_CHALLENGES", 28, Style.Ink);
         label.AddThemeFontOverride("font", Style.Display);
         Hud.Fill(next, Style.Row<HBoxContainer>(14, label, new KeyCap(() => "KEY_ENTER", "A")));
 
@@ -43,6 +45,8 @@ public partial class ResultPanel : ColorRect
         }
 
         (_crystalLine, _bonusLine) = (Line("RESULT_CRYSTALS", _crystals, "symbol_kristall"), Line("RESULT_BONUS", _bonus));
+        _placeLine = Style.Row<HBoxContainer>(10, _medal, _place);
+        (_placeLine.SizeFlagsHorizontal, _placeLine.Visible) = (SizeFlags.ShrinkCenter, Session.Challenge is not null);
         _bestLine = Line("RESULT_BEST", _best);
         (_chamberLine, _flightLine) = (Line("RESULT_CHAMBER", _chamber), Line("RESULT_FLIGHT", _flight, "symbol_rueckzug"));
         _heartLine = Line("RESULT_HEARTS", _hearts, "symbol_herzstein");
@@ -50,7 +54,7 @@ public partial class ResultPanel : ColorRect
         _lessonNote = Style.Panel("pergament", 16, 11, _lesson);
         var left = Line(Session.Words("RESULT_LEFT"), _left);
         left.Modulate = new Color(1, 1, 1, 0.62f); // Klein und blass: Der Blick gehört dem, was man geschafft hat.
-        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _recordTag,
+        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _placeLine, _recordTag,
             _chamberLine, _flightLine, _heartLine, _crystalLine, _bonusLine, _bestLine, left, new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
         _panel = Style.Panel("tafel", 24, 30, page);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -67,7 +71,7 @@ public partial class ResultPanel : ColorRect
         (_picture.AnchorLeft, _picture.AnchorRight, _picture.OffsetLeft, _picture.OffsetRight, _picture.OffsetTop, _picture.OffsetBottom) = (0.5f, 0.5f, -72, 72, -110, 34);
     }
 
-    public void Fill(RunResult result, int best, bool record, bool lesson)
+    public void Fill(RunResult result, int best, bool record, bool lesson, int? place)
     {
         var (title, picture) = result.Reason switch
         {
@@ -80,14 +84,22 @@ public partial class ResultPanel : ColorRect
         _center.OffsetLeft = result.Reason is EndReason.Woke or EndReason.Horn ? 420 : 0;
         (_chamberLine.Visible, _flightLine.Visible) = (result.Reason == EndReason.Horn, result.FlightSeconds is not null);
         (_chamber.Text, _flight.Text) = ($"{(int)result.Chamber} / {(int)(Session.Data.Balance.Horn?.Goal ?? 0)}", Seconds(result.FlightSeconds ?? 0));
+        if (Session.Challenge is { } challenge)
+        {
+            var medal = challenge.Score(result) is { } score ? challenge.MedalFor(score) : Medal.None;
+            ChallengeScene.ShowMedal(_medal, medal);
+            _medal.Visible = medal != Medal.None;
+            _place.Text = place is null ? Tr("CHALLENGE_MISSED") : string.Format(Tr("CHALLENGE_PLACE"), place);
+        }
+
         _title.Text = title;
         _picture.Texture = Style.Picture(picture);
         _gold = (int)result.Secured;
         (_crystals.Text, _bonus.Text) = (((int)result.Crystals).ToString(), $"+{(int)result.Bonus}");
-        (_hearts.Text, _heartLine.Visible) = (result.Hearts.ToString(), result.Hearts > 0);
+        (_hearts.Text, _heartLine.Visible) = (result.Hearts.ToString(), result.Hearts > 0 && Session.Challenge is null);
         (_crystalLine.Visible, _bonusLine.Visible) = (result.Crystals >= 1, result.Bonus >= 1);
         (_left.Text, _best.Text, _recordTag.Visible) = (((int)result.Left).ToString(), best.ToString(), record && !lesson);
-        (_lessonNote.Visible, _bestLine.Visible) = (lesson, !lesson); // Beides zusammen wäre zu hoch, und beim ersten Mal ist alles Bestwert.
+        (_lessonNote.Visible, _bestLine.Visible) = (lesson, !lesson && Session.Challenge is not { Timed: true }); // Beides zusammen wäre zu hoch, und beim ersten Mal ist alles Bestwert.
     }
 
     /// <summary>Zeit mit einer Nachkommastelle. Das exportierte Spiel kennt keine Länderformate, das Komma steht deshalb in den Texten.</summary>

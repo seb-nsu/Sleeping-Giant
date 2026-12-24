@@ -1,7 +1,7 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale]
-// „zonen“, „riesen“, „weg“ und „finale“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale|fest]
+// „zonen“, „riesen“, „weg“, „finale“ und „fest“ (Herausforderungen) sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
 using GiantCore.Random;
@@ -171,6 +171,11 @@ if (only is "" or "voll" or "riesen")
 if (only is "" or "voll" or "finale")
 {
     MeasureFinale();
+}
+
+if (only is "" or "voll" or "fest")
+{
+    MeasureChallenges();
 }
 
 if (only is "" or "voll" or "weg")
@@ -346,7 +351,7 @@ void MeasureFinale()
         // Reaktion in Sekunden mit Streuung. Der Mutige geht erst knapp vor Schluss und schätzt die Zeit nur.
         foreach (var (name, slow, margin) in new[] { ("sicher", 0.35, 14.0), ("mutig", 0.35, 9), ("langsam", 0.8, 14), ("hält drauf", -1, 14) })
         {
-            var results = Enumerable.Range(0, runs).AsParallel().Select(i => Horn(engine, (ulong)i, slow, margin)).ToArray();
+            var results = Enumerable.Range(0, runs).AsParallel().Select(i => PlayHorn(engine, (ulong)i, slow, margin)).ToArray();
             var won = results.Average(r => r.Won ? 1.0 : 0);
             Console.WriteLine($"| {carts} | {engine.Data.Cart.Capacity:0} | {name} | {margin:0} | {100 * won:0} % | {results.Average(r => r.Chamber):0} | {results.Average(r => r.FlightSeconds ?? 0):0} s |");
             if (carts == 7)
@@ -357,38 +362,59 @@ void MeasureFinale()
         }
     }
 
-    RunResult Horn(RunEngine engine, ulong seed, double slow, double margin)
+    void Goal(bool ok, string message)
     {
-        var state = engine.Start(seed, false);
-        state = engine.Step(state, [new BlowHorn(0)]).State;
-        double Off(string what, double size, long at) => StableHash.Range(seed, at, what, -size, size);
-        var (digs, turn) = (false, 0L);
-        var leave = margin + Off("bot.margin", 4, 0);
-        while (state.Result is null)
+        if (!ok)
         {
-            var chamber = state.Chamber!;
-            if (chamber.Open != digs && turn == 0)
-            {
-                turn = state.Tick + SimTime.ToTicks(Math.Max(0.1, slow + Off("bot.slow", 0.25, state.Tick)));
-            }
+            failed.Add($"Finale: {message}");
+        }
+    }
+}
 
-            if (turn > 0 && state.Tick >= turn)
-            {
-                (digs, turn) = (chamber.Open, 0);
-            }
-
-            var left = SimTime.ToSeconds(state.Evacuation!.EndTick - state.Tick);
-            state = engine.Step(state, chamber.LeaveTick is null && left <= leave ? [new Retreat(state.Tick)] : digs || slow < 0 ? [new Dig(state.Tick, Chamber.Zone)] : []).State;
+// Herausforderungen: immer dieselbe Nacht, deshalb viele Spielweisen statt vieler Nächte.
+// Gold schaffen nur die besten Spielweisen, Bronze die meisten. Nichtstun reicht nicht für Silber.
+void MeasureChallenges()
+{
+    var giants = GameData.LoadAll(name => File.ReadAllText(Path.Combine(folder, name)), true);
+    var workshop = new Workshop(giants[GameData.FirstGiant], giants);
+    Console.WriteLine("\n| Herausforderung | bestes Ergebnis | bestes Zehntel | Mitte | vorsichtig | Nichtstun | Grenzen | Gold | Silber | Bronze |\n|---|---:|---:|---:|---:|---:|---|---:|---:|---:|");
+    foreach (var challenge in giants[GameData.FirstGiant].Balance.Challenges)
+    {
+        var engine = workshop.Prepare(challenge.Profile(giants[GameData.FirstGiant]));
+        double? Score(RunResult result) => challenge.Score(result);
+        double?[] scores;
+        double? careful, idle;
+        if (challenge.Timed)
+        {
+            // Geübte schlagen genau im Takt und gehen, sobald es reicht. Das sind hier die kleinen Verzögerungen und verschiedene Fluchtzeiten.
+            var tries = from slow in new[] { 0.15, 0.25, 0.35, 0.5 } from margin in Enumerable.Range(5, 26) from i in Enumerable.Range(0, 5) select (slow, margin, i);
+            scores = [.. tries.AsParallel().Select(t => Score(PlayHorn(engine, (ulong)t.i, t.slow, t.margin)))];
+            careful = Enumerable.Range(0, 20).Select(i => Score(PlayHorn(engine, (ulong)i, 0.8, 13))).Order().ElementAt(10);
+            idle = Score(PlayHorn(engine, 1, -1, 14));
+        }
+        else
+        {
+            var plans = from limit in new[] { 60, 65, 70, 75, 80, 85, 90 } from at in new[] { 480.0, 540, 600, 660, 0 } from bell in new[] { false, true } from box in new[] { false, true } from pillow in new[] { 0.0, 200 }
+                select new Plan(limit, bell, box, at, Pillow: pillow);
+            scores = [.. plans.AsParallel().Select(p => Score(Play(engine, challenge.Seed, p)))];
+            careful = new[] { 600.0, 660 }.Max(at => Score(Play(engine, challenge.Seed, new Plan(45, LeaveAt: at))));
+            idle = Enumerable.Range(1, 10).Max(drills => Score(Play(engine, challenge.Seed, new Plan(double.PositiveInfinity, Drills: drills))));
         }
 
-        return state.Result;
+        var made = scores.OfType<double>().Order(Comparer<double>.Create((a, b) => challenge.Beats(a, b) ? -1 : challenge.Beats(b, a) ? 1 : 0)).ToArray();
+        double Share(Medal medal) => scores.Count(s => s is { } value && challenge.MedalFor(value) <= medal) / (double)scores.Length;
+        Console.WriteLine($"| {challenge.Key} | {made[0]:0.#} | {made[made.Length / 10]:0.#} | {made[made.Length / 2]:0.#} | {careful:0.#} | {idle:0.#} | {string.Join(" / ", challenge.Medals)} | {100 * Share(Medal.Gold):0} % | {100 * Share(Medal.Silver):0} % | {100 * Share(Medal.Bronze):0} % |");
+        Goal(Share(Medal.Gold) is >= 0.02 and <= 0.25, $"{challenge.Key}: Gold in {100 * Share(Medal.Gold):0} % (Ziel 2 bis 25 %)");
+        Goal(Share(Medal.Silver) is >= 0.25 and <= 0.7, $"{challenge.Key}: Silber in {100 * Share(Medal.Silver):0} % (Ziel 25 bis 70 %)");
+        Goal(Share(Medal.Bronze) is >= 0.55 and < 1, $"{challenge.Key}: Bronze in {100 * Share(Medal.Bronze):0} % (Ziel 55 bis 99 %)");
+        Goal(idle is not { } lazy || challenge.MedalFor(lazy) > Medal.Silver, $"{challenge.Key}: Nichtstun reicht für Silber");
     }
 
     void Goal(bool ok, string message)
     {
         if (!ok)
         {
-            failed.Add($"Finale: {message}");
+            failed.Add($"Herausforderung {message}");
         }
     }
 }
@@ -472,6 +498,33 @@ static double Rolls(RunEngine engine, ulong seed, Plan plan)
     var count = 0;
     Play(engine, seed, plan, false, () => count++);
     return count;
+}
+
+static RunResult PlayHorn(RunEngine engine, ulong seed, double slow, double margin)
+{
+    var state = engine.Start(seed, false);
+    state = engine.Step(state, [new BlowHorn(0)]).State;
+    double Off(string what, double size, long at) => StableHash.Range(seed, at, what, -size, size);
+    var (digs, turn) = (false, 0L);
+    var leave = margin + Off("bot.margin", 4, 0);
+    while (state.Result is null)
+    {
+        var chamber = state.Chamber!;
+        if (chamber.Open != digs && turn == 0)
+        {
+            turn = state.Tick + SimTime.ToTicks(Math.Max(0.1, slow + Off("bot.slow", 0.25, state.Tick)));
+        }
+
+        if (turn > 0 && state.Tick >= turn)
+        {
+            (digs, turn) = (chamber.Open, 0);
+        }
+
+        var left = SimTime.ToSeconds(state.Evacuation!.EndTick - state.Tick);
+        state = engine.Step(state, chamber.LeaveTick is null && left <= leave ? [new Retreat(state.Tick)] : digs || slow < 0 ? [new Dig(state.Tick, Chamber.Zone)] : []).State;
+    }
+
+    return state.Result;
 }
 
 static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = false, Action? rolled = null)

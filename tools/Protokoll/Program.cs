@@ -81,7 +81,7 @@ void Report(string name, NightLog log)
     var end = log.Result?.Reason switch { EndReason.Woke => "aufgewacht", EndReason.Retreat => "Rückzug", EndReason.Morning => "Morgen", EndReason.Horn => "Horn", _ => "abgebrochen" };
     var shooed = log.Commands.Count(c => c is ShooOwl);
     var tools = string.Join(", ", events.OfType<ToolUsed>().Select(t => $"{t.ToolKey} {Clock(t.Tick)}"));
-    Console.WriteLine($"| {log.Profile.Runs + 1} | {name} | {log.Profile.Mood ?? "keine"} | {Clock(log.Ticks)} | {end} | {log.Result?.Secured ?? last?.Secured ?? 0:0} | {peak:0} | "
+    Console.WriteLine($"| {log.Challenge ?? $"{log.Profile.Runs + 1}"} | {name} | {log.Profile.Mood ?? "keine"} | {Clock(log.Ticks)} | {end} | {log.Result?.Secured ?? last?.Secured ?? 0:0} | {peak:0} | "
         + $"{(dream is { } d ? Clock(d) : "nie")} | {events.Count(e => e is GiantDid { Event: Twitch })} | {shooed} von {events.Count(e => e is OwlCame)} | {tools} | {log.Commands.Count} | {(same ? "ja" : $"nein, Daten {log.Data}, Spiel {log.Game}")} |");
 }
 

@@ -41,6 +41,9 @@ public sealed class TestRun
     private readonly double _breath;
     private static int StepCount => Session.Full ? 23 : 22;
     private readonly bool _finaleTest, _horn, _hornTest;
+    private readonly string? _challenge;
+    private readonly bool _challengeTest;
+    private int _challengeFrame;
     private int _creditsFrame;
     private bool _digs;
     private int _workshopFrame, _titleFrame, _finaleFrame;
@@ -64,6 +67,9 @@ public sealed class TestRun
         _finaleTest = args.Contains("--finale-test");
         StartsInFinale = args.Contains("--finale");
         StartsInCredits = args.Contains("--abspann");
+        _challenge = Value("fest");
+        _challengeTest = args.Contains("--fest-test");
+        StartsInChallenges = _challengeTest || _challenge is not null || args.Contains("--fest-liste");
         _hornTest = args.Contains("--horn-test");
         _horn = _hornTest || args.Contains("--horn");
         StartsInTitle = _clicks || args.Contains("--titel");
@@ -102,6 +108,9 @@ public sealed class TestRun
 
     public bool StartsInCredits { get; }
 
+    /// <summary>--fest-liste zeigt die Herausforderungen, --fest=schlüssel spielt eine davon, --fest-test klickt sich hindurch.</summary>
+    public bool StartsInChallenges { get; }
+
     public bool WritesLog { get; }
 
     /// <summary>Niemand klickt, der Prüflauf spielt selbst.</summary>
@@ -123,7 +132,7 @@ public sealed class TestRun
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : _clicks && Session.Full ? ["herz"] : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
-            Mood = _mood, Horn = _horn,
+            Mood = _mood, Horn = _horn, Won = StartsInChallenges,
             Giants = _giant is not null ? [_giant] : _clicks && Session.Full ? ["ilse"] : null, Giant = _giant ?? GameData.FirstGiant,
         };
     }
@@ -131,10 +140,10 @@ public sealed class TestRun
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") || args.Contains("--horn-test") ? new TestRun(args) : null;
+        return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") || args.Contains("--horn-test") || args.Contains("--fest-test") ? new TestRun(args) : null;
     }
 
-    public IEnumerable<Command> Play(RunState s) => _hornTest ? [] : _horn && s.Tick >= 50 ? Flee(s) : _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
+    public IEnumerable<Command> Play(RunState s) => _hornTest ? [] : (_horn || Session.Challenge is { Timed: true }) && s.Tick >= 50 ? Flee(s) : _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
     [
         .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key] is var kind && kind.Wedge ? "hand" : kind.OnePerZone ? s.OpenZones.ElementAt(i % s.OpenZones.Count()) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
@@ -182,6 +191,52 @@ public sealed class TestRun
             {
                 Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = pressed });
             }
+        }
+    }
+
+    /// <summary>Herausforderungen: Karte anklicken, starten, nach der Nacht prüfen, ob sie in der Liste steht und der Spielstand unberührt ist.</summary>
+    /// <param name="card">Mitte der Karte.</param>
+    public void ChallengeFrame(Node scene, Func<string, Vector2> card, Vector2 start)
+    {
+        var key = _challenge ?? "nur_bohrer";
+        var plays = _challengeTest || _challenge is not null;
+        switch (++_challengeFrame)
+        {
+            case 10 when plays:
+                Mouse(scene, card(key), true);
+                Mouse(scene, card(key), false);
+                break;
+            case 20 when plays:
+                Mouse(scene, start, true);
+                Mouse(scene, start, false);
+                break;
+            case 20:
+                Photograph(scene);
+                Music.Quit(scene);
+                break;
+            case 40 when plays:
+                GD.PrintErr("ERROR: Herausforderung beginnt nicht");
+                Music.Quit(scene, 1);
+                break;
+            // Ab hier nach der Nacht, siehe ChallengeDone.
+            case 1010:
+                var challenge = Session.Data.Balance.Challenges.First(c => c.Key == key);
+                var ok = Session.Board.For(challenge).Count == 1 && Session.Profile is { Runs: 0, Gold: 5000, Best: 0 };
+                GD.Print(ok ? $"Herausforderungs-Test bestanden, {Session.Board.For(challenge)[0].Value}, {Session.Board.MedalFor(challenge)}" : "ERROR: Herausforderung steht nicht in der Liste oder hat den Spielstand geändert");
+                Photograph(scene);
+                Music.Quit(scene, ok ? 0 : 1);
+                break;
+        }
+    }
+
+    /// <summary>Nach der Nacht mit der Eingabetaste zur Bestenliste.</summary>
+    public void ChallengeDone(bool finished)
+    {
+        if (_challengeTest && finished && _since++ == 30)
+        {
+            _challengeFrame = 1000;
+            Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = false });
         }
     }
 
@@ -628,7 +683,7 @@ public sealed class TestRun
         }
 
         // Ein paar Bilder warten, damit die Anzeige zum Zustand passt.
-        if (!_clicks && !_hornTest && (due || finished) && _wait-- == 0)
+        if (!_clicks && !_hornTest && !_challengeTest && (due || finished) && _wait-- == 0)
         {
             if (_pictureAt == "pause")
             {
@@ -644,7 +699,7 @@ public sealed class TestRun
 
             Photograph(scene);
             GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}, nächste Laune {Session.Profile.Mood ?? "keine"}");
-            var moodMissing = state.Result is not null && Session.Profile is { Runs: >= 2, Mood: null };
+            var moodMissing = Session.Challenge is null && state.Result is not null && Session.Profile is { Runs: >= 2, Mood: null };
             if (moodMissing)
             {
                 GD.PrintErr("ERROR: Prüflauf: Nach der Nacht wurde keine Laune gewürfelt");

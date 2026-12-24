@@ -60,7 +60,7 @@ public partial class RunScene : Node3D
     public override void _Ready()
     {
         _engine = Session.Workshop.Prepare(Session.Profile);
-        _state = _engine.Start(_test?.Seed ?? (ulong)(Time.GetUnixTimeFromSystem() * 1000), Session.Profile.Runs == 0);
+        _state = _engine.Start(Session.Challenge?.Seed ?? _test?.Seed ?? (ulong)(Time.GetUnixTimeFromSystem() * 1000), Session.Profile.Runs == 0);
 
         _recorder = new NightRecorder(_state.Seed);
         BuildWorld();
@@ -158,6 +158,7 @@ public partial class RunScene : Node3D
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
         _test?.HornInputs(this, _state, _state.Chamber is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(Chamber.Zone)), _hud.ResultVisible);
+        _test?.ChallengeDone(_hud.ResultVisible);
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse,
             () => _night.OwlPosition is { } owl ? _camera.UnprojectPosition(owl) : null);
     }
@@ -505,6 +506,15 @@ public partial class RunScene : Node3D
 
     private void Finish(RunResult result)
     {
+        if (Session.Challenge is { } challenge)
+        {
+            var place = Session.Enter(result, _setUp);
+            _hud.ClearNotes();
+            _hud.SetResult(result, (int)(challenge.Timed ? 0 : Session.Board.For(challenge).FirstOrDefault()?.Value ?? 0), place == 1, false, place);
+            Conclude(result);
+            return;
+        }
+
         var record = result.Secured > Session.Profile.Best;
         Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed) with { LastNight = _setUp ?? Session.Profile.LastNight });
         _hud.ClearNotes();
@@ -515,6 +525,12 @@ public partial class RunScene : Node3D
             Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, "erwacht"] });
         }
 
+        Conclude(result);
+    }
+
+    /// <summary>Zeigt die Abrechnung. Ist er wach, steht er vorher noch auf.</summary>
+    private void Conclude(RunResult result)
+    {
         if (result.Reason is not (EndReason.Woke or EndReason.Horn))
         {
             _hud.ResultVisible = true;
@@ -803,7 +819,7 @@ public partial class RunScene : Node3D
     {
         if (_state.Result is not null)
         {
-            GetTree().ChangeSceneToFile(_state.Result.Won ? Boot.CreditsScene : Boot.WorkshopScene);
+            GetTree().ChangeSceneToFile(Session.Challenge is not null ? Boot.ChallengeScene : _state.Result.Won ? Boot.CreditsScene : Boot.WorkshopScene);
         }
     }
 

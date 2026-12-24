@@ -17,6 +17,7 @@ public sealed class NightRecorder(ulong seed)
     private const int Keep = 60;
 
     private readonly Profile _profile = Session.Profile;
+    private readonly string? _challenge = Session.Challenge?.Key;
     private readonly List<Command> _commands = [];
     private readonly string _file = $"{Folder}/{Time.GetDatetimeStringFromSystem().Replace(":", "-")}.json";
     private RunState? _state;
@@ -42,7 +43,7 @@ public sealed class NightRecorder(ulong seed)
         }
 
         _finished = _state.Result is not null;
-        var log = new NightLog(ProjectSettings.GetSetting("application/config/version").AsString(), Session.DataHash, seed, _profile, _state.Tick, _state.Result, _commands);
+        var log = new NightLog(ProjectSettings.GetSetting("application/config/version").AsString(), Session.DataHash, seed, _profile, _state.Tick, _state.Result, _commands, _challenge);
         DirAccess.MakeDirRecursiveAbsolute(Folder);
         using (var file = FileAccess.Open(_file, FileAccess.ModeFlags.Write))
         {

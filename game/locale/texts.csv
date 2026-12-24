@@ -311,4 +311,27 @@ CREDITS_TOOLS_TEXT,"Godot Engine, .NET und Blockbench","Godot Engine, .NET and B
 CREDITS_SOUND,Ton,Sound
 CREDITS_THANKS,"Danke fürs Spielen. Und jetzt leise.","Thank you for playing. Now, quietly."
 CREDITS_END,Gute Nacht,Good night
-CREDITS_AGAIN,"Orm schläft wieder. Mit dem Horn kannst du es noch einmal versuchen, schneller oder mit mehr Gold.","Orm is asleep again. With the horn you can try once more, faster or with more gold."
+CREDITS_AGAIN,"Orm schläft wieder. Mit dem Horn kannst du es noch einmal versuchen, schneller oder mit mehr Gold. Im Titelmenü warten jetzt Herausforderungen.","Orm is asleep again. With the horn you can try once more, faster or with more gold. Challenges now await in the title menu."
+CHALLENGES,Herausforderungen,Challenges
+CHALLENGE_START,Nacht beginnen,Begin the night
+CHALLENGE_OPEN,noch nicht versucht,not tried yet
+CHALLENGE_EMPTY,"Noch kein Eintrag. Die besten fünf Nächte stehen hier.","No entry yet. Your best five nights will be listed here."
+CHALLENGE_ALL,"Alles, was die Werkstatt zu bieten hat","Everything the workshop has to offer"
+CHALLENGE_MEDALS,Medaillen,Medals
+CHALLENGE_BOARD,Bestenliste auf diesem Rechner,Best results on this computer
+CHALLENGE_PLACE,"Platz {0}","Place {0}"
+CHALLENGE_MISSED,Kein Platz auf der Bestenliste,No place on the list
+CHALLENGE_KLEINE_TRUPPE,Kleine Truppe,Small crew
+CHALLENGE_KLEINE_TRUPPE_INFO,"Brom, fünf Maschinen und eine Glocke. Hier zählt nur, wie gut du zuhörst.","Brom, five machines and one bell. All that counts is how well you listen."
+CHALLENGE_NUR_BOHRER,Nur Bohrer,Drills only
+CHALLENGE_NUR_BOHRER_INFO,"Acht Bohrer, kein Dämpfer, kein Werkzeug. Und es ist Vollmond, Brom träumt wild.","Eight drills, no muffler, no tools. And the moon is full, so Brom dreams wildly."
+CHALLENGE_OHNE_ATEM,Stockender Atem,Faltering breath
+CHALLENGE_OHNE_ATEM_INFO,"Ilse ist erkältet. Ihr Atem verrät nichts, achte auf ihr Herz.","Ilse has a cold. Her breath tells you nothing, so listen to her heart."
+CHALLENGE_UNRUHIGER_ORM,Kissen für Orm,A pillow for Orm
+CHALLENGE_UNRUHIGER_ORM_INFO,"Orm dreht sich im Traum um. Du hast ein einziges Kissen.","Orm turns over when he dreams. You have a single pillow."
+CHALLENGE_ALLES_DABEI,Alles dabei,Everything at once
+CHALLENGE_ALLES_DABEI_INFO,"Brom mit der ganzen Werkstatt und allen Zonen. Wie viel geht in einer Nacht?","Brom with the whole workshop and every zone. How much can one night hold?"
+CHALLENGE_SCHNELLE_FLUCHT,Schnelle Flucht,Quick escape
+CHALLENGE_SCHNELLE_FLUCHT_INFO,"Blase das Horn und hol genug Gold aus der Herzkammer. Es zählt die Zeit bis zur Flucht.","Blow the horn and bring enough gold out of the heart chamber. Your time to escape counts."
+TO_CHALLENGES,Zur Bestenliste,To the best results
+DATE,{2}.{1}.{0},{0}-{1}-{2}

@@ -19,6 +19,7 @@ public partial class TitleScene : Control
 
     public override void _Ready()
     {
+        Session.EndChallenge(); // Wer eine Herausforderung abbricht, landet hier.
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (Theme, MouseFilter, ProcessMode) = (Style.Theme, MouseFilterEnum.Ignore, ProcessModeEnum.Always); // Brom atmet auch hinter den Einstellungen weiter.
         AddChild(new Scenery());
@@ -41,7 +42,9 @@ public partial class TitleScene : Control
         resume.Visible = HasProgress;
         _new = Style.Button("TITLE_NEW", HasProgress ? "" : "gold", () => Ask(HasProgress));
         _settings = Style.Button("SETTINGS", "", _options.Toggle);
-        _menu = Column(resume, _new, _settings, Style.Button("OPTIONS_QUIT", "rot", () => Music.Quit(this)));
+        var challenges = Style.Button("CHALLENGES", "", () => Go(Boot.ChallengeScene));
+        challenges.Visible = Session.ChallengesOpen;
+        _menu = Column(resume, challenges, _new, _settings, Style.Button("OPTIONS_QUIT", "rot", () => Music.Quit(this)));
         _first = HasProgress ? resume : _new;
 
         var question = Style.Text("TITLE_NEW_ASK", 20);

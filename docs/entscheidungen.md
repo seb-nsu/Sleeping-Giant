@@ -318,3 +318,15 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Maschinen | springen beim Horn ins Lager, Wagen fahren von selbst zur Kammer | In dieser Minute zählt nur der Takt und der Zeitpunkt der Flucht. |
 | Danach | Abspann, Bestzeit der Flucht im Spielstand, das Finale ist wiederholbar | Herausforderungen mit festen Startwerten folgen als eigener Schritt. |
 | Spielzeit | im Simulator 3,1 bis 4,6 Stunden, bis alles gekauft ist | Liegt mit dem Horn im Ziel von 3 bis 5 Stunden. |
+
+## 24.12.2026, Herausforderungen
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Freischaltung | nach dem Abspann, im Titelmenü. Wer schon Einträge hat, behält sie auch in einem neuen Spiel | So steht es im Konzept, Abschnitt 2. |
+| Umfang | sechs feste Nächte, eine davon auf Zeit (schnelle Flucht) | Jede prüft etwas anderes: Zuhören, Lärm, Herz statt Atem, Umdrehen, volle Werkstatt, Takt. |
+| Ausrüstung | geliehen und für alle gleich, der eigene Spielstand ändert sich nicht | Sonst wären Ergebnisse nicht vergleichbar, und man könnte dort Gold für die Werkstatt holen. |
+| Startwert | je Herausforderung fest | Man darf die Nacht kennenlernen und besser werden. |
+| Medaillen | im Simulator über je 280 Spielweisen gesetzt (Flucht: 520): Gold in 2 bis 25 %, Silber in 25 bis 70 %, Bronze in 55 bis 99 % | Nichtstun reicht nirgends für Silber. Wie schwer es für Menschen ist, zeigt erst das Spielen. |
+| Bestenliste | fünf Plätze je Nacht, nur auf diesem Rechner, eigene Datei `bestenliste.json` | Online kommt laut E-05 erst nach der Veröffentlichung. |
+| Spätere Änderungen | Wer nach der Veröffentlichung Spieldaten ändert, macht alte Einträge unvergleichbar | Dann neue Schlüssel für die Herausforderungen vergeben. |

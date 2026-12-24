@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
@@ -11,7 +12,7 @@ namespace SleepingGiant;
 /// <summary>Spieldaten und Profil, gemeinsam für Lauf und Werkstatt. In Prüfläufen wird nichts gespeichert.</summary>
 public static class Session
 {
-    private const string DemoPath = "user://profil.json";
+    private const string DemoPath = "user://profil.json", BoardPath = "user://bestenliste.json";
 
     /// <summary>Fertiges Spiel statt Demo. Der Export der Demo lässt voll.json weg, --demo tut im Editor so, als fehlte sie.</summary>
     public static bool Full { get; } = FileAccess.FileExists($"res://data/{GameData.FullData}") && !OS.GetCmdlineUserArgs().Contains("--demo");
@@ -22,7 +23,7 @@ public static class Session
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
     /// <summary>Spieldaten je Riese.</summary>
-    private static readonly System.Collections.Generic.IReadOnlyDictionary<string, GameData> All = GameData.LoadAll(ReadData, Full);
+    private static readonly IReadOnlyDictionary<string, GameData> All = GameData.LoadAll(ReadData, Full);
 
     /// <summary>Spieldaten von Brom. Preise und Angebote gelten für alle Riesen.</summary>
     public static GameData Data { get; } = All[GameData.FirstGiant];
@@ -42,30 +43,104 @@ public static class Session
 
     public static Workshop Workshop { get; } = new(Data, All);
 
-    public static Profile Profile { get; private set; } = Test?.Profile(Data, Workshop) ?? LoadProfile();
+    private static Profile _own = Test?.Profile(Data, Workshop) ?? LoadProfile();
+
+    // Während einer Herausforderung spielt man mit geliehener Ausrüstung, der eigene Stand bleibt unberührt.
+    private static Profile? _lent;
+
+    private static readonly Dictionary<string, Layout> Layouts = [];
+
+    public static Profile Profile => _lent ?? _own;
+
+    /// <summary>Die Herausforderung, die gerade läuft.</summary>
+    public static Challenge? Challenge { get; private set; }
+
+    public static Leaderboard Board { get; private set; } = Test is null ? LoadBoard() : Leaderboard.Empty;
+
+    /// <summary>Herausforderungen gibt es nach dem Abspann. Wer schon Einträge hat, behält sie auch in einem neuen Spiel.</summary>
+    public static bool ChallengesOpen => Data.Balance.Challenges.Count > 0 && (_own.Won || Board.Scores.Count > 0);
 
     public static void Update(Profile profile)
     {
-        Profile = profile;
-        if (Test is not null)
+        if (_lent is not null)
         {
+            _lent = profile;
             return;
         }
 
-        // Erst daneben schreiben, dann ersetzen: Ein Absturz mittendrin kostet so nie den alten Stand.
-        using (var file = FileAccess.Open(SavePath + ".neu", FileAccess.ModeFlags.Write))
+        _own = profile;
+        if (Test is null)
         {
-            if (file is null || !file.StoreString(profile.Save()))
+            Store(SavePath, profile.Save(), "Spielstand");
+        }
+    }
+
+    /// <summary>Leiht die Ausrüstung der Herausforderung aus. Die Aufstellung des letzten Versuchs lässt sich wiederholen.</summary>
+    public static void Begin(Challenge challenge) =>
+        (Challenge, _lent) = (challenge, challenge.Profile(Data) with { Hints = [.. _own.Hints, "erwacht"], LastNight = Layouts.GetValueOrDefault(challenge.Key) });
+
+    public static void EndChallenge() => (Challenge, _lent) = (null, null);
+
+    /// <summary>Trägt die Nacht in die Bestenliste ein.</summary>
+    /// <returns>Platz ab 1, null wenn sie nicht zählt oder nicht gereicht hat.</returns>
+    public static int? Enter(Core.Run.RunResult result, Layout? layout)
+    {
+        var challenge = Challenge ?? throw new InvalidOperationException("Es läuft keine Herausforderung.");
+        if (layout is not null)
+        {
+            Layouts[challenge.Key] = layout;
+        }
+
+        if (challenge.Score(result) is not { } score)
+        {
+            return null;
+        }
+
+        (Board, var place) = Board.Enter(challenge, new Score(score, Time.GetDateStringFromSystem()));
+        if (place is not null && Test is null)
+        {
+            Store(BoardPath, Board.Save(), "Bestenliste");
+        }
+
+        return place;
+    }
+
+    /// <summary>Erst daneben schreiben, dann ersetzen: Ein Absturz mittendrin kostet so nie den alten Stand.</summary>
+    private static void Store(string path, string text, string what)
+    {
+        using (var file = FileAccess.Open(path + ".neu", FileAccess.ModeFlags.Write))
+        {
+            if (file is null || !file.StoreString(text))
             {
-                GD.PushError($"Spielstand nicht gespeichert: {FileAccess.GetOpenError()}");
+                GD.PushError($"{what} nicht gespeichert: {FileAccess.GetOpenError()}");
                 return;
             }
         }
 
-        var error = DirAccess.RenameAbsolute(SavePath + ".neu", SavePath);
+        var error = DirAccess.RenameAbsolute(path + ".neu", path);
         if (error != Error.Ok)
         {
-            GD.PushError($"Spielstand nicht gespeichert: {error}");
+            GD.PushError($"{what} nicht gespeichert: {error}");
+        }
+    }
+
+    private static Leaderboard LoadBoard()
+    {
+        if (!Full || !FileAccess.FileExists(BoardPath))
+        {
+            return Leaderboard.Empty;
+        }
+
+        try
+        {
+            return Leaderboard.Load(FileAccess.GetFileAsString(BoardPath));
+        }
+        catch (InvalidDataException e)
+        {
+            var backup = $"user://bestenliste-defekt-{(long)Time.GetUnixTimeFromSystem()}.json";
+            DirAccess.RenameAbsolute(BoardPath, backup);
+            GD.PushError($"{e.Message} Aufgehoben als {backup}, die Liste beginnt leer.");
+            return Leaderboard.Empty;
         }
     }
 

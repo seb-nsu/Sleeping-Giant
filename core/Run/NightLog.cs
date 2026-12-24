@@ -15,8 +15,9 @@ public sealed record DigSpan(long Tick, long Last, string ZoneKey) : Command(Tic
 /// <param name="Data">Prüfsumme der Spieldaten.</param>
 /// <param name="Ticks">So viele Schritte hat die Nacht gedauert.</param>
 /// <param name="Result">Abrechnung, null heißt mitten in der Nacht beendet.</param>
+/// <param name="Challenge">Schlüssel der Herausforderung, null in einer gewöhnlichen Nacht.</param>
 public sealed record NightLog(
-    string Game, string Data, ulong Seed, Profile Profile, long Ticks, RunResult? Result, IReadOnlyList<Command> Commands)
+    string Game, string Data, ulong Seed, Profile Profile, long Ticks, RunResult? Result, IReadOnlyList<Command> Commands, string? Challenge = null)
 {
     private static readonly JsonSerializerOptions Json = new()
     {

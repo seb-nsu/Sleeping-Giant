@@ -314,7 +314,7 @@ public partial class Hud : CanvasLayer
             {
                 button = _edges[place] = new Button
                 {
-                    FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 56), Icon = Style.Picture($"symbol_zone_{place}"),
+                    FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 56), Icon = Style.Picture(place == "kopf" ? $"symbol_{OfferCard.Picture(Session.Giant)}" : $"symbol_zone_{place}"),
                 };
                 button.AddThemeConstantOverride("icon_max_width", 40);
                 button.AddThemeFontSizeOverride("font_size", 20);
@@ -371,7 +371,7 @@ public partial class Hud : CanvasLayer
     }
 
     /// <param name="lesson">Beim ersten Erwachen steht dabei, woran man es hätte merken können.</param>
-    public void SetResult(RunResult result, int best, bool record, bool lesson) => _result.Fill(result, best, record, lesson);
+    public void SetResult(RunResult result, int best, bool record, bool lesson, int? place = null) => _result.Fill(result, best, record, lesson, place);
 
     private void BuildBar(Control root)
     {

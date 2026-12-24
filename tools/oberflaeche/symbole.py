@@ -365,6 +365,13 @@ def horn():
     return f + [bahn([((-0.50, 0.10, 0), 0.03, 0.03), ((-0.20, 0.55, 0.05), 0.03, 0.03), ((0.24, 0.36, 0.2), 0.03, 0.03)], einfach("rot", 0.55), 5, DICHTE)]
 
 
+def medaille(reihe):
+    """Runde Medaille mit Stern am roten Band."""
+    f = [zylinder((0, -0.22, -0.07), (0, -0.22, 0.07), 0.48, einfach(reihe, 0.45), 18), ring(0.44, 0.06, einfach(reihe, 0.75), (0, -0.22, 0.08), 20)]
+    f += [bahn([((0, -0.22, 0.10), 0.10, 0.04), ((0.32 * math.sin(a), -0.22 + 0.32 * math.cos(a), 0.10), 0.015, 0.02)], einfach(reihe, 0.95), 5, DICHTE) for a in np.radians((0, 72, 144, 216, 288))]
+    return f + [quader((0.24 * s, 0.46, -0.10), (0.24, 0.66, 0.05), einfach("rot", 0.55), dreh(z=-28 * s)) for s in (-1, 1)]
+
+
 def zone_bart():
     """Strähnen wie am Kiefer, in der Mitte die längsten."""
     return [brom.zapfen((0.17 * i, 0.42 - 0.03 * i * i, 0.03 * (i % 2)), (0.21 * i, -0.62 + 0.09 * i * i, 0.05), 0.17, einfach("bart", 0.55, 0.4), 6, (0.04 * i, 0, 0), 30, 0.8) for i in (-3, 3, -2, 2, -1, 1, 0)]
@@ -412,6 +419,7 @@ SYMBOLE = {
     "atemtakt_raeder": (atemtakt_raeder, (4, -20, 0)), "doppelseil": (doppelseil, (6, -26, 0)), "sammelkorb": (sammelkorb, (24, -14, 0)), "fangtuch": (fangtuch, (24, -16, 0)), "hebewerk": (hebewerk, (4, -18, 0)),
     "herzsteinsuche": (herzsteinsuche, (0, -8, 0)), "daunen": (daunen, (10, -14, -8)), "starker_sud": (starker_sud, (20, 0, 0)), "federbuendel": (federbuendel, (0, -8, 0)), "laternen": (laternen, (6, 0, 4)),
     "horn": (horn, (14, -10, 0)), "kissen": (kissen, (28, -24, 0)), "wachposten": (wachposten, (4, -16, 0)), "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
+    "medaille_gold": (lambda: medaille("gold"), (0, 0, 0)), "medaille_silber": (lambda: medaille("eisen"), (0, 0, 0)), "medaille_bronze": (lambda: medaille("bart"), (0, 0, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }
 KLEIN = {"muenze": (muenze, (0, -18, 0)), "herzstein": (lambda: herz((0, 0, 0), 1.0, 0.3, einfach("herz", 0.62)), (0, -12, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}

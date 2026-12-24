@@ -76,6 +76,9 @@ public sealed record Balance(
 
     /// <summary>Horn und Herzkammer, in der Demo keins.</summary>
     public HornRule? Horn { get; init; }
+
+    /// <summary>Feste Nächte nach dem Abspann, in der Demo keine.</summary>
+    public IReadOnlyList<Challenge> Challenges { get; init; } = [];
 }
 
 /// <summary>
@@ -115,7 +118,7 @@ public sealed record GameData(
     /// <summary>Was das fertige Spiel zur Demo dazubekommt.</summary>
     private sealed record FullFile(IReadOnlyList<MachineDefinition> Machines, IReadOnlyList<ToolDefinition> Tools, IReadOnlyList<UpgradeDefinition> Upgrades,
         IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale, double HeartbeatYield,
-        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants, HornRule Horn);
+        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants, HornRule Horn, IReadOnlyList<Challenge> Challenges);
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
@@ -165,6 +168,12 @@ public sealed record GameData(
             data.With(upgrade); // Wirft, wenn der Wert nicht bekannt ist.
         }
 
+        foreach (var challenge in data.Balance.Challenges)
+        {
+            Check(challenge.IsValid(data), $"Herausforderung '{challenge.Key}': unbekannter Riese, Laune oder Ware, zu viel Ausrüstung oder Medaillen nicht von Gold nach Bronze geordnet");
+        }
+
+        Check(data.Balance.Challenges.DistinctBy(c => c.Key).Count() == data.Balance.Challenges.Count, "challenges: Schlüssel doppelt");
         return data;
     }
 
@@ -252,7 +261,7 @@ public sealed record GameData(
             {
                 Limits = balance.Limits with { Machines = balance.Limits.Machines.Concat(extra.Limits).ToDictionary(m => m.Key, m => m.Value) },
                 Finale = extra.Finale, Salvage = extra.Salvage, Heartstones = extra.Heartstones,
-                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants, Horn = extra.Horn,
+                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants, Horn = extra.Horn, Challenges = extra.Challenges,
             };
             Check(extra.Horn.IsValid && extra.Giants.Any(g => g.Key == extra.Horn.Giant), "horn: bekannter Riese, Zeiten und Mengen über 0 und leaveSeconds unter seconds erwartet");
             Check(extra.Giants.All(g => g.Cost >= 0) && extra.Giants.Select(g => g.Key).Append(FirstGiant).Distinct().Count() == extra.Giants.Count + 1, "giants: cost >= 0 und keiner doppelt erwartet");

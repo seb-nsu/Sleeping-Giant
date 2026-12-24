@@ -57,5 +57,13 @@
   "horn": {
     "key": "horn", "giant": "orm", "cost": 150000, "hearts": 8, "seconds": 60, "leaveSeconds": 6, "cartSeconds": 8, "richness": 10, "digPerSecond": 600, "goal": 11000,
     "firstOpenSeconds": 3, "openSeconds": 5, "closedSeconds": 2.5, "startledSeconds": 2, "graceSeconds": 0.35
-  }
+  },
+  "challenges": [
+    { "key": "kleine_truppe", "seed": 1101, "giant": "brom", "mood": null, "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3, "tools": ["glocke"], "zones": [], "upgrades": [], "medals": [26000, 19000, 9000] },
+    { "key": "nur_bohrer", "seed": 1202, "giant": "brom", "mood": "vollmond", "machines": { "bohrer": 8 }, "carts": 6, "tools": [], "zones": ["hand"], "upgrades": ["bohrkopf", "grosse_wagen"], "medals": [38000, 27000, 12000] },
+    { "key": "ohne_atem", "seed": 1303, "giant": "ilse", "mood": "erkaeltet", "machines": { "hacke": 4, "bohrer": 4, "daempfer": 2 }, "carts": 5, "tools": ["glocke", "spieluhr"], "zones": ["hand"], "upgrades": ["handschuhe", "grosse_wagen"], "medals": [70000, 50000, 25000] },
+    { "key": "unruhiger_orm", "seed": 1404, "giant": "orm", "mood": null, "machines": { "hacke": 6, "bohrer": 6, "daempfer": 2, "sammler": 2 }, "carts": 7, "tools": ["glocke", "kissen"], "zones": ["hand"], "upgrades": ["bohrkopf", "handschuhe", "grosse_wagen", "schnelle_raeder"], "medals": [135000, 90000, 45000] },
+    { "key": "alles_dabei", "seed": 1505, "giant": "brom", "mood": null, "machines": {}, "carts": 1, "tools": [], "zones": [], "upgrades": [], "everything": true, "medals": [240000, 170000, 90000] },
+    { "key": "schnelle_flucht", "seed": 1606, "giant": "orm", "mood": null, "machines": {}, "carts": 8, "tools": [], "zones": [], "upgrades": ["grosse_wagen"], "timed": true, "medals": [43, 47, 55] }
+  ]
 }
