@@ -39,6 +39,7 @@ public partial class RunScene : Node3D
     private readonly TestRun? _test = Session.Test;
     private RunEngine _engine = null!;
     private RunState _state = null!;
+    private NightRecorder _recorder = null!;
     private double _pending;
     private double _breathBefore;
     private double? _standing;
@@ -58,6 +59,7 @@ public partial class RunScene : Node3D
         _engine = Session.Workshop.Prepare(Session.Profile);
         _state = _engine.Start(_test?.Seed ?? (ulong)(Time.GetUnixTimeFromSystem() * 1000), Session.Profile.Runs == 0);
 
+        _recorder = new NightRecorder(_state.Seed);
         BuildWorld();
         AddChild(_giant);
         AddChild(_mine);
@@ -269,6 +271,18 @@ public partial class RunScene : Node3D
         }
     }
 
+    /// <summary>Wer mitten in der Nacht aufhört, hinterlässt trotzdem ein Protokoll.</summary>
+    public override void _ExitTree() => _recorder.Write();
+
+    /// <summary>Verliert das Fenster den Fokus, hält das Spiel an.</summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationFocusOut && _test?.IgnoresFocus != true && _state is { Result: null } && _options is { Visible: false })
+        {
+            _options.Toggle();
+        }
+    }
+
     private void Tick()
     {
         if (DigZone(_mouse) is { } zone)
@@ -283,6 +297,7 @@ public partial class RunScene : Node3D
 
         _breathBefore = _state.Giant.Breath;
         var step = _engine.Step(_state, _commands);
+        _recorder.Record(_state.Tick, _commands, step.State);
         _commands.Clear();
         _state = step.State;
         foreach (var e in step.Events)
@@ -649,7 +664,7 @@ public partial class RunScene : Node3D
         AddChild(_scenery);
         AddChild(_pixels);
         _pixels.Visible = Options.CoarsePixels;
-        _options = new Options(() => _pixels.Visible = Options.CoarsePixels);
+        _options = new Options(() => _pixels.Visible = Options.CoarsePixels, "OPTIONS_ABANDON");
         AddChild(_options);
     }
 }

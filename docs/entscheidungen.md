@@ -185,3 +185,18 @@ Sebastian: „Du kannst weiter bauen“. Nur Anzeige, keine Regel und keine Zahl
 | Augen | die Pupille wölbt das geschlossene Lid und wandert sichtbar | Bisher bewegte sich nur das Lid ein wenig. |
 | Atem | je unruhiger, desto stärker hebt sich die Brust. Bisher war es umgekehrt | Schneller und flacher Atem war kaum zu sehen. |
 | Lampen | leuchten im Takt des Herzschlags auf, im tiefen Schlaf gar nicht, zum Erwachen hin deutlich. Höchstens 2,3-mal je Sekunde | Das Herz war nur zu hören. Schnelleres Blitzen wäre für lichtempfindliche Menschen riskant. |
+
+## 24.12.2026, Protokoll und Titelmenü
+
+Sebastian: „Du kannst weiter bauen“. Die Reihenfolge kommt aus dem Konzept, Abschnitt 7.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Protokoll | eine Datei je Nacht in `user://protokoll`: Startwert, Spielstand vorher, alle Befehle, Abrechnung. Die letzten 60 Nächte bleiben | Daraus lässt sich jede Nacht genau nachspielen, auch eine abgebrochene. |
+| Weitergeben | Knopf „Protokoll für Tester“ packt alles in `protokoll.zip` und zeigt sie im Ordner. Das Spiel verschickt nichts | Tester entscheiden selbst. In der Datei steht nichts über Person oder Rechner, nur Datum und Uhrzeit im Dateinamen. |
+| Auswerten | `tools/Protokoll` spielt die Nächte nach und zeigt je Nacht eine Zeile. Eine Prüfsumme zeigt, ob die Spieldaten passen | Nach einer Änderung an `game/data/` oder den Regeln ergeben alte Protokolle eine andere Nacht. |
+| Start | das Spiel beginnt im Titelmenü, auch beim ersten Mal | Bisher ging es sofort in die Nacht. Sprache und Lautstärke waren vorher nicht einstellbar. |
+| Neues Spiel | fragt nach, wenn es schon Nächte gibt. Der alte Stand bleibt als `profil-alt.json` liegen | Ein Fehlklick kostet nicht alles. |
+| Sprache | nur im Titelmenü umschaltbar, ohne Wahl gilt die des Systems | Im Lauf stünden sonst alte Texte neben neuen. |
+| Nacht abbrechen | führt ins Titelmenü, die Nacht zählt nicht | Wie „Spiel beenden“ bisher, nur ohne Neustart. |
+| Pause | das Spiel hält an, sobald das Fenster den Fokus verliert | |

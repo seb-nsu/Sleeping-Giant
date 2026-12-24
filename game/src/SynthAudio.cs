@@ -142,7 +142,7 @@ public partial class SynthAudio : Node
 
     private AudioStreamPlayer Add(AudioStream stream, float db)
     {
-        var player = new AudioStreamPlayer { Stream = stream, VolumeDb = db };
+        var player = new AudioStreamPlayer { Stream = stream, VolumeDb = db, Bus = Options.EffectsBus };
         AddChild(player);
         return player;
     }

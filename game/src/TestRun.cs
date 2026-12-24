@@ -11,7 +11,8 @@ namespace SleepingGiant;
 
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
-/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
+/// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt, --titel,
+/// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
 /// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause|eule|stern|kristallader|tief|traum|schwelle,
@@ -35,8 +36,8 @@ public sealed class TestRun
     private readonly double _retreatAt;
     private readonly string? _mood;
     private readonly double _breath;
-    private const int StepCount = 21;
-    private int _workshopFrame;
+    private const int StepCount = 22;
+    private int _workshopFrame, _titleFrame;
     private Vector2 _pointerBefore;
     private float _viewBefore;
     private bool _paused;
@@ -53,6 +54,8 @@ public sealed class TestRun
         _clicks = args.Contains("--klick-test");
         Seed = (ulong)Number("startwert", 1);
         _laterRun = args.Contains("--spaeter-lauf");
+        WritesLog = args.Contains("--protokoll");
+        StartsInTitle = _clicks || args.Contains("--titel");
         StartsInWorkshop = args.Contains("--werkstatt");
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
@@ -83,6 +86,14 @@ public sealed class TestRun
 
     public bool StartsInWorkshop { get; }
 
+    public bool WritesLog { get; }
+
+    /// <summary>Prüfläufe laufen auch im Hintergrund weiter, nur der Klick-Test prüft einmal die Pause.</summary>
+    public bool IgnoresFocus { get; private set; } = true;
+
+    /// <summary>--titel, der Klick-Test beginnt auch dort.</summary>
+    public bool StartsInTitle { get; }
+
     /// <summary>Vergleichsausstattung mit Werkzeugen, mit --voll alles, was es zu kaufen gibt.</summary>
     public Profile Profile(GameData data, Workshop shop)
     {
@@ -111,6 +122,47 @@ public sealed class TestRun
 
     private static string ZoneFor(RunState s, int i) =>
         i % 5 == 4 && s.Unsecured.ContainsKey("bein") ? "bein" : i % 4 == 3 && s.Unsecured.ContainsKey("hand") ? "hand" : i % 4 == 2 ? "schulter" : "brustkorb";
+
+    /// <summary>Titelmenü im Klick-Test: Einstellungen auf und zu, Sprache umschalten, dann neues Spiel. Mit --bild nur ein Foto.</summary>
+    /// <param name="settings">Mitte des Knopfs für die Einstellungen.</param>
+    public void TitleFrame(Node scene, Options options, Vector2 settings)
+    {
+        switch (++_titleFrame)
+        {
+            case 10 when _clicks || _pictureAt == "pause":
+                Mouse(scene, settings, true);
+                Mouse(scene, settings, false);
+                break;
+            case 20 when _pictureAt == "pause" || !_clicks:
+                Photograph(scene);
+                Music.Quit(scene);
+                break;
+            case 20 when !options.Visible:
+                Fail("Titelmenü: Einstellungen gehen nicht auf");
+                break;
+            case 20:
+                Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Escape, Pressed = true });
+                break;
+            case 30 when !_clicks:
+                break;
+            case 30 when options.Visible:
+                Fail("Titelmenü: Escape schließt die Einstellungen nicht");
+                break;
+            case 30:
+                Mouse(scene, settings - new Vector2(0, 70), true);
+                Mouse(scene, settings - new Vector2(0, 70), false);
+                break;
+            case 60 when _clicks:
+                Fail("Titelmenü: Neues Spiel startet nicht");
+                break;
+        }
+
+        void Fail(string problem)
+        {
+            GD.PrintErr($"ERROR: Klick-Test: {problem}");
+            Music.Quit(scene, 1);
+        }
+    }
 
     /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
     public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
@@ -225,6 +277,7 @@ public sealed class TestRun
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
             ("Escape hält an, schließt die Lizenzen und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
+            ("Ohne Fokus hält das Spiel an", LoseFocus, () => _paused && !scene.GetTree().Paused),
             ("R schaltet alle Bohrer aus", () => Key(Godot.Key.R), () => state.Machines.All(m => !m.On)),
             ("Leertaste antippen zieht nicht zurück", () => { Key(Godot.Key.Space); Hold(Godot.Key.Space, false); }, () => state.Evacuation is null),
             ("Leertaste halten löst Rückzug aus", () => Hold(Godot.Key.Space, true), () => state.Evacuation is { Reason: EndReason.Retreat }),
@@ -271,6 +324,21 @@ public sealed class TestRun
                         Key(Godot.Key.Escape); // Schließt die Lizenzen, das nächste die Pause.
                         Key(Godot.Key.Escape);
                     };
+                }
+            };
+        }
+
+        void LoseFocus()
+        {
+            (_paused, IgnoresFocus) = (false, false);
+            scene.Notification((int)Node.NotificationApplicationFocusOut);
+            IgnoresFocus = true;
+            _paused = scene.GetTree().Paused;
+            scene.GetTree().CreateTimer(0.3).Timeout += () =>
+            {
+                if (_paused)
+                {
+                    Key(Godot.Key.Escape);
                 }
             };
         }

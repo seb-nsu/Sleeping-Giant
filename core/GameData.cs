@@ -86,6 +86,9 @@ public sealed record GameData(
 
     private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones, IReadOnlyList<Mood> Moods);
 
+    /// <summary>Dateien, aus denen <see cref="Load"/> liest.</summary>
+    public static IReadOnlyList<string> Files(string giant) => [$"giants/{giant}.json", "machines.json", "balance.json", "tools.json", "upgrades.json"];
+
     /// <summary>Liest alle Dateien aus game/data über <paramref name="read"/>, damit das Spiel aus dem Export laden kann.</summary>
     public static GameData Load(Func<string, string> read, string giant)
     {

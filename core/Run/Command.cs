@@ -1,6 +1,17 @@
+using System.Text.Json.Serialization;
+
 namespace SleepingGiant.Core.Run;
 
 /// <summary>Alles, was der Spieler tun kann. Startwert und Befehle ergeben zusammen exakt denselben Lauf.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "was")]
+[JsonDerivedType(typeof(PlaceMachine), "setzen")]
+[JsonDerivedType(typeof(SetDrill), "schalten")]
+[JsonDerivedType(typeof(TakeMachine), "aufnehmen")]
+[JsonDerivedType(typeof(DigSpan), "hacken")]
+[JsonDerivedType(typeof(SendCart), "wagen")]
+[JsonDerivedType(typeof(UseTool), "werkzeug")]
+[JsonDerivedType(typeof(ShooOwl), "eule")]
+[JsonDerivedType(typeof(Retreat), "rueckzug")]
 public abstract record Command(long Tick);
 
 public sealed record PlaceMachine(long Tick, string MachineKey, string ZoneKey) : Command(Tick);

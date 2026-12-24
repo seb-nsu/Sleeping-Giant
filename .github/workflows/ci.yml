@@ -36,6 +36,7 @@ jobs:
           dotnet build tests/SleepingGiant.Core.Tests -warnaserror
           dotnet build tools/Simulation -c Release -warnaserror
           dotnet build tools/Balancing -c Release -warnaserror
+          dotnet build tools/Protokoll -c Release -warnaserror
 
       - name: Tests mit Abdeckung
         run: |

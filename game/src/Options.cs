@@ -9,6 +9,7 @@ namespace SleepingGiant;
 public partial class Options : CanvasLayer
 {
     public const string MusicBus = "Musik";
+    public const string EffectsBus = "Geraeusche";
     private const string SavePath = "user://einstellungen.cfg";
     private const string Section = "spiel";
 
@@ -16,16 +17,19 @@ public partial class Options : CanvasLayer
     private static bool s_loaded;
 
     private readonly Action? _changed;
+    private readonly string? _leave;
+    private readonly bool _inTitle;
     private Button _back = null!, _credits = null!, _creditsBack = null!;
     private Control _menu = null!, _creditsPage = null!;
     private RichTextLabel _creditsText = null!;
     private Label _help = null!;
 
     /// <param name="changed">Wird nach jeder Änderung gerufen.</param>
-    public Options(Action? changed = null) => _changed = changed;
+    /// <param name="leave">Beschriftung des Knopfs zum Titelmenü. Ohne sie sind es die Einstellungen im Titelmenü selbst.</param>
+    public Options(Action? changed, string? leave) => (_changed, _leave, _inTitle) = (changed, leave, leave is null);
 
     public Options()
-        : this(null)
+        : this(null, null)
     {
     }
 
@@ -46,8 +50,12 @@ public partial class Options : CanvasLayer
             Saved.Load(SavePath);
         }
 
-        AudioServer.AddBus();
-        AudioServer.SetBusName(AudioServer.BusCount - 1, MusicBus);
+        foreach (var bus in new[] { MusicBus, EffectsBus })
+        {
+            AudioServer.AddBus();
+            AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
+        }
+
         Apply();
     }
 
@@ -60,29 +68,49 @@ public partial class Options : CanvasLayer
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         shade.AddChild(center);
-        var title = Style.Title("OPTIONS", 44);
+        var title = Style.Title(_inTitle ? "SETTINGS" : "OPTIONS", 44);
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        var box = Style.Row<VBoxContainer>(14, title);
-        box.CustomMinimumSize = new Vector2(480, 0);
-        var panel = Style.Panel("tafel", 24, 34, box);
+        var box = Style.Row<VBoxContainer>(10, title);
+        box.CustomMinimumSize = new Vector2(600, 0);
+        var panel = Style.Panel("tafel", 24, 28, box);
         center.AddChild(panel);
         AddSlider(box, "OPTION_VOLUME", "lautstaerke", 1);
         AddSlider(box, "OPTION_MUSIC", "musik", 0.7f);
+        AddSlider(box, "OPTION_EFFECTS", "geraeusche", 1);
         AddSwitch(box, "OPTION_FULLSCREEN", "vollbild", false);
         AddSwitch(box, "OPTION_PIXELS", "grobe_punkte", true);
+        if (_inTitle)
+        {
+            // Nur im Titelmenü: Dort steht kein Text, der nach dem Umschalten alt wäre.
+            AddLanguage(box);
+        }
+
         _help = Style.Text("", 14, Style.Faded);
         _help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(_help);
-        _back = Style.Button("OPTIONS_BACK", "gold", Toggle);
+        _back = Style.Button(_inTitle ? "CREDITS_BACK" : "OPTIONS_BACK", "gold", Toggle);
         box.AddChild(_back);
         _credits = Style.Button("OPTIONS_CREDITS", "", () => ShowCredits(true));
-        box.AddChild(_credits);
-        var quit = Style.Button("OPTIONS_QUIT", "rot", () =>
+        Pair(_credits, Style.Button("OPTIONS_LOG", "", ShowLogs));
+        if (_leave is not null)
         {
-            Toggle(); // Speichert die Einstellungen.
-            Music.Quit(this);
-        });
-        box.AddChild(quit);
+            Pair(Style.Button(_leave, "", () =>
+            {
+                Toggle(); // Speichert die Einstellungen.
+                GetTree().ChangeSceneToFile(Boot.TitleScene);
+            }), Style.Button("OPTIONS_QUIT", "rot", () =>
+            {
+                Toggle();
+                Music.Quit(this);
+            }));
+        }
+
+        void Pair(Button left, Button right)
+        {
+            left.SizeFlagsHorizontal = right.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            left.CustomMinimumSize = right.CustomMinimumSize = new Vector2(290, 58);
+            box.AddChild(Style.Row<HBoxContainer>(12, left, right));
+        }
 
         _menu = panel;
         _creditsPage = new PanelContainer { Visible = false };
@@ -95,6 +123,27 @@ public partial class Options : CanvasLayer
         page.AddChild(_creditsText);
         _creditsBack = Style.Button("CREDITS_BACK", "gold", () => ShowCredits(false));
         page.AddChild(_creditsBack);
+    }
+
+    /// <summary>Packt die Protokolle und zeigt die Datei im Ordner. Verschickt wird nichts.</summary>
+    private void ShowLogs()
+    {
+        var file = NightRecorder.Pack();
+        _help.Text = Tr(file is null ? "LOG_NONE" : "LOG_READY");
+        if (file is not null && Session.Test is null)
+        {
+            OS.ShellShowInFileManager(file);
+        }
+    }
+
+    private void AddLanguage(VBoxContainer box)
+    {
+        var name = Style.Text("OPTION_LANGUAGE", 20);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var button = Style.Button("LANGUAGE_NAME", "", () =>
+            Change("sprache", TranslationServer.GetLocale().StartsWith("de", StringComparison.Ordinal) ? "en" : "de"));
+        button.CustomMinimumSize = new Vector2(200, 48);
+        box.AddChild(Style.Row<HBoxContainer>(12, name, button));
     }
 
     /// <summary>Lizenzen aus game/data/lizenzen.json und der Hinweis auf KI-Inhalte.</summary>
@@ -124,7 +173,7 @@ public partial class Options : CanvasLayer
         GetTree().Paused = Visible;
         if (Visible)
         {
-            _help.Text = Pad.Active ? "HINT_DIG_PAD" : "HINT_DIG";
+            _help.Text = _inTitle ? "" : Pad.Active ? "HINT_DIG_PAD" : "HINT_DIG";
             _back.GrabFocus();
         }
         else if (Session.Test is null)
@@ -197,6 +246,12 @@ public partial class Options : CanvasLayer
         // Reserve, damit Herz, Atem, Grollen und Musik zusammen nicht übersteuern.
         AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
+        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 1f));
+        if (Get("sprache", "") is { Length: > 0 } language)
+        {
+            TranslationServer.SetLocale(language);
+        }
+
         var mode = Get("vollbild", false) ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
         var now = DisplayServer.WindowGetMode();
         if (now != mode && (mode == DisplayServer.WindowMode.Fullscreen || now == DisplayServer.WindowMode.Fullscreen))

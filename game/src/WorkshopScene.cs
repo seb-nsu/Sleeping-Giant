@@ -15,7 +15,7 @@ public partial class WorkshopScene : Control
     private readonly Label _gold = Style.Title("0", 38);
     private readonly Label _name = Style.Text("", 24, Style.Ink), _info = Style.Text("", 17, Style.Ink), _state = Style.Text("", 16, new Color(0.45f, 0.22f, 0.12f));
     private readonly TextureRect _picture = Style.Icon("symbol_hacke", 72);
-    private readonly Options _options = new();
+    private readonly Options _options = new(null, "OPTIONS_TITLE");
     private Button _start = null!;
     private string _shown = "";
     private float _shownGold;

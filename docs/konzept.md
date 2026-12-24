@@ -396,12 +396,13 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | --- | --- |
 | Zuerst | Sebastian spielt drei Nächte mit Ton und urteilt, ob sich die Gier richtig anfühlt |
 | Vor dem Spieltest (eingebaut am 24.12.2026) | Zeichen deutlicher: größeres Fenster mit dem Gesicht, sobald die Augen rollen; Atem hebt die Brust bei Unruhe stärker; Lampen flackern im Takt des Herzens |
-| Vor dem Spieltest | Protokoll, das Tester zurückschicken können |
+| Vor dem Spieltest (eingebaut am 24.12.2026) | Protokoll, das Tester zurückschicken können |
 | Spieltest | erst 3 bis 5 Bekannte, dann 8 Fremde. Fällt das Spiel durch, sind wieder die Regeln dran |
 | Demo, Regeln (eingebaut am 24.12.2026) | eine Laune je Nacht ab der dritten Nacht; Hand und Bein mit 1,5-fachen Kristallen; Glocke öffnet eine Kristallader und bringt mindestens 5 % (Ziel im Simulator); Aufgabe für die Spieluhr |
 | Demo, Ereignisse (eingebaut am 24.12.2026) | Zufallsereignisse mitten in der Nacht, alle angekündigt und mit einer Entscheidung: Eine Eule landet auf ihm und ruft, man kann sie verscheuchen. Eine Sternschnuppe legt kurz eine Kristallader frei. Er redet im Schlaf und verrät, wie es weitergeht |
 | Demo, Regeln | Vorsicht für Anfänger weniger arm |
-| Demo, Rahmen | Titelmenü, Spielstand löschen, Sprache, Regler für Geräusche, Pause bei Fokusverlust; später Tastenbelegung und Bildrate; Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte |
+| Demo, Rahmen (eingebaut am 24.12.2026) | Titelmenü, neues Spiel statt „Spielstand löschen“, Sprache, Regler für Geräusche, Pause bei Fokusverlust |
+| Demo, Rahmen | später Tastenbelegung und Bildrate; Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte |
 | Demo, Ton | Hackenschlag neu schneiden, Schleifen ohne Naht, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
 | Demo, Technik | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten lesen; Symbol und Version; Reste aus dem Export; Lücken im KI-Protokoll |
 | Demo, Lizenzen | Ton-Modelle in die Lizenzliste; Registrierung bei Stability AI macht Sebastian |

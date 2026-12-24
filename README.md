@@ -10,6 +10,7 @@ Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.p
 dotnet test tests/GiantCore.Tests                      # Tests des Riesen, ohne Godot
 dotnet test tests/SleepingGiant.Core.Tests             # Tests der Laufregeln, ohne Godot
 dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV nach sim-out/
+dotnet run -c Release --project tools/Protokoll -- protokoll.zip   # Protokolle von Testern nachspielen und auswerten
 dotnet run -c Release --project tools/Balancing        # Bot-Simulator: Balancing-Ziele und Weg durch die Werkstatt
 ```
 

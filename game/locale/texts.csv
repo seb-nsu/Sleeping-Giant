@@ -88,6 +88,20 @@ INFO_HAND,"Kurzer Weg und mehr Kristalle, aber sie schließt sich in jedem Traum
 OPTIONS,Pause,Paused
 OPTION_VOLUME,Lautstärke,Volume
 OPTION_MUSIC,Musik,Music
+OPTION_EFFECTS,Geräusche,Sounds
+OPTION_LANGUAGE,Sprache,Language
+LANGUAGE_NAME,Deutsch,English
+SETTINGS,Einstellungen,Settings
+OPTIONS_TITLE,Zum Titelmenü,To the title menu
+OPTIONS_ABANDON,"Nacht abbrechen, sie zählt nicht","Abandon night, it won't count"
+OPTIONS_LOG,Protokoll für Tester,Log for testers
+LOG_READY,"Der Ordner mit protokoll.zip geht auf. Schick die Datei selbst weiter, das Spiel verschickt nichts. Sie enthält nur deine Nächte und Käufe.","The folder with protokoll.zip opens. Pass the file on yourself, the game sends nothing. It only holds your nights and purchases."
+LOG_NONE,Es gibt noch keine Nacht zum Protokollieren.,There is no night on record yet.
+TITLE_CONTINUE,Weiterspielen,Continue
+TITLE_NEW,Neues Spiel,New game
+TITLE_NEW_ASK,"Von vorn beginnen? Dein Gold und deine Käufe sind dann weg.",Start over? Your gold and purchases will be gone.
+TITLE_NEW_YES,Von vorn beginnen,Start over
+TITLE_NEW_NO,Doch nicht,Never mind
 OPTION_FULLSCREEN,Vollbild,Fullscreen
 OPTION_PIXELS,Grobe Bildpunkte,Coarse pixels
 OPTIONS_BACK,Weiter,Continue

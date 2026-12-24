@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using Godot;
 using SleepingGiant.Core;
 using SleepingGiant.Core.Meta;
@@ -11,10 +14,15 @@ namespace SleepingGiant;
 public static class Session
 {
     private const string SavePath = "user://profil.json";
+    private const string OldPath = "user://profil-alt.json";
 
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
     public static GameData Data { get; } = GameData.Load(ReadData, "brom");
+
+    /// <summary>Prüfsumme der Spieldaten. Ein Protokoll lässt sich nur mit denselben Daten nachspielen.</summary>
+    public static string DataHash { get; } = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+        string.Concat(GameData.Files("brom").Select(ReadData)).Replace("\r", ""))))[..12];
 
     public static Workshop Workshop { get; } = new(Data);
 
@@ -43,6 +51,21 @@ public static class Session
         {
             GD.PushError($"Spielstand nicht gespeichert: {error}");
         }
+    }
+
+    /// <summary>Beginnt von vorn. Der bisherige Stand bleibt als profil-alt.json liegen.</summary>
+    public static void StartOver()
+    {
+        if (Test is null && FileAccess.FileExists(SavePath))
+        {
+            var error = DirAccess.CopyAbsolute(SavePath, OldPath);
+            if (error != Error.Ok)
+            {
+                GD.PushError($"Alter Spielstand nicht aufgehoben: {error}");
+            }
+        }
+
+        Update(Test?.Profile(Data, Workshop) ?? Workshop.NewProfile());
     }
 
     private static Profile LoadProfile()

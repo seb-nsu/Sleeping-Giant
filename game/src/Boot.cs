@@ -2,9 +2,10 @@ using Godot;
 
 namespace SleepingGiant;
 
-/// <summary>Startet das erste Spiel direkt im Lauf, danach in der Werkstatt.</summary>
+/// <summary>Startet im Titelmenü, Prüfläufe direkt im Lauf oder in der Werkstatt.</summary>
 public partial class Boot : Node
 {
+    public const string TitleScene = "res://scenes/Title.tscn";
     public const string RunScene = "res://scenes/Run.tscn";
     public const string WorkshopScene = "res://scenes/Workshop.tscn";
 
@@ -13,6 +14,6 @@ public partial class Boot : Node
         Options.Setup();
         GetTree().CallDeferred(
             SceneTree.MethodName.ChangeSceneToFile,
-            Session.Test?.StartsInWorkshop ?? Session.Profile.Runs > 0 ? WorkshopScene : RunScene);
+            Session.Test is null or { StartsInTitle: true } ? TitleScene : Session.Test.StartsInWorkshop ? WorkshopScene : RunScene);
     }
 }
