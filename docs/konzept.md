@@ -81,8 +81,8 @@ Der Riese hat einen verborgenen Wert „Unruhe“ von 0 bis 100. Lärm treibt si
 
 | Phase | Unruhe | Ertrag | Erkennbar an | Besonderheit |
 | --- | --- | --- | --- | --- |
-| Tiefschlaf | 0–39 | ×1,0 | langsamer Atem, ruhiges Herz | sicherer Standardabbau |
-| Unruhig | 40–64 | ×1,5 | Atem schneller, Finger zucken | zusätzliche Adern sichtbar |
+| Tiefschlaf | 0–39 | ×2,0 | langsamer Atem, ruhiges Herz | sicherer Standardabbau |
+| Unruhig | 40–64 | ×2,4 | Atem schneller, Finger zucken | zusätzliche Adern sichtbar |
 | Traum | 65–84 | ×2,5 | Augen rollen unter dem Lid, Murmeln | Kristalladern (Wert 5) |
 | Schwelle | 85–99 | ×4,0 | Lid flattert, Herz rast | nur hier Herzsteine, nötig für späte Upgrades |
 
@@ -250,7 +250,7 @@ Ein einziger Bildschirm in seitlicher Ansicht: Der Riese liegt quer über das Bi
 | Knarzen des Lids | Schwelle, kurz vor dem Erwachen |
 | Grollen | Vorzeichen eines Zuckens oder Umdrehens |
 
-Die Musik von ACE-Step ist in Schichten aufgebaut, die zur Phase passen und weich überblenden. Ton kommt im Prototyp schon an Tag 2 \[Fest\]. Schlafkunde-Upgrades können Signale deutlicher machen, ersetzen sie aber nie durch eine Anzeige.
+Die Musik von ACE-Step ist in Schichten aufgebaut, die der Stunde der Nacht folgen und weich überblenden. Wie unruhig er schläft, verrät sie nicht. Erst wenn er aufwacht, wechselt sie schnell. Ton kommt im Prototyp schon an Tag 2 \[Fest\]. Schlafkunde-Upgrades können Signale deutlicher machen, ersetzen sie aber nie durch eine Anzeige.
 
 ### Bedienung
 
@@ -400,13 +400,15 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Spieltest | erst 3 bis 5 Bekannte, dann 8 Fremde. Fällt das Spiel durch, sind wieder die Regeln dran |
 | Demo, Regeln (eingebaut am 24.12.2026) | eine Laune je Nacht ab der dritten Nacht; Hand und Bein mit 1,5-fachen Kristallen; Glocke öffnet eine Kristallader und bringt mindestens 5 % (Ziel im Simulator); Aufgabe für die Spieluhr |
 | Demo, Ereignisse (eingebaut am 24.12.2026) | Zufallsereignisse mitten in der Nacht, alle angekündigt und mit einer Entscheidung: Eine Eule landet auf ihm und ruft, man kann sie verscheuchen. Eine Sternschnuppe legt kurz eine Kristallader frei. Er redet im Schlaf und verrät, wie es weitergeht |
-| Demo, Regeln | Vorsicht für Anfänger weniger arm |
+| Demo, Regeln (eingebaut am 24.12.2026) | Vorsicht für Anfänger weniger arm |
 | Demo, Rahmen (eingebaut am 24.12.2026) | Titelmenü, neues Spiel statt „Spielstand löschen“, Sprache, Regler für Geräusche, Pause bei Fokusverlust |
 | Demo, Rahmen (eingebaut am 24.12.2026) | Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte (Ziel im Simulator) |
 | Demo, Rahmen | später Tastenbelegung und Bildrate |
-| Demo, Ton | Hackenschlag neu schneiden, Schleifen ohne Naht, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
-| Demo, Technik | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten lesen; Symbol und Version; Reste aus dem Export; Lücken im KI-Protokoll |
-| Demo, Lizenzen | Ton-Modelle in die Lizenzliste; Registrierung bei Stability AI macht Sebastian |
+| Demo, Ton (eingebaut am 24.12.2026, noch nicht angehört) | Hackenschlag neu geschnitten, Bohrer als Schleife an der Stelle, wo Anfang und Ende am besten zusammenpassen, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
+| Demo, Technik (eingebaut am 24.12.2026) | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten; Symbol und Version |
+| Demo, Technik | Reste aus dem Export (`.pdb`-Dateien bleiben bis zum Spieltest für lesbare Fehlerberichte); im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian |
+| Demo, Lizenzen (eingebaut am 24.12.2026) | Ton-Modelle in der Lizenzliste |
+| Vor dem Verkauf | Sebastian registriert sich bei Stability AI. Das verlangt die Community License (Abschnitt III) bei kommerzieller Nutzung |
 | Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |
 
 ### Tests und Abbruchkriterien

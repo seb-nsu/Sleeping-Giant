@@ -85,8 +85,9 @@ public class RunEngineTests
         var (state, _) = Play(engine, engine.Start(1, false), 100, s => s.Tick == 0
             ? [new PlaceMachine(0, "bohrer", "brustkorb"), new Dig(0, "schulter")]
             : [new Dig(s.Tick, "schulter")]);
-        Assert.Equal(40, state.Unsecured["brustkorb"], 6);
-        Assert.Equal(10, state.Unsecured["schulter"], 6);
+        // Im Tiefschlaf bringt alles das Doppelte des Grundwerts.
+        Assert.Equal(80, state.Unsecured["brustkorb"], 6);
+        Assert.Equal(20, state.Unsecured["schulter"], 6);
     }
 
     [Fact]
@@ -195,7 +196,7 @@ public class RunEngineTests
         Assert.Equal(400, Assert.Single(events.OfType<RunEnded>()).Tick);
         Assert.Equal(3, events.OfType<CommandRejected>().Count());
         Assert.Equal(new RunResult(EndReason.Retreat, 40, 0, state.Unsecured["brustkorb"], state.Unsecured["brustkorb"]), state.Result);
-        Assert.Equal(40, state.Result!.Lost, 6);
+        Assert.Equal(80, state.Result!.Lost, 6);
         Assert.Equal(state, engine.Step(state, [new Retreat(1)]).State);
     }
 
@@ -335,8 +336,8 @@ public class RunEngineTests
             ? [new PlaceMachine(0, "bohrer", "schulter"), new UseTool(0, "glocke")] : []);
         var vein = Assert.Single(events.OfType<VeinRevealed>()).Vein;
         Assert.Equal(("schulter", true, 300), (vein.ZoneKey, vein.IsCrystal, vein.EndTick));
-        // 4 Gold/s ohne doppelten Ertrag, aber 60 % davon sind Kristalle, auch ganz am Anfang der Nacht.
-        Assert.Equal((0.48, 0.32), (Math.Round(state.Crystals["schulter"], 6), Math.Round(state.Unsecured["schulter"], 6)));
+        // 8 Gold/s ohne den doppelten Ertrag einer Goldader, aber 60 % davon sind Kristalle, auch ganz am Anfang der Nacht.
+        Assert.Equal((0.96, 0.64), (Math.Round(state.Crystals["schulter"], 6), Math.Round(state.Unsecured["schulter"], 6)));
     }
 
     [Fact]
@@ -471,8 +472,8 @@ public class RunEngineTests
         var start = quiet.Start(1, false) with { Veins = [new Vein(1, "brustkorb", 200)] };
         var (state, _) = Play(quiet, start, 300, s => s.Tick == 0
             ? [new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "bohrer", "schulter")] : []);
-        // 20 s mit Ader zu 8 Gold/s, danach 10 s zu 4.
-        Assert.Equal((200, 120), (Math.Round(state.Unsecured["brustkorb"], 6), Math.Round(state.Unsecured["schulter"], 6)));
+        // 20 s mit Ader zu 16 Gold/s, danach 10 s zu 8.
+        Assert.Equal((400, 240), (Math.Round(state.Unsecured["brustkorb"], 6), Math.Round(state.Unsecured["schulter"], 6)));
         Assert.Empty(state.Veins);
     }
 
@@ -490,7 +491,7 @@ public class RunEngineTests
         Assert.Equal(new TakeMachine(50, 1), Assert.Single(events.OfType<CommandRejected>()).Command);
 
         var (later, _) = Play(engine, state, 11);
-        Assert.Equal(4, later.Unsecured["hand"], 6); // Tick 100 öffnet, danach zehn Schritte Abbau.
+        Assert.Equal(8, later.Unsecured["hand"], 6); // Tick 100 öffnet, danach zehn Schritte Abbau.
     }
 
     [Fact]

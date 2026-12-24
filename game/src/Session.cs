@@ -24,6 +24,9 @@ public static class Session
     public static string DataHash { get; } = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
         string.Concat(GameData.Files("brom").Select(ReadData)).Replace("\r", ""))))[..12];
 
+    /// <summary>Ab dieser Unruhe beginnt die Schlafphase. Danach richten sich alle Zeichen, die man sieht und hört.</summary>
+    public static float Threshold(string phase) => (float)Data.Giant.Phases.First(p => p.Key == phase).From;
+
     public static Workshop Workshop { get; } = new(Data);
 
     public static Profile Profile { get; private set; } = Test?.Profile(Data, Workshop) ?? LoadProfile();

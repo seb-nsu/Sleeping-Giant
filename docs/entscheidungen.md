@@ -212,3 +212,20 @@ Sebastian: „Du kannst weiter bauen“. Das Konzept nennt in Abschnitt 7 das Se
 | Abschluss | rund 19 Sekunden: Ein Zwerg klettert am Seil hinauf, um die Augen wachsen Kristalle, dann geht das obere Auge auf. Eingabe, A oder Klick überspringt | Das halb offene Auge ist auch das Motiv der Kapsel. |
 | Danach | Tafel mit Nächten und Bestwert. „Weiterspielen“ führt in die Werkstatt, die Demo bleibt offen | Der Demo-Test misst, wer freiwillig weiterspielt. |
 | Knopf zur Wunschliste | fehlt noch | Es gibt noch keine Steam-Seite. |
+
+## 24.12.2026, Vorsichtige Anfänger, Ton und Technik
+
+Sebastian: „Du kannst weiter bauen“. Die Punkte kommen aus dem Konzept, Abschnitt 7.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Ertrag im Tiefschlaf | ×2,0 statt ×1,0 | Wer vorsichtig spielt, verdiente nur 15 bis 19 % der besten Spielweise. Jetzt sind es 21 bis 26 %. |
+| Ertrag im unruhigen Schlaf | ×2,4 statt ×1,5 | Ein Traum bringt weiter am meisten, vor allem durch die Kristalle. |
+| Kristalle | bleiben den Träumen vorbehalten | Einige Kristalle im unruhigen Schlaf brachten dem Anfänger ähnlich viel, aber dann stimmt der Satz „Jetzt findest du wertvolle Kristalle“ beim ersten Traum nicht mehr. |
+| Musik | folgt der Stunde der Nacht statt der Schlafphase. Wacht Brom auf, wechselt sie in 1,5 Sekunden | Vorher verriet die Musik die Phase sicherer als Herz, Atem und Augen. |
+| Schicht „schwelle“ | neu erzeugt, ohne Trommel | Die Trommel klang wie ein zweites Herz. |
+| Hacke | Schnitt nach 0,42 Sekunden, eine zu kurze Fassung ersetzt | In zwei der vier Rohlinge kam nach einer halben Sekunde ein zweiter Schlag. |
+| Grollen, Knarren, Griff der Hand | Aufnahmen aus Stable Audio statt berechneter Töne | Rohlinge vom 23.12. waren schon da. |
+| Phasengrenzen | Anzeige und Ton lesen sie aus `game/data/giants/` | Der zweite Riese darf andere Grenzen haben. |
+| Lizenzen | `licenses/ki-werkzeuge.txt` nennt ACE-Step und Stable Audio | Die Modelle selbst sind nicht im Spiel. Bei kommerzieller Nutzung verlangt Stability AI eine Registrierung, die macht Sebastian. |
+| `.pdb`-Dateien im Export | bleiben bis nach dem Spieltest | Damit nennen Fehlerberichte die Zeile im Code. |

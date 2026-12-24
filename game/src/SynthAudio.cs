@@ -6,17 +6,17 @@ using GiantCore.Random;
 namespace SleepingGiant;
 
 /// <summary>
-/// Töne im Lauf. Herz, Atem und die Vorzeichen außer dem Seufzer werden beim Start berechnet, denn sie brauchen genaue
+/// Töne im Lauf. Herz, Atem, Knöchel und die Rufe der Nacht werden beim Start berechnet, denn sie brauchen genaue
 /// Zeiten. Die übrigen Geräusche sind Dateien aus tools/ton/geraeusche.py. Die Musik liegt in <see cref="Music"/>.
 /// </summary>
 public partial class SynthAudio : Node
 {
     private const int Rate = 22050;
-    private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!, _creak = null!;
+    private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!;
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
     private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
     private AudioStreamPlayer _hoot = null!, _star = null!, _mumble = null!;
-    private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [];
+    private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [], _creak = [];
     private int _turn;
     private double _untilBeat;
     private double _sinceBeat = 9;
@@ -30,9 +30,8 @@ public partial class SynthAudio : Node
         _exhale = Add(Noise(2, 0.075, 0.012, loop: true), -80);
         _drill = Add(Load("bohrer_1", loop: true), -80);
         _sigh = Add(Load("seufzer_1"), 0);
-        _rumble = Add(Shape(Noise01(3, 0.02, 0.002), t => Math.Min(1, t / 2.6) * 1.2, _ => 0), 0);
-        _creak = Add(Tone(0.55, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * (34 + 60 * t))), 14)
-            * Math.Sin(t * Math.Tau * 410) * Math.Sin(Math.PI * t / 0.55)), -4);
+        _rumble = Add(Load("grollen_1"), 0);
+        _creak = [.. new[] { "knarren_1", "knarren_2", "knarren_3" }.Select(f => Add(Load(f), 0))];
         _coin = [.. new[] { "muenze_1", "muenze_2", "muenze_3" }.Select(f => Add(Load(f), -10))];
         _pick = [.. new[] { "hacke_1", "hacke_2", "hacke_3" }.Select(f => Add(Load(f), -14))];
         _crash = [.. new[] { "einschlag_1", "einschlag_2" }.Select(f => Add(Load(f), 0))];
@@ -41,7 +40,7 @@ public partial class SynthAudio : Node
         _box = Add(Tone(10, MusicBox), -2);
         // Knöchel knacken immer schneller, dann greift die Hand zu.
         _knuckles = Add(Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3)))), -3);
-        _grip = Add(Shape(Noise01(0.5, 0.2, 0.01), t => 1.2 * Math.Exp(-t * 11), t => 0.7 * Math.Exp(-t * 9) * Math.Sin(t * Math.Tau * 70)), -3);
+        _grip = Add(Load("griff_1"), 0);
         _vein = Add(Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637)), -6);
         // Schuhu: ein kurzer und ein langer Ruf, leicht fallend.
         _hoot = Add(Tone(1.5, t => 0.4 * Call(t, 0.22) + 0.45 * Call(t - 0.42, 0.75)), -5);
@@ -123,10 +122,10 @@ public partial class SynthAudio : Node
         }
 
         _untilCreak -= delta;
-        if (unrest >= 85 && _untilCreak <= 0 && !ended)
+        if (unrest >= Session.Threshold("schwelle") && _untilCreak <= 0 && !ended)
         {
             _untilCreak = 1.1;
-            _creak.Play();
+            Next(_creak);
         }
     }
 
@@ -164,16 +163,6 @@ public partial class SynthAudio : Node
         }
 
         return Pack(samples, loop);
-    }
-
-    private static AudioStreamWav Shape(double[] noise, Func<double, double> envelope, Func<double, double> tone)
-    {
-        for (var i = 0; i < noise.Length; i++)
-        {
-            noise[i] = noise[i] * envelope((double)i / Rate) + tone((double)i / Rate);
-        }
-
-        return Pack(noise, false);
     }
 
     private static AudioStreamWav Noise(double seconds, double high, double low, bool loop)

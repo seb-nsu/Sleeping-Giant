@@ -124,7 +124,7 @@ public partial class RunScene : Node3D
         _giant.Animate((float)delta, unrest, (float)breath, awake);
         _mine.Show(_state, (float)fraction, (float)delta);
         _night.Show(_state, (float)delta);
-        Music.Play(this, _state.Result is null ? _state.Giant.PhaseKey : null);
+        Music.Play(this, _state.Result is not null ? null : awake ? "schwelle" : Music.LayerAt(SimTime.ToSeconds(_state.Tick) / _engine.Data.Balance.RunSeconds));
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);

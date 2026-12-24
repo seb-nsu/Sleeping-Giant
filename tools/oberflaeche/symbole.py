@@ -233,9 +233,25 @@ def lidschatten():
     return f
 
 
+def programmsymbol():
+    """Broms Kopf mit einem offenen Auge vor der Nacht. Wird zum Symbol von Fenster und Programmdatei."""
+    auge = brom.im_gesicht(-brom.AUGE_R, brom.AUGE_U, brom.AUGE_Z - 0.24)
+    pupille = (auge[0], auge[1], auge[2] + 0.48)
+    kopf = rendern(list(KOPF) + lidschatten() + [ball(auge, (0.52, 0.52, 0.52), einfach("gold", 0.75), 10, 18), ball(pupille, (0.09, 0.36, 0.12), einfach("leder", 0), 6, 10)], (0, 0, 60), 58, 0)
+    grund = np.zeros((64, 64, 4), np.uint8)
+    y, x = np.mgrid[:64, :64]
+    ecke = np.hypot(np.maximum(np.abs(x - 31.5) - 21.5, 0), np.maximum(np.abs(y - 31.5) - 21.5, 0)) <= 10
+    grund[ecke] = (24, 30, 62, 255)
+    bild = Image.fromarray(grund)
+    bild.alpha_composite(Image.fromarray(kopf), (3, 3))
+    bild.resize((256, 256), Image.NEAREST).save(WURZEL / "game" / "icon.png", optimize=True)
+
+
 def main():
     wahl = sys.argv[1:]
     ZIEL.mkdir(parents=True, exist_ok=True)
+    if not wahl or "programm" in wahl:
+        programmsymbol()
     for menge, groesse in ((SYMBOLE, 36), (KLEIN, 16)):
         for name, (form, blick) in menge.items():
             if wahl and name not in wahl:

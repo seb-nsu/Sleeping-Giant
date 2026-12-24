@@ -1,0 +1,12 @@
+KI-Werkzeuge / AI tools
+
+DE: Die Musik wurde vor der Veröffentlichung mit ACE-Step 1.5 erzeugt, einige Geräusche mit Stable Audio 3 Small SFX von
+Stability AI. Beide liefen auf dem eigenen Rechner. Die Modelle selbst sind nicht im Spiel enthalten, und während des
+Spielens wird nichts erzeugt.
+
+EN: The music was generated before release with ACE-Step 1.5, some sound effects with Stable Audio 3 Small SFX by
+Stability AI. Both ran on our own computer. The models themselves are not part of the game, and nothing is generated
+while you play.
+
+ACE-Step 1.5: MIT License, https://huggingface.co/ACE-Step/Ace-Step1.5
+Stable Audio 3 Small SFX: Stability AI Community License, https://stability.ai/community-license-agreement

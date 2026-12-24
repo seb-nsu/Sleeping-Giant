@@ -68,6 +68,8 @@ def main() -> None:
             p = pegel(ton)
             fassungen[pfad.stem] = (float(p.std() + 0.5 * np.abs(np.diff(p)).max()), ton)
             print(f"{pfad.stem}: {len(ton) / RATE:.0f} s, Unruhe {fassungen[pfad.stem][0]:.1f}, leiseste Stelle {p.min() - np.median(p):.0f} dB")
+        if not fassungen:
+            continue
         name = WAHL.get(schicht) or min(fassungen, key=lambda f: fassungen[f][0])
         print(f"  -> {name}")
         if "--nur-messen" not in sys.argv:

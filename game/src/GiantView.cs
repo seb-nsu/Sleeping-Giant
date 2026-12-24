@@ -172,7 +172,7 @@ public partial class GiantView : Node3D
         Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f);
 
         // Finger zucken ab „unruhig“.
-        var twitch = unrest >= 40 && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
+        var twitch = unrest >= Session.Threshold("unruhig") && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
         _curl = Mathf.MoveToward(_curl, CurlTarget, delta * (CurlTarget > 0.5f ? 4 : 0.35f));
         var shake = Shake("hand", delta);
         Set("Hand", Vector3.One, shake);
@@ -182,8 +182,8 @@ public partial class GiantView : Node3D
 
         // Augen rollen unter dem Lid ab dem Traum, das Lid flattert an der Schwelle.
         _open = Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);
-        var flutter = unrest >= 85 && !awake ? Mathf.Max(0, Mathf.Sin(_time * 31)) * 0.22f * Wobble("lid", 4) : 0;
-        EyesRoll = unrest >= 65 && !awake;
+        var flutter = unrest >= Session.Threshold("schwelle") && !awake ? Mathf.Max(0, Mathf.Sin(_time * 31)) * 0.22f * Wobble("lid", 4) : 0;
+        EyesRoll = unrest >= Session.Threshold("traum") && !awake;
         var roll = EyesRoll ? Mathf.Sin(_time * 5) * 0.09f : 0;
         var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 7;
         foreach (var side in new[] { "", "2" })
