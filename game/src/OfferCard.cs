@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using SleepingGiant.Core.Meta;
 
@@ -47,7 +48,7 @@ public partial class OfferCard : Button
     }
 
     /// <summary>Name des Symbols. Zonen heißen im Bild anders als im Angebot.</summary>
-    public static string Picture(string key) => key is "hand" or "bein" ? $"zone_{key}" : key;
+    public static string Picture(string key) => Session.Data.Balance.ZoneOffers.Any(z => z.Key == key) ? $"zone_{key}" : key;
 
     public static int Owned(string key) =>
         key == Session.Data.Cart.Key ? Session.Profile.Carts : Session.Profile.Machines.GetValueOrDefault(key);

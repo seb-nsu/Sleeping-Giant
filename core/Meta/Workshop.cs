@@ -181,11 +181,15 @@ public sealed class Workshop(GameData data)
     /// <summary>Spieldaten mit allen gekauften Upgrades und die Ausstattung für den nächsten Lauf.</summary>
     public RunEngine Prepare(Profile profile)
     {
-        var bought = profile.Upgrades.Aggregate(data.WithZones([.. data.Balance.Zones, .. profile.Zones]), (d, key) => d.With(data.Upgrades[key]));
+        var bought = profile.Upgrades.Aggregate(data.WithZones(OpenZones(profile)), (d, key) => d.With(data.Upgrades[key]));
         // Eine Laune, die es nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
         var mood = data.Moods.FirstOrDefault(m => m.Key == profile.Mood);
         return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools));
     }
+
+    /// <summary>Zonen vom Anfang, gekaufte und nach dem Kletterseil die, zu der es führt.</summary>
+    public IReadOnlyList<string> OpenZones(Profile profile) =>
+        [.. data.Balance.Zones, .. profile.Zones, .. profile.Climbed && data.Balance.Finale.Zone is { } top ? [top] : Array.Empty<string>()];
 
     private ZoneOffer? Zone(string key) => data.Balance.ZoneOffers.FirstOrDefault(z => z.Key == key);
 

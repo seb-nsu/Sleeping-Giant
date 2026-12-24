@@ -166,8 +166,8 @@ RESULT_HEARTS,Herzsteine,Heartstones
 OFFER_MISSING_HEARTS,"Herzsteine, die noch fehlen: {0}",Heartstones still needed: {0}
 HINT_USE,Klick benutzt es. Rechtsklick bricht ab.,Click to use it. Right click cancels.
 HINT_USE_PAD,Mit A benutzen. B bricht ab.,Use it with A. B cancels.
-FINALE_TITLE_FULL,Fortsetzung folgt,To be continued
-FINALE_TEXT_FULL,"Er hat dich gesehen. Hinter ihm schlafen noch Ilse und Orm, an ihnen wird gerade gebaut.","He has seen you. Ilse and Orm are still asleep behind him, and they are being built right now."
+FINALE_TITLE_FULL,Du bist oben,You made it
+FINALE_TEXT_FULL,"Er hat dich gesehen und ist wieder eingeschlafen. Ab jetzt kannst du auch an seinen Augen abbauen.","He has seen you and fallen asleep again. From now on you can mine around his eyes, too."
 ITEM_SAMMLER,Sammler,Gatherer
 INFO_SAMMLER,"Steht unter seiner Zone und liest auf, was beim Zucken herunterfällt. Einer je Zone.",Stands below its zone and picks up what twitches shake off. One per zone.
 ITEM_TAKTBOHRER,Taktbohrer,Beat drill
@@ -218,3 +218,13 @@ ITEM_VORHAENGE,Vorhänge,Curtains
 INFO_VORHAENGE,Der Morgen macht ihn erst später unruhig.,Morning makes him restless only later.
 ITEM_TRAUMFAENGER,Traumfänger,Dream catcher
 INFO_TRAUMFAENGER,Träume regen ihn weniger auf.,Dreams stir him less.
+ZONE_BART,Bart,Beard
+ZONE_HERZ,Herz,Heart
+ZONE_OHR,Ohr,Ear
+ZONE_AUGEN,Augen,Eyes
+ITEM_BART,Zone Bart,Beard zone
+INFO_BART,"Die Haare schlucken den Lärm, aber Wagen brauchen lange. Eine Seilbahn hilft.","The hair swallows the noise, but carts take long. A cable car helps."
+ITEM_HERZ,Zone Herz,Heart zone
+INFO_HERZ,"Über seinem Herzen bringt der Taktbohrer mehr als doppelt so viel.","Above his heart the beat drill brings more than twice as much."
+ITEM_OHR,Zone Ohr,Ear zone
+INFO_OHR,"Hier findest du immer Kristalle. Aber er hört jeden Schlag, also nimm nur wenige Hacken.","You always find crystals here. But he hears every blow, so bring only a few pickaxes."

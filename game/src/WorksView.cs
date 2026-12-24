@@ -23,7 +23,11 @@ public partial class WorksView : Node3D
     private static readonly Dictionary<string, Vector2> Feet = new()
     {
         ["brustkorb"] = new(0.45f, 2.95f), ["schulter"] = new(2.35f, 2.6f), ["bein"] = new(-4.45f, 1.75f), ["hand"] = new(-0.35f, 3.2f),
+        ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f),
     };
+
+    // Dort führt kein Turm hinauf: eine Rampe, und wo es steil ist, ein Seil. Mehr Türme würden sein Gesicht verdecken.
+    private static readonly HashSet<string> Ramps = ["hand", "bart"], Lines = ["herz", "augen"];
 
     // Leitern: Zone, der die Spitze folgt, Fuß (x, z), Körperteil unter dem Fuß oder null für den Boden, Spitze (x, z).
     private static readonly (string Zone, Vector2 Foot, string? On, Vector2 Top)[] Ladders =
@@ -36,6 +40,7 @@ public partial class WorksView : Node3D
 
     private readonly Dictionary<string, Route> _routes = [];
     private readonly List<(string Zone, Vector3 Foot, string? On, Vector3 Top, Node3D Node, Node3D Climber)> _ladders = [];
+    private readonly List<(string Zone, Vector3 From, Vector3 To, Node3D Node)> _shelves = [];
     private readonly List<Node3D> _wheels = [];
     private readonly Dictionary<int, Node3D> _stages = [];
     private GiantView _giant = null!;
@@ -51,8 +56,8 @@ public partial class WorksView : Node3D
         foreach (var (zone, top) in tops)
         {
             var foot = new Vector3(Feet[zone].X, 0, Feet[zone].Y);
-            var height = zone == "hand" ? 0 : top.Y;
-            _routes[zone] = new Route(foot, height, top, height > 0 ? Tower(foot, height) : null, Chain("steg", foot.DistanceTo(top with { Y = foot.Y + top.Y - height })));
+            var height = Ramps.Contains(zone) || Lines.Contains(zone) ? 0 : top.Y;
+            _routes[zone] = new Route(foot, height, top, height > 0 ? Tower(foot, height) : null, Lines.Contains(zone) ? Line() : Chain("steg", foot.DistanceTo(top with { Y = foot.Y + top.Y - height })));
             foreach (var side in new[] { -Shaft, Shaft })
             {
                 Track(new Vector3(foot.X + side, 0, foot.Z), new Vector3(foot.X + side, 0, side < 0 ? OutTrack : BackTrack));
@@ -65,7 +70,7 @@ public partial class WorksView : Node3D
             Track(new Vector3(left, 0, z), new Vector3(right, 0, z));
         }
 
-        foreach (var (zone, foot, on, tip) in Ladders.Where(l => tops.ContainsKey(l.Zone) && (l.On is null || tops.ContainsKey(l.On))))
+        foreach (var (zone, foot, on, tip) in Ladders.Where(l => tops.ContainsKey(l.Zone) && (l.On is null || tops.ContainsKey(l.On)) && !(l.On is not null && tops.ContainsKey("herz")))) // Dort hängt sonst das Brett.
         {
             var from = new Vector3(foot.X, on is null ? 0 : giant.HeightAt(on, foot.X, foot.Y), foot.Y);
             var to = new Vector3(tip.X, giant.HeightAt(zone, tip.X, tip.Y), tip.Y);
@@ -89,6 +94,11 @@ public partial class WorksView : Node3D
             Stretch(route.Bridge, BridgeStart(route), _giant.Follow(zone, route.Top), Vector3.Up, true);
         }
 
+        foreach (var (zone, from, to, node) in _shelves)
+        {
+            Stretch(node, _giant.Follow(zone, from), _giant.Follow(zone, to), Vector3.Up, true);
+        }
+
         for (var i = 0; i < _ladders.Count; i++)
         {
             var (zone, rest, on, tip, node, climber) = _ladders[i];
@@ -103,6 +113,9 @@ public partial class WorksView : Node3D
             climber.Rotation = new Vector3(0, Mathf.Pi, climbs ? Mathf.Sin(_time * 9 + i) * 0.13f : 0);
         }
     }
+
+    /// <summary>Brett vor der Flanke, auf dem Maschinen stehen. Es bewegt sich mit ihm.</summary>
+    public void Shelf(string zone, Vector3 from, Vector3 to) => _shelves.Add((zone, from, to, Chain("steg", from.DistanceTo(to))));
 
     /// <summary>Setzt einen Wagen auf seinen Weg und, solange er im Turm ist, auf eine Hebebühne.</summary>
     /// <param name="way">0 am Lager, 1 an der Ladestelle.</param>
@@ -155,6 +168,11 @@ public partial class WorksView : Node3D
             Drop(route.Bridge, 0.1 * i);
         }
 
+        foreach (var (shelf, i) in _shelves.Select((s, i) => (s, i)))
+        {
+            Drop(shelf.Node, 0.15 * i);
+        }
+
         foreach (var (ladder, i) in _ladders.Select((l, i) => (l, i)))
         {
             ladder.Climber.Visible = false;
@@ -198,6 +216,18 @@ public partial class WorksView : Node3D
         head.Position = new Vector3(0, height, 0);
         _wheels.Add((Node3D)head.FindChild("Seilrad", true, false));
         return tower;
+    }
+
+    /// <summary>Gespanntes Seil der Länge 1, daran hängt sich der Wagen ein.</summary>
+    private Node3D Line()
+    {
+        var line = new Node3D();
+        AddChild(line);
+        line.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(1, 0.022f, 0.022f) }, Position = new Vector3(0.5f, 0, 0), MaterialOverride = Look.Material("seil", new Color(0.80f, 0.68f, 0.46f)),
+        });
+        return line;
     }
 
     /// <summary>Gleis auf dem Boden, aus ganzen Stücken leicht gestaucht.</summary>

@@ -106,8 +106,8 @@ public sealed class TestRun
         var stock = _full ? data.Balance.Limits : data.Balance.Reference;
         return shop.NewProfile() with
         {
-            Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Hearts = _finaleTest ? data.Balance.Finale.Hearts : 0, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
-            Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
+            Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Hearts = _finaleTest ? data.Balance.Finale.Hearts : 0, Runs = _laterRun ? 5 : 0, Climbed = _full && !_finaleTest && data.Balance.Finale.Zone is not null, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
+            Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : _clicks && Session.Full ? ["herz"] : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
             Mood = _mood,
@@ -126,7 +126,7 @@ public sealed class TestRun
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
 
-    private static string ZoneFor(RunState s, int i) =>
+    private static string ZoneFor(RunState s, int i) => s.Unsecured.Count > 4 ? s.Unsecured.Keys.ElementAt(i % s.Unsecured.Count) :
         i % 5 == 4 && s.Unsecured.ContainsKey("bein") ? "bein" : i % 4 == 3 && s.Unsecured.ContainsKey("hand") ? "hand" : i % 4 == 2 ? "schulter" : "brustkorb";
 
     /// <summary>Titelmenü im Klick-Test: Einstellungen auf und zu, Sprache umschalten, dann neues Spiel. Mit --bild nur ein Foto.</summary>
@@ -394,7 +394,7 @@ public sealed class TestRun
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
             .. Session.Full
-                ? new (string, Action, Func<bool>)[] { ("G und Klick kitzeln die Schulter", () => { Key(Godot.Key.G); Mouse(scene, zone("schulter"), true); Mouse(scene, zone("schulter"), false); }, () => state.ToolsUsed.GetValueOrDefault("feder") == 1 && state.Giant.Omens.Any(o => o.ZoneKey == "schulter")) }
+                ? new (string, Action, Func<bool>)[] { ("G und Klick kitzeln ihn auf dem Brett über dem Herzen", () => { Key(Godot.Key.G); Mouse(scene, zone("herz"), true); Mouse(scene, zone("herz"), false); }, () => state.ToolsUsed.GetValueOrDefault("feder") == 1 && state.Giant.Omens.Any(o => o.ZoneKey == "herz")) }
                 : [],
             ("Escape hält an, schließt die Lizenzen und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
             ("Ohne Fokus hält das Spiel an", LoseFocus, () => _paused && !scene.GetTree().Paused),

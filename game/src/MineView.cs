@@ -44,12 +44,30 @@ public partial class MineView : Node3D
             new(-4.2f, 0.1f),
         ],
         [new(-4.4f, 0.85f), new(-5.5f, 0.8f)]),
+        ["herz"] = (new(1.5f, 0.06f), Row(1.05f, 1.95f, 5), [new(1.25f, 2.15f), new(1.8f, 2.2f)]),
+        ["bart"] = (new(5.75f, 0.06f), Row(5.25f, 6.25f, 6), [new(5.45f, 1.05f), new(6.1f, 1.0f)]),
+        ["augen"] = (new(7.4f, 0.06f), Row(7.0f, 7.75f, 5), [new(7.15f, 2.3f), new(7.6f, 2.25f)]),
+        ["ohr"] = (new(5.8f, 0.6f),
+        [
+            new(5.75f, 0.25f), new(6.05f, 0.3f), new(6.3f, 0.4f), new(5.95f, 0.05f), new(6.25f, 0.05f),
+        ],
+        [new(5.6f, 0.5f), new(6.1f, 0.6f)]),
     };
+
+    // Zonen an der Flanke haben ein Brett: Höhe und wie weit es nach links und rechts reicht. Alle Plätze dort zählen in z von der Mitte des Bretts,
+    // bei den Adern ist die zweite Zahl die Höhe an der Haut.
+    private static readonly Dictionary<string, (float Y, float Left, float Right)> Shelves = new()
+    {
+        ["herz"] = (1.75f, 0.95f, 2.05f), ["bart"] = (0.6f, 5.15f, 6.35f), ["augen"] = (1.9f, 6.9f, 7.85f),
+    };
+
+    private readonly Dictionary<string, float> _shelves = [];
 
     // Hier steht der Mast der Seilbahn, neben dem Haufen und frei von Adern.
     private static readonly Dictionary<string, Vector2> Masts = new()
     {
         ["brustkorb"] = new(0.5f, 1.2f), ["schulter"] = new(3.0f, 1.45f), ["hand"] = new(-0.7f, 2.3f), ["bein"] = new(-4.15f, 0.6f),
+        ["herz"] = new(1.02f, 0), ["bart"] = new(5.2f, 0), ["augen"] = new(7.8f, 0), ["ohr"] = new(6.3f, 0.6f),
     };
 
     private readonly Dictionary<string, Vector3> _masts = [];
@@ -81,13 +99,19 @@ public partial class MineView : Node3D
     public void Setup(GiantView giant, RunState state)
     {
         _giant = giant;
+        foreach (var (zone, shelf) in Shelves)
+        {
+            // So weit vor der Haut, dass nichts darin steckt.
+            _shelves[zone] = Enumerable.Range(0, 9).Select(i => giant.FrontAt(zone, Mathf.Lerp(shelf.Left, shelf.Right, i / 8f), shelf.Y + 0.05f)).Where(float.IsFinite).Max() + 0.12f;
+        }
+
         var storage = Load("lager");
         storage.Position = Storage;
         foreach (var zone in state.Unsecured.Keys)
         {
-            Vector3 Stand(Vector2 p) => new(p.X, giant.HeightAt(zone, p.X, p.Y) - 0.01f, p.Y);
-            _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray(), Layout[zone].Veins.Select(Stand).ToArray());
-            _masts[zone] = Stand(Masts[zone]);
+            _places[zone] = (Stand(zone, Layout[zone].Pile), Layout[zone].Slots.Select(p => Stand(zone, p)).ToArray(), Layout[zone].Veins.Select(p =>
+                Shelves.ContainsKey(zone) ? new Vector3(p.X, p.Y, Mathf.Max(giant.FrontAt(zone, p.X, p.Y), _shelves[zone] - 0.3f)) : Stand(zone, p)).ToArray());
+            _masts[zone] = Stand(zone, Masts[zone]);
             _piles[zone] = Load("haufen");
             AddChild(_crystals[zone] = Look.Crystals());
             if (Session.Full)
@@ -102,6 +126,11 @@ public partial class MineView : Node3D
         _ropes.Setup(Storage + new Vector3(-0.42f, 0, -0.1f));
         _ropes.Arrived += () => BucketArrived?.Invoke();
         _works.Setup(giant, _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f)), Storage.X + 0.3f);
+        foreach (var zone in state.Unsecured.Keys.Where(Shelves.ContainsKey))
+        {
+            _works.Shelf(zone, new Vector3(Shelves[zone].Left, Shelves[zone].Y, _shelves[zone]), new Vector3(Shelves[zone].Right, Shelves[zone].Y, _shelves[zone]));
+        }
+
         foreach (var cart in state.Carts)
         {
             var node = _carts[cart.Id] = Load("wagen");
@@ -117,7 +146,15 @@ public partial class MineView : Node3D
         }
     }
 
-    public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, _ => 1 }]);
+    /// <summary>Fünf bis sechs Plätze nebeneinander auf einem Brett.</summary>
+    private static Vector2[] Row(float left, float right, int count) =>
+        [.. Enumerable.Range(0, count).Select(i => new Vector2(Mathf.Lerp(left, right, (float)i / (count - 1)), -0.05f))];
+
+    /// <summary>Standplatz in einer Zone, in Ruhelage: auf dem Körper oder auf dem Brett davor.</summary>
+    public Vector3 Stand(string zone, Vector2 at) => Shelves.TryGetValue(zone, out var shelf)
+        ? new Vector3(at.X, shelf.Y, _shelves[zone] + at.Y) : new Vector3(at.X, _giant.HeightAt(zone, at.X, at.Y) - 0.01f, at.Y);
+
+    public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, "herz" or "bart" or "augen" => 2, _ => 1 }]);
 
     /// <summary>Wo die Ader mit dieser Nummer liegt oder liegen würde.</summary>
     public Vector3 VeinPosition(string zone, int id) => _giant.Follow(zone, _places[zone].Veins[id % _places[zone].Veins.Length]);

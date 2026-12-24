@@ -1,6 +1,7 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll]
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|weg]
+// „zonen“ und „weg“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
 using GiantCore.Random;
@@ -17,13 +18,14 @@ string Option(string name, string fallback) =>
 var runs = int.Parse(Option("laeufe", "300"));
 var folder = Option("daten", "game/data");
 var only = Option("nur", "");
+var demo = only is "" or "demo";
 var failed = new List<string>();
 Directory.CreateDirectory(Option("out", "sim-out"));
 using var csv = new StreamWriter(Path.Combine(Option("out", "sim-out"), "bots.csv"));
 csv.WriteLine("riese;wagen;seilbahnen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
 var allRuns = Enumerable.Range(0, runs).ToArray();
 
-foreach (var giant in only == "voll" ? Array.Empty<string>().Order() : Directory.GetFiles(Path.Combine(folder, "giants"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order())
+foreach (var giant in !demo ? Array.Empty<string>().Order() : Directory.GetFiles(Path.Combine(folder, "giants"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order())
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), giant);
     var stock = data.Balance.Reference;
@@ -79,7 +81,7 @@ foreach (var giant in only == "voll" ? Array.Empty<string>().Order() : Directory
 }
 
 // Launen mit Vergleichsausstattung: Jede soll sich anders spielen, aber keine darf Nichtstun lohnend machen.
-if (only != "voll")
+if (demo)
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), "brom");
     var stock = data.Balance.Reference;
@@ -108,7 +110,7 @@ var profile = shop.NewProfile();
 var wares = brom.Machines.Keys.Append(brom.Cart.Key).Concat(brom.Tools.Keys).Concat(brom.Balance.ZoneOffers.Select(z => z.Key)).Concat(brom.Upgrades.Keys).ToArray();
 double minutes = 0;
 Console.WriteLine("\nWeg durch die Werkstatt (Brom)");
-while (only != "voll" && profile.Runs < 60 && wares.Any(w => shop.Check(profile, w) != Offer.Owned))
+while (demo && profile.Runs < 60 && wares.Any(w => shop.Check(profile, w) != Offer.Owned))
 {
     var result = Play(shop.Prepare(profile), (ulong)profile.Runs, new Plan(65, LeaveAt: 600), profile.Runs == 0);
     minutes += (result.Seconds + Overhead) / 60;
@@ -126,7 +128,7 @@ while (only != "voll" && profile.Runs < 60 && wares.Any(w => shop.Check(profile,
 // Länge der Demo: Wer bis zu einer Nacht alles Billige kauft und danach auf das Kletterseil spart, soll es in 5 bis 6 Nächten haben.
 // Der Bot verschenkt nichts, ein Mensch braucht eher länger.
 Console.WriteLine("\nNacht, nach der das Kletterseil bezahlt ist (Mittel aus 40 Spielständen)\n| Spieler | kauft bis Nacht 1 | 2 | 3 | 4 | 5 | 6 |\n|---|---:|---:|---:|---:|---:|---:|");
-foreach (var (name, plan) in only == "voll" ? [] : new[] { ("mutig", new Plan(65, LeaveAt: 600)), ("vorsichtig", new Plan(40, LeaveAt: 600)) })
+foreach (var (name, plan) in !demo ? [] : new[] { ("mutig", new Plan(65, LeaveAt: 600)), ("vorsichtig", new Plan(40, LeaveAt: 600)) })
 {
     var nights = Enumerable.Range(1, 6).Select(last => Enumerable.Range(0, 40).AsParallel().Average(seed => (double)NightsToRope(plan, last, (ulong)seed * 1000))).ToArray();
     Console.WriteLine($"| {name} | {string.Join(" | ", nights.Select(n => n.ToString("0.0")))} |");
@@ -156,9 +158,14 @@ int NightsToRope(Plan plan, int lastShopping, ulong seed)
     return p.Runs;
 }
 
-if (only != "demo")
+if (only is "" or "voll" or "zonen")
 {
     MeasureFullGame();
+}
+
+if (only is "" or "voll" or "weg")
+{
+    MeasureWay();
 }
 
 Console.WriteLine(failed.Count == 0 ? "\nAlle Balancing-Ziele erfüllt" : "\nVerletzte Ziele:\n- " + string.Join("\n- ", failed));
@@ -169,7 +176,8 @@ return failed.Count == 0 ? 0 : 1;
 void MeasureFullGame()
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), "brom", true);
-    data = data.WithZones([.. data.AllZones.Select(z => z.Key)]);
+    var everything = data;
+    data = data.WithZones(["brustkorb", "schulter", "hand", "bein"]);
     var stock = new Dictionary<string, int>(data.Balance.Reference.Machines) { ["daempfer"] = 2, ["seilbahn"] = 1, ["sammler"] = 2, ["taktbohrer"] = 2, ["klemmkeil"] = 1 };
     const int carts = 6;
     string[] tools = ["glocke", "spieluhr"];
@@ -197,6 +205,31 @@ void MeasureFullGame()
     Console.WriteLine($"Klemmkeile in der Hand: einer {100 * (wedged[1] / wedged[0] - 1):+0.0;-0.0} %, zwei {100 * (wedged[2] / wedged[0] - 1):+0.0;-0.0} %");
     Goal(wedged[1] >= 1.02 * wedged[0], "ein Klemmkeil bringt in der Hand keine 2 %");
 
+    // Neue Zonen: Wer die passenden Maschinen dorthin stellt, soll mehr haben als mit dem Bein, aber keine darf alles andere überflüssig machen.
+    // Gemessen mit der Ausrüstung, die man hat, wenn man die Zonen kauft.
+    var late = new Loadout(new Dictionary<string, int>(stock) { ["hacke"] = 6, ["bohrer"] = 6, ["daempfer"] = 3, ["seilbahn"] = 2, ["taktbohrer"] = 3 }, 9, tools);
+    var before = 0.0;
+    Console.WriteLine("\n| Zone statt Bein | dort stehen | Gold gegenüber dem Bein | Bohrgrenze | Erwachen |\n|---|---|---:|---:|---:|");
+    foreach (var zone in new[] { "bein", "bart", "herz", "ohr", "augen" })
+    {
+        var with = new RunEngine(everything.WithZones(["brustkorb", "schulter", zone]), late);
+        var tries = new[] { "", "hacke:1 wagen:1", "hacke:2 wagen:1", "hacke:2 wagen:2", "hacke:4 wagen:3", "bohrer:4 wagen:4", "taktbohrer:1 wagen:2", "taktbohrer:3 wagen:4", "bohrer:3 taktbohrer:3 wagen:5" }.SelectMany(own => new[] { 65, 75, 85 }
+            .Select(limit => best.Plan with { Limit = limit, Own = own })).Select(p => (Plan: p, Result: Measure($"Voll, {zone} mit {p.Own}, {p.Limit}", with, late.Carts, "brom", p))).ToArray();
+        before = zone == "bein" ? tries.Max(t => t.Result.Gold) : before;
+        foreach (var t in tries.GroupBy(t => t.Plan.Own).Select(g => g.MaxBy(t => t.Result.Gold)))
+        {
+            Console.WriteLine($"| {zone} | {(t.Plan.Own == "" ? "ein Drittel von allem" : t.Plan.Own)} | {100 * t.Result.Gold / before:0} % | {t.Plan.Limit} | {t.Result.Woke:0} % |");
+        }
+
+        var top = tries.Max(t => t.Result.Gold) / before;
+        Goal(zone == "bein" || top is >= 1.03 and <= 1.4, $"Zone {zone}: {100 * top:0} % (Ziel 103 bis 140 %)");
+    }
+
+    if (only == "zonen")
+    {
+        return;
+    }
+
     foreach (var (tool, plans) in new[]
              {
                  ("feder", new[] { 100, 250, 500, 900 }.Select(loose => best.Plan with { Feather = loose }).ToArray()),
@@ -219,19 +252,40 @@ void MeasureFullGame()
         Goal(count != 0 || results.Average(r => r.Hearts) < 0.5, "Herzsteine fallen auch dem zu, der sie nicht sucht");
     }
 
+    void Share(string name, double gold, double least, double most)
+    {
+        var share = gold / best.Result.Gold;
+        Console.WriteLine($"{name}: {100 * share:0.0} %");
+        Goal(share >= least && share <= most, $"{name}: {100 * share:0.0} % (Ziel {100 * least:0} bis {100 * most:0.#} %)");
+    }
+
+    void Goal(bool ok, string message)
+    {
+        if (!ok)
+        {
+            failed.Add($"Fertiges Spiel: {message}");
+        }
+    }
+}
+
+// Der ganze Weg im fertigen Spiel, bis alles gekauft ist, mit dem Kletterseil unterwegs.
+void MeasureWay()
+{
+    var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), "brom", true);
     // Der ganze Weg: nach jeder Nacht das Billigste, zuletzt das Kletterseil. Workshop-Zeit wie im Rechenmodell.
-    var full = new Workshop(GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), "brom", true));
+    var full = new Workshop(data);
     var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Append(data.Balance.Finale.Key).ToArray();
-    Console.WriteLine("\n| Spieler | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist |\n|---|---:|---:|---:|---:|");
+    Console.WriteLine("\n| Spieler | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|");
     foreach (var (name, plan) in new[] { ("mutig", new Plan(65, true, true, 600, Potion: 480, Feather: 250, Hunt: 3)), ("vorsichtig", new Plan(50, true, true, 600, Potion: 480, Feather: 250, Hunt: 2)) })
     {
         var ways = Enumerable.Range(0, 24).AsParallel().Select(seed => Way(plan, (ulong)seed * 1000, seed == 0 && name == "mutig")).ToArray();
-        var hours = ways.Average(w => w.Hours);
-        Console.WriteLine($"| {name} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} |");
-        Goal(hours is >= 3 and <= 5, $"{name}: {hours:0.0} Stunden bis zum Kletterseil (Ziel 3 bis 5)");
+        var (hours, all) = (ways.Average(w => w.Hours), ways.Average(w => w.AllHours));
+        Console.WriteLine($"| {name} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} | {all:0.0} |");
+        Goal(all is >= 3 and <= 5, $"{name}: {all:0.0} Stunden, bis alles gekauft ist (Ziel 3 bis 5)");
+        Goal(hours <= 0.85 * all, $"{name}: Das Kletterseil kommt erst nach {100 * hours / all:0} % des Wegs (höchstens 85 %), vom Augenbereich hat man dann wenig");
     }
 
-    (double Nights, double Hours, double Upgrades, double All) Way(Plan plan, ulong seed, bool tell)
+    (double Nights, double Hours, double Upgrades, double All, double AllHours) Way(Plan plan, ulong seed, bool tell)
     {
         var p = full.NewProfile();
         double minutes = 0, nights = 0, hours = 0, upgrades = 0;
@@ -259,14 +313,7 @@ void MeasureFullGame()
             }
         }
 
-        return nights > 0 ? (nights, hours, upgrades, p.Runs) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs);
-    }
-
-    void Share(string name, double gold, double least, double most)
-    {
-        var share = gold / best.Result.Gold;
-        Console.WriteLine($"{name}: {100 * share:0.0} %");
-        Goal(share >= least && share <= most, $"{name}: {100 * share:0.0} % (Ziel {100 * least:0} bis {100 * most:0.#} %)");
+        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60);
     }
 
     void Goal(bool ok, string message)
@@ -304,14 +351,16 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
             // Zwei Drittel der Maschinen und Wagen auf den Brustkorb, der Rest in die zuletzt geöffnete Zone.
             // Dass sich die Hand schließt, beachtet der Bot nicht. Ein Spieler holt aus ihr also mehr heraus.
             var index = 0;
+            var own = (plan.Own ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(o => o.Split(':')).ToDictionary(o => o[0], o => int.Parse(o[1]));
             foreach (var (key, count) in engine.Loadout.Machines)
             {
                 // Was es je Zone nur einmal gibt, kommt zuerst dorthin, wo auch die Bohrer stehen.
                 commands.AddRange(Enumerable.Range(0, engine.Data.Machines[key].Switchable ? Math.Min(plan.Drills, count) : count).Select(i => new PlaceMachine(0, key,
-                    engine.Data.Machines[key].Wedge ? "hand" : engine.Data.Machines[key].OnePerZone ? zones[(zones.Length - i) % zones.Length] : ZoneFor(index++))));
+                    engine.Data.Machines[key].Wedge ? "hand" : engine.Data.Machines[key].OnePerZone ? zones[own.Count == 0 || i > 1 ? (zones.Length - i) % zones.Length : i == 0 ? 0 : zones.Length - 1]
+                        : own.Count == 0 ? ZoneFor(index++) : i < own.GetValueOrDefault(key) ? zones[^1] : zones[0])));
             }
 
-            commands.AddRange(state.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(i))));
+            commands.AddRange(state.Carts.Select((c, i) => new SendCart(0, c.Id, own.Count == 0 ? ZoneFor(i) : i < own["wagen"] ? zones[^1] : zones[0])));
         }
 
         if (plan.LeaveAt > 0 && state.Evacuation is null && SimTime.ToSeconds(state.Tick) >= plan.LeaveAt)
@@ -379,6 +428,7 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
 /// <param name="Drills">Höchstens so viele Bohrer aufstellen.</param>
 /// <param name="Potion">Ab dieser Sekunde nimmt er das Schlafmittel, sobald seine Grenze erreicht ist. 0 heißt nie.</param>
 /// <param name="Feather">Benutzt die Feder, sobald auf dem Brustkorb so viel liegt, denn die Sammler holen einen Teil davon ohne Wagen. 0 heißt nie.</param>
+/// <param name="Own">So viele Maschinen und Wagen gehören in die zuletzt geöffnete Zone („hacke:2 wagen:1“), alle anderen auf den Brustkorb. Leer heißt, von allem ein Drittel.</param>
 /// <param name="Hunt">So viele Herzsteine sucht er in der Schwelle.</param>
 internal sealed record Plan(double Limit, bool Bell = false, bool Box = false, double LeaveAt = 0, int Drills = int.MaxValue,
-    double Potion = 0, double Feather = 0, int Hunt = 0);
+    double Potion = 0, double Feather = 0, int Hunt = 0, string? Own = null);

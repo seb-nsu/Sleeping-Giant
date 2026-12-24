@@ -35,6 +35,9 @@ public partial class Hud : CanvasLayer
     private string? _shownNote;
     private double _noteTime;
     private float _faceTime;
+
+    /// <summary>Sein Gesicht liegt außerhalb des Bilds.</summary>
+    public bool FaceAway { get; set; }
     private int _gold;
     private float _shownGold;
     private string? _hovered;
@@ -239,7 +242,7 @@ public partial class Hud : CanvasLayer
         }
 
         // Das Fenster geht auf, sobald seine Augen rollen. Ist sein Gesicht im Bild, braucht es das nicht.
-        _eyeFrame.Visible = (_faceTime > 0 || state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
+        _eyeFrame.Visible = (_faceTime > 0 || state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && FaceAway;
     }
 
     /// <summary>

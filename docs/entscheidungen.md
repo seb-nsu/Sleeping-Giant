@@ -262,3 +262,19 @@ Sebastian: „Das kannst du bereits machen oder?“ (zu Maschinen, Werkzeugen, H
 | Gamepad | die Trigger wandern durch die Leiste, A benutzt | Alle anderen Tasten sind vergeben. |
 | Kletterseil | teurer als in der Demo und kostet Herzsteine | Ziel des ersten Riesen, 3 bis 5 Stunden im Simulator. |
 | Neue Modelle | `tools/modelle/ausgeben.py` schreibt die `.glb` selbst | Blockbench war nicht erreichbar. Das Ergebnis hat denselben Aufbau. |
+
+## 24.12.2026, Vier neue Zonen auf Brom
+
+Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge: zuerst die Zonen, weil Ilse und Orm dieselben Regeln brauchen.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Bart | Lärm ×0,25 statt ×0,67, Weg 15 Sekunden | Nur langsame Wagen wären ein reiner Nachteil. Mit vielen Bohrern bringt er rund 20 % mehr als das Bein. |
+| Herz | Taktbohrer ×2,5 statt +50 %, zuckt öfter | Mit +50 % lag die Zone im Simulator hinter dem Bein. Jetzt sind es 10 % mehr, aber nur mit Taktbohrern. |
+| Ohr | Lärm 1,4 (rund ×2 gegenüber der Brust), 90 % Kristalle in jeder Phase | Mit ×2,5 brachte es nie etwas. Zwei Hacken lohnen sich dort, vier wecken ihn in 60 % der Nächte. |
+| Augen | achtfache Kristalle ab dem Traum, Lärm 1,0 (×1,5), Weg 9 Sekunden | Die Belohnung für das Kletterseil, rund 25 % mehr als mit dem Bein. Mit Lärm 1,2 waren es nur 3 %. Zu kaufen gibt es die Zone nicht. |
+| Kletterseil | 60.000 Gold und 4 Herzsteine statt 200.000 und 8 | Es kommt jetzt nach rund drei Vierteln des Wegs, damit man vom Augenbereich noch etwas hat. |
+| Spielzeit | 3 bis 5 Stunden gelten bis zum letzten Kauf | Im Simulator 3,4 (mutig) und 4,8 Stunden (vorsichtig). Mit Ilse und Orm wird neu verteilt. |
+| Wege | Rampe zum Bart, Seilzug zu Herz und Augen, Turm nur zum Ohr | Türme würden sein Gesicht verdecken, und daran liest man seinen Schlaf. |
+| Wegweiser | je Seite höchstens drei | Mit acht Zonen wäre der Rand voll. |
+| Seilbahnen | weiter höchstens zwei | Wer eine zum Bart stellt, muss sie woanders weglassen. |

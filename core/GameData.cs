@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GiantCore;
 using GiantCore.Noise;
 using SleepingGiant.Core.Meta;
@@ -51,18 +52,20 @@ public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Cart
 /// <summary>Zone, die sich in der Werkstatt freischalten lässt.</summary>
 public sealed record ZoneOffer(string Key, double Cost);
 
-/// <summary>Letzter Kauf: das Seil zum Augenbereich. Danach kommt der Abschluss, die Regeln ändert es nicht.</summary>
-public sealed record FinaleOffer(string Key, double Cost, int Hearts = 0);
+/// <summary>Das Seil zum Augenbereich. Danach kommt der Abschluss.</summary>
+/// <param name="Zone">Zone, die danach offen steht. In der Demo keine.</param>
+public sealed record FinaleOffer(string Key, double Cost, int Hearts = 0, string? Zone = null);
 
 /// <summary>Herzsteine: Wer in der letzten Schlafphase so viele Sekunden am Stück abbaut, findet einen.</summary>
 public sealed record HeartstoneRule(double Seconds);
 
 /// <param name="Salvage">Anteil des heruntergefallenen Golds, der unter dem Riesen liegen bleibt. Der Rest ist verloren.</param>
 /// <param name="Heartstones">Null heißt, es gibt keine (Demo).</param>
+/// <param name="HeartbeatYield">So viel mal mehr bringen Maschinen, die im Herzschlag arbeiten, über dem Herzen.</param>
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
     DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, NightRule Night, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, FinaleOffer Finale, Stock Start, Stock Limits, double PriceGrowth, Stock Reference,
-    double Salvage = 0, HeartstoneRule? Heartstones = null);
+    double Salvage = 0, HeartstoneRule? Heartstones = null, double HeartbeatYield = 1);
 
 /// <summary>
 /// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
@@ -72,6 +75,8 @@ public sealed record GameData(
     GiantDefinition Giant,
     IReadOnlyList<Zone> AllZones,
     IReadOnlySet<string> BreathZones,
+    IReadOnlySet<string> HeartZones,
+    IReadOnlyDictionary<string, double> ZoneLeastCrystals,
     IReadOnlyDictionary<string, double> PhaseYield,
     IReadOnlyDictionary<string, double> PhaseCrystals,
     IReadOnlyDictionary<string, double> ZoneCrystals,
@@ -98,11 +103,12 @@ public sealed record GameData(
 
     /// <summary>Was das fertige Spiel zur Demo dazubekommt.</summary>
     private sealed record FullFile(IReadOnlyList<MachineDefinition> Machines, IReadOnlyList<ToolDefinition> Tools, IReadOnlyList<UpgradeDefinition> Upgrades,
-        IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale);
+        IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale, double HeartbeatYield,
+        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones);
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
-    private sealed record ZoneGold(string Key, double CartSeconds, double Crystals, IReadOnlyList<string> Traits);
+    private sealed record ZoneGold(string Key, double CartSeconds, double Crystals, IReadOnlyList<string> Traits, double LeastCrystals = 0);
 
     private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones, IReadOnlyList<Mood> Moods);
 
@@ -125,6 +131,7 @@ public sealed record GameData(
         var machinesJson = read("machines.json");
         var balanceJson = read("balance.json");
         var extra = full ? Read<FullFile>(read(FullData)) : null;
+        giantJson = extra is null ? giantJson : WithMoreZones(giantJson, extra.Zones.GetValueOrDefault(giant));
         IReadOnlyList<ToolDefinition> tools = [.. Read<ToolFile>(read("tools.json")).Tools, .. extra?.Tools ?? []];
         IReadOnlyList<UpgradeDefinition> upgrades = [.. Read<UpgradeFile>(read("upgrades.json")).Upgrades, .. extra?.Upgrades ?? []];
         var data = Combine(giantJson, machinesJson, balanceJson, extra, tools, upgrades);
@@ -196,6 +203,18 @@ public sealed record GameData(
 
     private GameData WithTool(ToolDefinition tool) => this with { Tools = new Dictionary<string, ToolDefinition>(Tools) { [tool.Key] = tool } };
 
+    /// <summary>Hängt die Zonen des fertigen Spiels an die des Riesen.</summary>
+    private static string WithMoreZones(string giantJson, JsonArray? more)
+    {
+        var node = JsonNode.Parse(giantJson)!;
+        foreach (var zone in more ?? [])
+        {
+            node["zones"]!.AsArray().Add(zone!.DeepClone());
+        }
+
+        return node.ToJsonString();
+    }
+
     private static GameData Combine(
         string giantJson, string machinesJson, string balanceJson, FullFile? extra,
         IReadOnlyList<ToolDefinition> tools, IReadOnlyList<UpgradeDefinition> upgrades)
@@ -211,6 +230,7 @@ public sealed record GameData(
             {
                 Limits = balance.Limits with { Machines = balance.Limits.Machines.Concat(extra.Limits).ToDictionary(m => m.Key, m => m.Value) },
                 Finale = extra.Finale, Salvage = extra.Salvage, Heartstones = extra.Heartstones,
+                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers],
             };
         }
 
@@ -219,6 +239,8 @@ public sealed record GameData(
 
         Check(open.Count > 0 && open.All(k => giant.Zones.Any(z => z.Key == k)), "zones: unbekannte oder keine Zone");
         Check(balance.Finale is { Cost: > 0, Hearts: >= 0 }, "Das Kletterseil braucht einen Preis.");
+        Check(balance.Finale.Zone is not { } top || (giant.Zones.Any(z => z.Key == top) && !open.Contains(top) && balance.ZoneOffers.All(o => o.Key != top)),
+            "finale.zone: unbekannt oder auf anderem Weg zu haben");
         Check(balance.Salvage is >= 0 and <= 1 && balance.Heartstones is null or { Seconds: > 0 }, "salvage zwischen 0 und 1 und heartstones.seconds > 0 erwartet");
         Check(balance.ZoneOffers.All(o => o.Cost >= 0 && !open.Contains(o.Key) && giant.Zones.Any(z => z.Key == o.Key)),
             "zoneOffers: unbekannte oder schon offene Zone");
@@ -226,6 +248,7 @@ public sealed record GameData(
         Check(gold.Phases.All(p => p.Crystals is >= 0 and <= 1), "phases: crystals zwischen 0 und 1 erwartet");
         Check(balance.Crystals is { Value: >= 1, RampSeconds: >= 0, VeinShare: >= 0 and <= 1 }, "crystals: value >= 1, rampSeconds >= 0 und veinShare von 0 bis 1 erwartet");
         Check(gold.Zones.All(z => z.Crystals >= 0), "zones: crystals >= 0 erwartet");
+        Check(gold.Zones.All(z => z.LeastCrystals is >= 0 and <= 1) && balance.HeartbeatYield >= 1, "zones: leastCrystals zwischen 0 und 1 und heartbeatYield >= 1 erwartet");
         Check(gold.Moods.All(m => m is { CycleSeconds: > 0, CycleHigh: > 0, Dreams: >= 0, Crystals: >= 0, Noise: > 0 })
             && gold.Moods.Select(m => m.Key).Distinct().Count() == gold.Moods.Count, "moods: Faktoren über 0 und keine doppelt erwartet");
         Check(balance.Night is { FromSeconds: >= 0, SpreadSeconds: >= 0, TalkAheadSeconds: > 0, Owl: { ArriveSeconds: > 0, HootEverySeconds: > 0, Hoots: > 0 }, Star: { FallSeconds: > 0, VeinSeconds: > 0 } }
@@ -245,6 +268,8 @@ public sealed record GameData(
             giant with { Zones = giant.Zones.Where(z => open.Contains(z.Key)).ToArray() },
             giant.Zones,
             gold.Zones.Where(z => z.Traits.Contains("atemtakt")).Select(z => z.Key).ToHashSet(),
+            gold.Zones.Where(z => z.Traits.Contains("herztakt")).Select(z => z.Key).ToHashSet(),
+            gold.Zones.ToDictionary(z => z.Key, z => z.LeastCrystals),
             gold.Phases.ToDictionary(p => p.Key, p => p.Yield),
             gold.Phases.ToDictionary(p => p.Key, p => p.Crystals),
             gold.Zones.ToDictionary(z => z.Key, z => z.Crystals),

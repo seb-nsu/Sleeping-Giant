@@ -168,10 +168,12 @@ Die Demo zeigt einen Riesen mit drei Zonen, das Release drei Riesen mit je fünf
 | Brustkorb | hebt und senkt sich mit dem Atem, Wagen sind auf dem Ausatmen 30 % schneller | Transport mit dem Atem takten | ja |
 | Schulter | zuckt häufiger als andere Zonen | riskante Abkürzung zum Augenbereich | ja |
 | Hand | schließt sich einmal pro Traum | Maschinen rechtzeitig herausziehen | ja |
-| Ohr | Lärm ×2,5 | nur leise Werkzeuge und Dämpfer | nein |
-| Bart | Wagen 50 % langsamer | eigene Seilbahn bauen | nein |
-| Augenbereich | Kristalladern ab Traum, Lärm ×2,0 | hohes Risiko bewusst eingehen | nein |
-| Herzregion | rhythmische Erschütterungen, Bohrer im Takt +50 % Ertrag | Maschinen im Takt betreiben | nein |
+| Ohr | Lärm rund ×2, dafür in jeder Phase Kristalle | nur wenige, leise Werkzeuge | nein |
+| Bart | schluckt den Lärm, aber Wagen 50 % langsamer | eigene Seilbahn bauen | nein |
+| Augenbereich | ab Traum die meisten Kristalle, Lärm ×1,5, erreichbar mit dem Kletterseil | hohes Risiko bewusst eingehen | nein |
+| Herzregion | rhythmische Erschütterungen, Taktbohrer ×2,5 Ertrag | Maschinen im Takt betreiben | nein |
+
+Ohr, Bart, Augenbereich und Herzregion sind seit dem 24.12.2026 auf Brom eingebaut. Die geltenden Zahlen stehen in `game/data/voll.json`.
 
 ### Maschinen
 
@@ -410,7 +412,8 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Demo, Technik (eingebaut am 24.12.2026) | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten; Symbol und Version |
 | Demo, Technik | Reste aus dem Export (`.pdb`-Dateien bleiben bis zum Spieltest für lesbare Fehlerberichte); im KI-Protokoll fehlen Freigabe und Ähnlichkeitsprüfung, beides macht Sebastian |
 | Fertiges Spiel (eingebaut am 24.12.2026) | Herzsteine, Sammler, Taktbohrer, Klemmkeil, Schlafmittel, Feder und 20 weitere Verbesserungen, getrennt von der Demo |
-| Fertiges Spiel | Ilse und Orm mit eigenen Zonen, Kissen, Umdrehen, gemeinsames Finale, zuletzt der Abspann |
+| Fertiges Spiel (eingebaut am 24.12.2026) | Zonen Ohr, Bart, Augen und Herz auf Brom |
+| Fertiges Spiel | Ilse und Orm mit ihren Zonen, Kissen, Umdrehen, gemeinsames Finale, zuletzt der Abspann |
 | Demo, Lizenzen (eingebaut am 24.12.2026) | Ton-Modelle in der Lizenzliste |
 | Vor dem Verkauf | Sebastian registriert sich bei Stability AI. Das verlangt die Community License (Abschnitt III) bei kommerzieller Nutzung |
 | Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |

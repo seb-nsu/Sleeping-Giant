@@ -134,7 +134,8 @@ public partial class RunScene : Node3D
         _hud.Show(_engine, _state, _tool, _cart is not null);
         var zone = _state.Result is null ? ZoneAt(_mouse) : null;
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
-        _hud.ShowEdges(_state.Unsecured.Keys.Append("kopf").Select(place => (place, _state.Result is null ? SideOf(place) : 0, Alert(place))));
+        _hud.FaceAway = SideOf("kopf") != 0;
+        _hud.ShowEdges(Edges());
         _hud.ShowZone(zone, zone is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(zone)));
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
@@ -248,6 +249,17 @@ public partial class RunScene : Node3D
         var angle = Mathf.DegToRad(-Pitch);
         var middle = 0.35f * _camera.Size - 1.1f;
         _camera.Position = new Vector3(_shownX, (middle + Distance * Mathf.Sin(angle)) / Mathf.Cos(angle), Distance);
+    }
+
+    /// <summary>Wegweiser: je Seite höchstens drei, zuerst dorthin, wo etwas geschieht, dann zum Nächsten. Ist am Kopf eine Zone offen, führt sie auch zum Gesicht.</summary>
+    private IEnumerable<(string Place, int Side, bool Alert)> Edges()
+    {
+        string[] atHead = ["bart", "ohr", "augen"];
+        var places = _state.Unsecured.Keys.Append("kopf").Select(place => (Place: place, Alert: Alert(place),
+            Side: _state.Result is not null || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
+        var shown = places.Where(p => p.Side != 0).GroupBy(p => p.Side)
+            .SelectMany(side => side.OrderByDescending(p => p.Alert).ThenBy(p => Mathf.Abs(PlaceCenter(p.Place).X - _camera.Position.X)).Take(3)).Select(p => p.Place).ToHashSet();
+        return places.Select(p => (p.Place, shown.Contains(p.Place) ? p.Side : 0, p.Alert));
     }
 
     private Vector3 PlaceCenter(string place) => place == "kopf" ? _giant.EyePosition : _mine.ZoneCenter(place);
@@ -626,6 +638,8 @@ public partial class RunScene : Node3D
             "schulter" => new Vector2(0.85f, 0.95f),
             "hand" => new Vector2(0.85f, 0.55f),
             "bein" => new Vector2(1.5f, 0.75f),
+            "herz" or "bart" or "augen" => new Vector2(0.8f, 0.5f),
+            "ohr" => new Vector2(0.75f, 0.6f),
             _ => new Vector2(1.9f, 1.1f),
         } * pixels;
         return _state.Unsecured.Keys

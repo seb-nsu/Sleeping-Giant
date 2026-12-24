@@ -180,6 +180,60 @@ public class FullGameTests
     }
 
     [Fact]
+    public void Zones_AreOnlyInTheFullGame_AndEyesComeWithTheRope()
+    {
+        string[] more = ["bart", "herz", "ohr", "augen"];
+        Assert.DoesNotContain(RunEngineTests.Data.AllZones, z => more.Contains(z.Key));
+        Assert.Equal(more, Data.AllZones.Select(z => z.Key).Skip(4));
+        Assert.DoesNotContain(Data.Balance.ZoneOffers, z => z.Key == "augen");
+
+        var profile = Shop.NewProfile() with { Zones = ["bart"], Gold = 1e6, Hearts = 10 };
+        Assert.Equal(["brustkorb", "schulter", "bart"], Shop.Prepare(profile).Data.Giant.Zones.Select(z => z.Key));
+        var climbed = Shop.Buy(profile, Data.Balance.Finale.Key);
+        Assert.Contains("augen", Shop.Prepare(climbed).Data.Giant.Zones.Select(z => z.Key));
+        Assert.Null(new Workshop(RunEngineTests.Data).OpenZones(climbed with { Zones = [] }).FirstOrDefault(z => z == "augen"));
+    }
+
+    /// <summary>Gold und Kristalle nach zehn Sekunden mit einer Maschine in dieser Zone.</summary>
+    private static (double Gold, double Crystals, double Unrest) Dug(string zone, string machine, double unrest)
+    {
+        var calm = Calm(unrest);
+        var engine = new RunEngine(calm.Data with
+        {
+            Giant = calm.Data.Giant with { Zones = Data.AllZones },
+        }, calm.Loadout);
+        var state = Play(engine, At(engine, unrest), 100, s => s.Tick == 0 ? [new PlaceMachine(0, machine, zone)] : []).State;
+        return (state.Unsecured[zone], state.Crystals[zone], state.Giant.Unrest);
+    }
+
+    [Fact]
+    public void Ear_HasCrystalsEvenInDeepSleep_ButHearsEverything()
+    {
+        Assert.Equal(0, Dug("brustkorb", "bohrer", 20).Crystals);
+        var (gold, crystals, unrest) = Dug("ohr", "bohrer", 20);
+        Assert.Equal(0.9, crystals / (gold + crystals), 6);
+        Assert.True(unrest > Dug("brustkorb", "bohrer", 20).Unrest);
+        Assert.True(Dug("bart", "bohrer", 20).Unrest < Dug("brustkorb", "bohrer", 20).Unrest);
+    }
+
+    [Theory]
+    [InlineData("taktbohrer", 2.5)]
+    [InlineData("bohrer", 1)]
+    public void Heart_HelpsOnlyMachinesInTheBeat(string machine, double factor)
+    {
+        // Beide Zonen sind gleich laut, also schläft er in beiden Läufen gleich.
+        Assert.Equal(factor, Dug("herz", machine, 20).Gold / Dug("brustkorb", machine, 20).Gold, 6);
+    }
+
+    [Fact]
+    public void Eyes_HaveMoreCrystalsThanAnyOtherZoneInADream()
+    {
+        var eyes = Data.ZoneCrystals["augen"];
+        Assert.True(Data.ZoneCrystals.All(z => z.Key == "augen" || z.Value < eyes));
+        Assert.Equal(0, Dug("augen", "hacke", 20).Crystals);
+    }
+
+    [Fact]
     public void NightWithEverything_ReplaysExactly()
     {
         var profile = Shop.NewProfile() with

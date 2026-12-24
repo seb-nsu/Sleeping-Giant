@@ -341,6 +341,26 @@ def traumfaenger():
     return f + [g for x, y, farbe in ((-0.32, -0.38, "flicken"), (0, -0.52, "wolle"), (0.32, -0.38, "rot")) for g in versetzt(feder(farbe), 0.45, (x, y, 0.05), (0, 0, 180)) + [zylinder((x, y + 0.30, 0), (x, -0.10 if x else -0.18, 0), 0.02, einfach("wolle", 0.8), 5)]]
 
 
+def zone_bart():
+    """Strähnen wie am Kiefer, in der Mitte die längsten."""
+    return [brom.zapfen((0.17 * i, 0.42 - 0.03 * i * i, 0.03 * (i % 2)), (0.21 * i, -0.62 + 0.09 * i * i, 0.05), 0.17, einfach("bart", 0.55, 0.4), 6, (0.04 * i, 0, 0), 30, 0.8) for i in (-3, 3, -2, 2, -1, 1, 0)]
+
+
+def zone_ohr():
+    return [brom.zapfen((-0.05, -0.55, 0), (0.12, 0.72, 0), 0.34, einfach("haut", 0.55), 8, (0.14, 0, 0), 30, 0.7), brom.zapfen((-0.03, -0.40, 0.22), (0.10, 0.45, 0.14), 0.19, einfach("rot", 0.35), 8, (0.10, 0, 0), 30, 0.7),
+            ball((-0.02, -0.28, 0.40), (0.10, 0.10, 0.08), einfach("kristall", 0.8))]
+
+
+def zone_augen():
+    """Offenes Auge mit Kristallen darüber und darunter."""
+    return versetzt(vorahnung(), 0.85, (0, -0.05, 0)) + versetzt(kristall(), 0.5, (0.48, 0.48, 0.3)) + versetzt(kristall(), 0.36, (-0.52, -0.46, 0.3))
+
+
+def zone_herz():
+    """Herz unter der Brust: die Haut mit Moos, darin schlägt es."""
+    return BROM["Brustkorb"] + BROM["Rumpf"][:1] + herz((1.2, 1.55, 2.6), 1.5, 0.5, einfach("herz", 0.62))
+
+
 BROM = {t[0]: t[3] for t in brom.teile()}
 KOPF = BROM["Gesicht"]
 
@@ -353,6 +373,7 @@ SYMBOLE = {
     "netze": (netze, (6, -12, 0)), "vorahnung": (vorahnung, (0, -8, 0)), "seufzer": (seufzer, (0, -24, 0)), "zweite_spieluhr": (zweite_spieluhr, (8, -22, 0)),
     "zone_kopf": (lambda: list(KOPF), (0, 0, 60)), "zone_hand": (lambda: BROM["Hand"] + BROM["Finger"], (52, 0, -90)),
     "zone_schulter": (lambda: BROM["Schulter"], (0, 0, 0)), "zone_brustkorb": (lambda: BROM["Brustkorb"] + BROM["Rumpf"][:1], (0, 0, 0)), "zone_bein": (lambda: BROM["Beine"][:7], (0, -35, 0)),
+    "zone_bart": (zone_bart, (0, 0, 0)), "zone_ohr": (zone_ohr, (0, -14, -8)), "zone_augen": (zone_augen, (0, 0, 0)), "zone_herz": (zone_herz, (0, 0, 0)),
     "sammler": (lambda: aus(m.sammler()), (12, 150, 0)), "taktbohrer": (lambda: aus(m.taktbohrer()), (12, -26, 0)), "klemmkeil": (lambda: aus(m.klemmkeil()), (14, -28, 0)),
     "schlafmittel": (schlafmittel, (8, -14, 8)), "feder": (feder, (0, -10, -32)), "zweite_hacke": (zweite_hacke, (0, 0, 0)), "kristallmeissel": (kristallmeissel, (6, -14, 0)), "filzmantel": (filzmantel, (10, 0, -30)),
     "taktgeber": (taktgeber, (8, -22, 0)), "aderlampe": (aderlampe, (10, -28, 0)), "tiefe_adern": (lambda: aus(m.ader()), (50, 0, 0)), "diamantkopf": (diamantkopf, (10, 0, -38)), "tiefe_kaesten": (tiefe_kaesten, (22, -30, 0)),

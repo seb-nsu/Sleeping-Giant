@@ -110,21 +110,32 @@ public partial class GiantView : Node3D
     /// <summary>Höchster Punkt des Körpers an einer Stelle, in Ruhelage. Darauf stehen Maschinen und Haufen.</summary>
     public float HeightAt(string zone, float x, float z)
     {
-        var node = (MeshInstance3D)Part(PartOf(zone)).Node;
+        var best = Reach(zone, new Vector3(x, 20, z), Vector3.Down).Y;
+        return float.IsFinite(best) ? best : throw new InvalidOperationException($"Kein Körper bei {zone} ({x}, {z}).");
+    }
+
+    /// <summary>Wie weit der Körper an dieser Stelle zur Kamera reicht, in Ruhelage. Davor hängen die Bretter an seiner Flanke.</summary>
+    public float FrontAt(string zone, float x, float y) => Reach(zone, new Vector3(x, y, 20), Vector3.Forward).Z;
+
+    /// <summary>Erster Punkt des Körpers auf einem Strahl. Geht er vorbei, liegt der Punkt im Unendlichen.</summary>
+    private Vector3 Reach(string zone, Vector3 start, Vector3 way)
+    {
+        var name = PartOf(zone);
+        var node = (MeshInstance3D)Part(name == "Kopf" ? "Gesicht" : name).Node;
         var faces = node.Mesh.GetFaces();
-        var from = node.GlobalTransform.AffineInverse() * new Vector3(x, 20, z);
-        var direction = node.GlobalTransform.Basis.Inverse() * Vector3.Down;
-        var best = float.NegativeInfinity;
+        var from = node.GlobalTransform.AffineInverse() * start;
+        var direction = node.GlobalTransform.Basis.Inverse() * way;
+        var best = float.PositiveInfinity;
         for (var i = 0; i < faces.Length; i += 3)
         {
             var hit = Geometry3D.RayIntersectsTriangle(from, direction, faces[i], faces[i + 1], faces[i + 2]);
             if (hit.VariantType == Variant.Type.Vector3)
             {
-                best = Mathf.Max(best, (node.GlobalTransform * hit.AsVector3()).Y);
+                best = Mathf.Min(best, start.DistanceTo(node.GlobalTransform * hit.AsVector3()));
             }
         }
 
-        return float.IsFinite(best) ? best : throw new InvalidOperationException($"Kein Körper bei {zone} ({x}, {z}).");
+        return start + way * best;
     }
 
     /// <summary>Wo ein Strahl das Gesicht zuerst trifft, mit der Richtung nach außen. Null, wenn er vorbeigeht.</summary>
@@ -166,10 +177,10 @@ public partial class GiantView : Node3D
         // Je unruhiger, desto stärker hebt sich die Brust. Im tiefen Schlaf geht der Atem flach und langsam.
         var depth = Mathf.Lerp(0.045f, 0.13f, u);
 
-        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta));
+        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta) + Shake("herz", delta));
         Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f);
         Set("Beine", Vector3.One, Shake("bein", delta));
-        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f);
+        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("ohr", delta) + Shake("augen", delta));
 
         // Finger zucken ab „unruhig“.
         var twitch = unrest >= Session.Threshold("unruhig") && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
@@ -201,7 +212,8 @@ public partial class GiantView : Node3D
 
     private static string PartOf(string zone) => zone switch
     {
-        "brustkorb" => "Brustkorb",
+        "brustkorb" or "herz" => "Brustkorb",
+        "bart" or "ohr" or "augen" => "Kopf",
         "schulter" => "Schulter",
         "hand" => "Hand",
         "bein" => "Beine",

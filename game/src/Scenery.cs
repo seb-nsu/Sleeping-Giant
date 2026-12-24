@@ -19,6 +19,9 @@ public partial class Scenery : Node3D
     private static readonly Vector2 Painted = new(48, 20);
 
     // Grubenlampen am Gleis und am Lager (x, z).
+    // Gleise vor dem Kopf (x und z), nur im fertigen Spiel.
+    private static readonly Rect2 RightTrack = new(4.4f, 2.9f, 4.1f, 0.85f);
+
     private static readonly Vector2[] Lanterns = [new(-3.55f, 3.75f), new(-1.35f, 3.78f), new(1.3f, 3.78f), new(2.95f, 3.2f)];
     private readonly List<OmniLight3D> _lamps = [];
     private int _roll;
@@ -67,7 +70,7 @@ public partial class Scenery : Node3D
 
         Scatter(["tanne", "fichte"], 16, new Rect2(-15, 2.9f, 8.5f, 2.5f), 0.4f, 0.75f);
         Scatter(["tanne", "fichte"], 8, new Rect2(7.5f, 2.6f, 7, 2.5f), 0.4f, 0.75f);
-        foreach (var at in Lanterns)
+        foreach (var at in Session.Full ? [.. Lanterns, new Vector2(4.35f, 3.78f), new Vector2(6.75f, 3.78f)] : Lanterns)
         {
             AddLantern(at);
         }
@@ -129,6 +132,12 @@ public partial class Scenery : Node3D
             node.Position = new Vector3(area.Position.X + Roll() * area.Size.X, 0, area.Position.Y + Roll() * area.Size.Y);
             node.RotateY(Roll() * Mathf.Tau);
             node.Scale = Vector3.One * Mathf.Lerp(small, big, Roll());
+            if (Session.Full && RightTrack.HasPoint(new Vector2(node.Position.X, node.Position.Z)))
+            {
+                node.Free(); // Dort fahren Wagen zum Kopf.
+                continue;
+            }
+
             AddChild(node);
         }
     }

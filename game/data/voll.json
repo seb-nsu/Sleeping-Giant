@@ -33,5 +33,19 @@
   "limits": { "sammler": 2, "taktbohrer": 4, "klemmkeil": 2 },
   "salvage": 0.5,
   "heartstones": { "seconds": 10 },
-  "finale": { "key": "kletterseil", "cost": 200000, "hearts": 8 }
+  "heartbeatYield": 2.5,
+  "zoneOffers": [
+    { "key": "bart", "cost": 9000 },
+    { "key": "herz", "cost": 20000 },
+    { "key": "ohr", "cost": 30000 }
+  ],
+  "zones": {
+    "brom": [
+      { "key": "bart", "noise": 0.25, "twitchWeight": 0.5, "cartSeconds": 15, "crystals": 1, "traits": [] },
+      { "key": "herz", "noise": 0.667, "twitchWeight": 1.5, "cartSeconds": 10, "crystals": 1, "traits": ["herztakt"] },
+      { "key": "ohr", "noise": 1.4, "twitchWeight": 1, "cartSeconds": 10, "crystals": 1, "leastCrystals": 0.9, "traits": [] },
+      { "key": "augen", "noise": 1, "twitchWeight": 1.5, "cartSeconds": 9, "crystals": 8, "traits": [] }
+    ]
+  },
+  "finale": { "key": "kletterseil", "cost": 60000, "hearts": 4, "zone": "augen" }
 }

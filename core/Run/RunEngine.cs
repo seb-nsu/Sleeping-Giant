@@ -343,7 +343,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             foreach (var machine in _machines.Where(m => m.On && _data.Machines[m.Key].Yield > 0 && !IsClosed(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
-                Work(machine.ZoneKey, def.YieldAt(_giant.Unrest), def.Noise);
+                // Über dem Herzen helfen seine Schläge jeder Maschine, die im selben Takt arbeitet.
+                Work(machine.ZoneKey, def.YieldAt(_giant.Unrest) * (def.Pulse > 0 && _data.HeartZones.Contains(machine.ZoneKey) ? _data.Balance.HeartbeatYield : 1), def.Noise);
             }
 
             if (_digZone is not null && !IsClosed(_digZone))
@@ -356,7 +357,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             void Work(string zone, double yield, double noise)
             {
                 var amount = yield * factor * (_veins.Any(v => v.ZoneKey == zone && !v.IsCrystal) ? _data.Balance.Vein.Yield : 1);
-                var here = Math.Min(1, share * _data.ZoneCrystals[zone]);
+                var here = Math.Max(_data.ZoneLeastCrystals[zone], Math.Min(1, share * _data.ZoneCrystals[zone]));
                 if (_veins.Any(v => v.ZoneKey == zone && v.IsCrystal))
                 {
                     here = Math.Max(here, _data.Balance.Crystals.VeinShare);
