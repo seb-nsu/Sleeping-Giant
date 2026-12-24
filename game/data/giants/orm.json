@@ -6,10 +6,10 @@
   "pull": 0.0667,
   "dream": { "chancePerSecond": 0.015, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
   "phases": [
-    { "key": "tief", "from": 0, "yield": 2.9, "crystals": 0 },
+    { "key": "tief", "from": 0, "yield": 2.4, "crystals": 0 },
     { "key": "unruhig", "from": 40, "yield": 4.8, "crystals": 0 },
-    { "key": "traum", "from": 65, "yield": 5.7, "crystals": 0.35 },
-    { "key": "schwelle", "from": 85, "yield": 8.6, "crystals": 0.35 }
+    { "key": "traum", "from": 65, "yield": 5.7, "crystals": 0.31 },
+    { "key": "schwelle", "from": 85, "yield": 8.6, "crystals": 0.31 }
   ],
   "twitchAt": [75],
   "twitch": { "omenSeconds": 3, "rearmBelow": 15 },

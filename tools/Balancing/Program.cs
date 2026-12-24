@@ -1,6 +1,6 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale|fest]
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale|fest] [--riese=ilse|orm]
 // „zonen“, „riesen“, „weg“, „finale“ und „fest“ (Herausforderungen) sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
@@ -297,7 +297,7 @@ void MeasureGiants()
     foreach (var (stage, loadout) in stages)
     {
         var before = 0.0;
-        foreach (var (key, data) in giants)
+        foreach (var (key, data) in giants.Where(g => Option("riese", "") is var wanted && (wanted is "" || g.Key == GameData.FirstGiant || g.Key == wanted)))
         {
             string[] zones = stage == "früh" ? [.. data.Balance.Zones] : [.. data.Balance.Zones, "hand"];
             var engine = new RunEngine(data.WithZones(zones), loadout);
