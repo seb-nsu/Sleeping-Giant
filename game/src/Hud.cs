@@ -31,6 +31,10 @@ public partial class Hud : CanvasLayer
     private readonly Dictionary<string, Button> _edges = [];
     private readonly HashSet<string> _alerts = [];
     private Control _bar = null!, _zoneTag = null!, _toolTag = null!, _eyeFrame = null!, _plaque = null!, _notePanel = null!;
+    private readonly ColorRect _hornHeld = new() { Color = new Color(1, 0.9f, 0.6f, 0.38f), MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Label _retreatName = Style.Title("RETREAT", 24, Style.Paper), _goal = Style.Title("", 30), _goalHint = Style.Text("", 17);
+    private Control _shelf = null!, _goalPanel = null!;
+    private Button _horn = null!;
     private Button _retreat = null!, _pause = null!, _repeat = null!;
     private const float FaceTop = 112;
     private string? _shownNote;
@@ -72,6 +76,9 @@ public partial class Hud : CanvasLayer
     /// <summary>Der Knopf für den Rückzug wird gerade gedrückt gehalten.</summary>
     public bool RetreatHeld => _retreat.IsPressed() && !_retreat.Disabled;
 
+    /// <summary>Der Knopf für das Horn wird gerade gedrückt gehalten.</summary>
+    public bool HornHeld => _horn.IsPressed() && _horn.Visible;
+
     public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.05f };
 
     public override void _Ready()
@@ -96,6 +103,20 @@ public partial class Hud : CanvasLayer
         Pin(_pause, Control.LayoutPreset.TopRight, -72, 14);
 
         BuildBar(root);
+        _horn = Style.Button("", "rot", () => { });
+        (_horn.FocusMode, _horn.CustomMinimumSize, _horn.Visible) = (Control.FocusModeEnum.None, new Vector2(190, 66), false);
+        _horn.AddChild(_hornHeld);
+        _hornHeld.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        (_hornHeld.AnchorRight, _hornHeld.OffsetTop, _hornHeld.OffsetBottom) = (0, 6, -12);
+        Fill(_horn, Style.Row<HBoxContainer>(6, Style.Icon("symbol_horn", 48), Style.Row<VBoxContainer>(0, Style.Title("HORN", 20, Style.Paper), new KeyCap(() => string.Format(Tr("KEY_HOLD"), Session.Full ? Keys.Label(Keys.Horn) : ""), "KEY_HOLD_BACK"))));
+        root.AddChild(_horn);
+        Pin(_horn, Control.LayoutPreset.TopRight, -276, 10);
+
+        // Nach dem Horn steht hier, wie viel schon draußen ist, dort wo sonst die Werkzeuge liegen.
+        _goalPanel = Style.Panel("tafel_dunkel", 24, 14, Style.Row<HBoxContainer>(12, Style.Icon("symbol_gold", 60), Style.Row<VBoxContainer>(-2, _goal, _goalHint)));
+        root.AddChild(_goalPanel);
+        Pin(_goalPanel, Control.LayoutPreset.BottomLeft, 16, -10);
+        _goalPanel.GrowVertical = Control.GrowDirection.Begin;
 
         _repeat = Style.Button("", "gold", () => RepeatPressed?.Invoke());
         (_repeat.FocusMode, _repeat.CustomMinimumSize, _repeat.Visible) = (Control.FocusModeEnum.None, new Vector2(330, 64), false);
@@ -182,6 +203,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Wie weit der Rückzug schon gehalten ist, 0 bis 1.</summary>
     public void ShowHeld(float share) => _held.AnchorRight = share;
 
+    public void ShowHorn(bool visible, float share) => (_horn.Visible, _hornHeld.AnchorRight) = (visible, share);
+
     private void RunNotes(double delta)
     {
         _noteTime += delta;
@@ -234,7 +257,8 @@ public partial class Hud : CanvasLayer
                 state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null)));
         }
 
-        _retreat.Disabled = state.Evacuation is not null;
+        ShowChamber(engine, state);
+        _retreat.Disabled = state.Evacuation is not null && state.Chamber is not { LeaveTick: null };
         var chosen = cartSelected ? "wagen" : selected;
         var quiet = state.Evacuation is { Reason: EndReason.Retreat };
         _hint.Text = (quiet ? string.Format(Tr(Session.Words("HINT_QUIET")), engine.Data.Balance.Retreat.Bonus * 100) : "") + (state.Evacuation is null && chosen is null && !Pad.Active ? Keys.DigHint() : Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ when engine.Data.Tools.TryGetValue(chosen, out var tool) && tool.TwitchSeconds == 0 => "HINT_USE", _ => "HINT_PLACE" })
@@ -243,7 +267,8 @@ public partial class Hud : CanvasLayer
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
         _repeatLabel.Text = slid ? "PLACE_AGAIN" : "REPEAT_NIGHT";
         _repeat.Visible = slid || Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
-        _bar.Visible = _hint.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
+        _hint.Visible = state.Result is null && state.Chamber is null;
+        _bar.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
 
         // Name und Wirkung über der Leiste, für das Fach unter dem Zeiger oder das gewählte.
         var shown = _hovered ?? chosen;
@@ -254,8 +279,26 @@ public partial class Hud : CanvasLayer
             _toolInfo.Text = Tr(Session.Words($"INFO_{shown.ToUpperInvariant()}"));
         }
 
+        _toolTag.Visible &= state.Chamber is null;
+
         // Das Fenster geht auf, sobald seine Augen rollen. Ist sein Gesicht im Bild, braucht es das nicht.
         _eyeFrame.Visible = (_faceTime > 0 || state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && FaceAway;
+    }
+
+    private void ShowChamber(RunEngine engine, RunState state)
+    {
+        _shelf.Visible = state.Chamber is null;
+        _goalPanel.Visible = state.Chamber is not null && state.Result is null;
+        _retreatName.Text = state.Chamber is null ? "RETREAT" : "FLEE";
+        if (state.Chamber is not { } chamber || engine.Data.Balance.Horn is not { } rule)
+        {
+            return;
+        }
+
+        _goal.Text = $"{(int)chamber.Carried} / {(int)rule.Goal}";
+        _goal.AddThemeColorOverride("font_color", chamber.Carried >= rule.Goal ? new Color(0.72f, 0.86f, 0.52f) : Style.Gold);
+        _goalHint.Text = Tr(chamber.LeaveTick is not null ? "CHAMBER_FLEES" : chamber.Carried >= rule.Goal ? "CHAMBER_ENOUGH" : "CHAMBER_GOAL");
+        _goalPanel.ResetSize();
     }
 
     /// <summary>
@@ -346,9 +389,9 @@ public partial class Hud : CanvasLayer
             slots.AddChild(slot);
         }
 
-        var shelf = Style.Panel("tafel_dunkel", 24, 10, slots);
+        var shelf = _shelf = Style.Panel("tafel_dunkel", 24, 10, slots);
         (_retreat, var retreatContent) = (Style.Button("", "rot", () => { }),
-            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap(() => string.Format(Tr("KEY_HOLD"), Keys.Label(Keys.Retreat)), "KEY_HOLD_Y"))));
+            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, _retreatName, new KeyCap(() => string.Format(Tr("KEY_HOLD"), Keys.Label(Keys.Retreat)), "KEY_HOLD_Y"))));
         (_retreat.FocusMode, _retreat.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(226, 78));
         _retreat.AddChild(_held);
         _held.SetAnchorsPreset(Control.LayoutPreset.FullRect);

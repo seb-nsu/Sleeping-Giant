@@ -10,7 +10,7 @@ namespace SleepingGiant;
 /// </summary>
 public static class Keys
 {
-    public const string Drills = "alle_bohrer", Repeat = "letzte_nacht", Retreat = "rueckzug", Left = "links", Right = "rechts";
+    public const string Drills = "alle_bohrer", Repeat = "letzte_nacht", Retreat = "rueckzug", Left = "links", Right = "rechts", Horn = "horn";
     private const string Section = "tasten";
 
     /// <summary>Kommt mit dem fertigen Spiel dazu.</summary>
@@ -18,6 +18,7 @@ public static class Keys
     [
         ("sammler", "ITEM_SAMMLER", Key.Key6), ("taktbohrer", "ITEM_TAKTBOHRER", Key.Key7), ("klemmkeil", "ITEM_KLEMMKEIL", Key.Key8),
         ("schlafmittel", "ITEM_SCHLAFMITTEL", Key.F), ("feder", "ITEM_FEDER", Key.G), ("kissen", "ITEM_KISSEN", Key.H),
+        (Horn, "ACTION_HORN", Key.B),
     ];
 
     private static readonly Key[] Spare = [Key.Key9, Key.Key0, Key.H, Key.J, Key.K, Key.L, Key.U, Key.I, Key.O, Key.P, Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N, Key.M];

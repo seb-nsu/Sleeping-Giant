@@ -65,7 +65,7 @@ public partial class WorkshopScene : Control
         var data = Session.Data;
         var columns = Page(page);
         Column(columns, "EQUIPMENT", [.. data.Machines.Keys, data.Cart.Key, .. Session.Full ? data.Balance.Giants.Select(g => g.Key).Prepend(data.Giant.Key) : []]);
-        Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key));
+        Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key).Concat(data.Balance.Horn is { } horn ? [horn.Key] : []));
         columns = Session.Full ? Page(page) : columns;
         foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
         {

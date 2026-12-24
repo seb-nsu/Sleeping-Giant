@@ -14,7 +14,7 @@ public partial class SynthAudio : Node
     private const int Rate = 22050;
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!;
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
-    private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
+    private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!, _horn = null!;
     private AudioStreamPlayer _hoot = null!, _star = null!, _mumble = null!;
     private AudioStreamPlayer _gulp = null!, _swish = null!, _heartstone = null!, _hammer = null!;
     private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [], _creak = [];
@@ -58,6 +58,8 @@ public partial class SynthAudio : Node
         _heartstone = Add(Tone(1.8, t => 0.6 * Beat(t, 98) + 0.45 * Beat(t - 0.2, 123) + 0.16 * Glint((t - 0.1) * 0.5, 784) + 0.14 * Glint((t - 0.25) * 0.5, 1175)), -3);
         _hammer = Add(Tone(0.35, t => 0.7 * Beat(t, 116) + 0.12 * Math.Exp(-t * 45) * Math.Sin(Math.Tau * 1830 * t)), -8);
         _roar = Add(Load("gebruell_1"), 0);
+        // Ein tiefer Hornstoß, der sich nach oben zieht und voller wird.
+        _horn = Add(Tone(3.2, t => 0.2 * Math.Min(1, t * 5) * Math.Min(1, (3.2 - t) * 2.5) * Enumerable.Range(1, 7).Sum(n => Math.Sin(Math.Tau * n * (110 * t - 6 * Math.Exp(-t * 6))) * Math.Pow(0.45 + 0.35 * Math.Min(1, t * 1.4), n - 1))), 0);
         _inhale.Play();
         _exhale.Play();
         _drill.Play();
@@ -94,6 +96,8 @@ public partial class SynthAudio : Node
     public void Mumble() => _mumble.Play();
 
     public void Roar() => _roar.Play();
+
+    public void Horn() => _horn.Play();
 
     public void PlayTool(string key) => (key switch { "glocke" => _bell, "schlafmittel" => _gulp, "feder" or "kissen" => _swish, _ => _box }).Play();
 

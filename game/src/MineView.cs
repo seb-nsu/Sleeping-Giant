@@ -97,6 +97,8 @@ public partial class MineView : Node3D
     private readonly List<Flight> _flights = [];
     private readonly WorksView _works = new();
     private readonly RopeView _ropes = new();
+    // Nur angelegt, wenn es sie gibt: Knoten, die nie im Baum hängen, lassen das exportierte Spiel beim Beenden abstürzen.
+    private ChamberView? _chamber;
     private int _nuggets;
     private bool _cleared;
     private Node3D? _pillow;
@@ -109,7 +111,8 @@ public partial class MineView : Node3D
     /// <summary>Etwas fliegt im Bogen und verschwindet eine Sekunde nach der Landung.</summary>
     private sealed record Flight(Node3D Node, Vector3 From, Vector3 To, float Height, float Start, float Seconds);
 
-    public void Setup(GiantView giant, RunState state)
+    /// <param name="hasHorn">Das Horn ist gekauft und wirkt auf diesem Riesen, er hat also eine Herzkammer.</param>
+    public void Setup(GiantView giant, RunState state, bool hasHorn)
     {
         _giant = giant;
         foreach (var (zone, shelf) in Shelves)
@@ -136,9 +139,17 @@ public partial class MineView : Node3D
 
         AddChild(_works);
         AddChild(_ropes);
+        var tops = _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f));
+        if (hasHorn)
+        {
+            AddChild(_chamber = new ChamberView());
+            _chamber.Setup(giant);
+            tops[Chamber.Zone] = _chamber.Mouth;
+        }
+
         _ropes.Setup(Storage + new Vector3(-0.42f, 0, -0.1f));
         _ropes.Arrived += () => BucketArrived?.Invoke();
-        _works.Setup(giant, _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f)), Storage.X + 0.3f);
+        _works.Setup(giant, tops, Storage.X + 0.3f);
         foreach (var zone in state.Unsecured.Keys.Where(Shelves.ContainsKey))
         {
             _works.Shelf(zone, new Vector3(Shelves[zone].Left, Shelves[zone].Y, _shelves[zone]), new Vector3(Shelves[zone].Right, Shelves[zone].Y, _shelves[zone]));
@@ -167,7 +178,7 @@ public partial class MineView : Node3D
     public Vector3 Stand(string zone, Vector2 at) => Shelves.TryGetValue(zone, out var shelf)
         ? new Vector3(at.X, shelf.Y, _shelves[zone] + at.Y) : new Vector3(at.X, _giant.HeightAt(zone, at.X, at.Y) - 0.01f, at.Y);
 
-    public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, "herz" or "bart" or "augen" => 2, _ => 1 }]);
+    public Vector3 ZoneCenter(string zone) => zone == Chamber.Zone ? _chamber!.Center : _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, "herz" or "bart" or "augen" => 2, _ => 1 }]);
 
     /// <summary>Wo die Ader mit dieser Nummer liegt oder liegen würde.</summary>
     public Vector3 VeinPosition(string zone, int id) => _giant.Follow(zone, _places[zone].Veins[id % _places[zone].Veins.Length]);
@@ -212,6 +223,17 @@ public partial class MineView : Node3D
         }
     }
 
+    /// <summary>Das Horn: Alle Maschinen springen heil ins Lager, was noch oben liegt, fällt herunter. Nur die Wagen fahren weiter.</summary>
+    public void OpenChamber(RunState state)
+    {
+        Slide(state.Machines);
+        _ropes.Collapse();
+        foreach (var (zone, gold) in state.Unsecured.Where(z => z.Value > 0 && z.Key != Chamber.Zone))
+        {
+            Spill(zone, gold);
+        }
+    }
+
     /// <summary>Kissen vor seinem Bauch. Hat er sich darauf gedreht, liegt es platt unter ihm.</summary>
     private void ShowPillow(RunState state)
     {
@@ -248,7 +270,7 @@ public partial class MineView : Node3D
         _cleared = true;
         _works.Collapse();
         _ropes.Collapse();
-        foreach (var machine in state.Machines)
+        foreach (var machine in state.Machines.Where(m => _machines.ContainsKey(m.Id)))
         {
             Fly(_machines[machine.Id], _machines[machine.Id].Position, Storage + new Vector3(0, 0.3f, 0.3f), 2.2f, machine.Id % 8 * 0.07f, 1.1f);
         }
@@ -258,7 +280,7 @@ public partial class MineView : Node3D
             Fly(_carts[cart.Id], _carts[cart.Id].Position, Parked(cart), 1.2f, 0, 0.9f);
         }
 
-        foreach (var (zone, gold) in state.Unsecured.Where(z => z.Value > 0))
+        foreach (var (zone, gold) in state.Unsecured.Where(z => z.Value > 0 && state.Chamber is null))
         {
             Spill(zone, gold);
         }
@@ -305,10 +327,12 @@ public partial class MineView : Node3D
     }
 
     /// <param name="beat">Wie weit es bis zum nächsten Herzschlag ist, 0 bis 1.</param>
-    public void Show(RunState state, float tickFraction, float delta, float beat)
+    /// <param name="pulse">Schein des Herzschlags, 1 beim Schlag.</param>
+    public void Show(RunState state, float tickFraction, float delta, float beat, float pulse)
     {
         _time += delta;
         MoveFlights();
+        _chamber?.Show(state, delta, pulse);
         if (_cleared)
         {
             return;
@@ -324,7 +348,7 @@ public partial class MineView : Node3D
         ShowVeins(state);
         ShowPillow(state);
         _works.Animate(delta, zone => state.Machines.Any(m => m.ZoneKey == zone && m.On), state.Evacuation is not null, state.IsOpen);
-        foreach (var machine in state.Machines)
+        foreach (var machine in state.Chamber is null ? state.Machines : [])
         {
             if (!_machines.TryGetValue(machine.Id, out var node))
             {

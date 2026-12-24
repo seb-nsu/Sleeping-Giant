@@ -21,7 +21,7 @@ public partial class RunScene : Node3D
     private const float Pitch = -14, Distance = 20, NormalSize = 5.2f, NearSize = 3.6f, FarSize = 10;
 
     // So lange hält man für den Rückzug, damit ein Versehen nicht die Nacht beendet.
-    private const float HoldSeconds = 0.5f;
+    private const float HoldSeconds = 0.5f, HornSeconds = 1;
 
     // So weit ist die Welt links und rechts zu sehen.
     private const float WorldLeft = -10.5f, WorldRight = 9.5f;
@@ -53,7 +53,9 @@ public partial class RunScene : Node3D
     private string? _tool;
     private int? _cart;
     private IReadOnlyList<Placement> _slid = [];
-    private float _held;
+    private float _held, _hornHeld;
+    private Layout? _setUp;
+    private double _startled;
 
     public override void _Ready()
     {
@@ -67,7 +69,7 @@ public partial class RunScene : Node3D
         AddChild(_night);
         AddChild(_audio);
         AddChild(_hud);
-        _mine.Setup(_giant, _state);
+        _mine.Setup(_giant, _state, _engine.CanBlow(_state));
         _night.Setup(_giant, _mine, _engine.Data.Balance.Night, _state.Unsecured.Keys);
         _mine.BucketArrived += _audio.Coin;
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
@@ -90,6 +92,12 @@ public partial class RunScene : Node3D
         {
             Explain(Session.Giant);
         }
+
+        if (_engine.CanBlow(_state))
+        {
+            Explain("horn");
+        }
+
         if (Session.Profile.Mood is { } mood && _engine.Data.Moods.Any(m => m.Key == mood))
         {
             _hud.Note($"laune_{mood}");
@@ -99,7 +107,7 @@ public partial class RunScene : Node3D
     public override void _Process(double delta)
     {
         // Zeitlupe nur, wenn es eng wird. Der leise Rückzug läuft in normalem Tempo.
-        var speed = (_state.Evacuation is null or { Reason: EndReason.Retreat } ? 1 : _engine.Data.Balance.SlowMotion) * (_test?.SpeedFor(_state) ?? 1);
+        var speed = (_state.Evacuation is null or { Reason: EndReason.Retreat or EndReason.Horn } ? 1 : _engine.Data.Balance.SlowMotion) * (_test?.SpeedFor(_state) ?? 1);
         _pending += delta * speed;
         while (_pending >= SimTime.StepSeconds && _state.Result is null)
         {
@@ -108,6 +116,8 @@ public partial class RunScene : Node3D
         }
 
         HoldRetreat((float)delta);
+        HoldHorn((float)delta);
+        _startled -= delta;
         MovePointer((float)delta);
         MoveCamera((float)delta);
         var digging = DigZone(_mouse) is not null;
@@ -119,16 +129,16 @@ public partial class RunScene : Node3D
         }
 
         var unrest = (float)_state.Giant.Unrest;
-        var awake = _state.Evacuation is { Reason: EndReason.Woke };
+        var awake = _state.Evacuation is { Reason: EndReason.Woke or EndReason.Horn };
         _giant.EyeTarget = _state.Evacuation is { } evacuation && awake
-            ? 1 - Mathf.Clamp((float)SimTime.ToSeconds(evacuation.EndTick - _state.Tick) / (float)_engine.Data.Giant.Wake.StandUpSeconds, 0, 1) * 0.8f
+            ? 1 - Mathf.Clamp((float)SimTime.ToSeconds(evacuation.EndTick - _state.Tick) / (float)SimTime.ToSeconds(evacuation.EndTick - evacuation.StartTick), 0, 1) * 0.8f
             : 0;
         // Hält ein Keil die Hand offen, krümmen sich nur die Finger.
         _giant.CurlTarget = _state.ClosedZone is not null ? 1 : _state.Giant.Hand.ClosedZone is not null ? 0.4f : _state.Giant.Omens.Any(o => o.Kind == OmenKind.HandClose) ? 0.4f : 0;
         var fraction = Math.Min(1, _pending / SimTime.StepSeconds);
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
         _giant.Animate((float)delta, unrest, (float)breath, awake);
-        _mine.Show(_state, (float)fraction, (float)delta, _audio.BeatShare);
+        _mine.Show(_state, (float)fraction, (float)delta, _audio.BeatShare, _audio.Pulse);
         _night.Show(_state, (float)delta);
         Music.Play(this, _state.Result is not null ? null : awake ? "schwelle" : Music.LayerAt(SimTime.ToSeconds(_state.Tick) / _engine.Data.Balance.RunSeconds));
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
@@ -137,7 +147,7 @@ public partial class RunScene : Node3D
         _scenery.Flicker(_audio.Pulse, unrest);
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null, Slid().Any());
-        var zone = _state.Result is null ? ZoneAt(_mouse) : null;
+        var zone = _state is { Result: null, Chamber: null } ? ZoneAt(_mouse) : null;
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
         _hud.FaceAway = SideOf("kopf") != 0;
         _hud.ShowEdges(Edges());
@@ -147,6 +157,7 @@ public partial class RunScene : Node3D
         var t = Time.GetTicksMsec() / 1000f;
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
+        _test?.HornInputs(this, _state, _state.Chamber is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(Chamber.Zone)), _hud.ResultVisible);
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse,
             () => _night.OwlPosition is { } owl ? _camera.UnprojectPosition(owl) : null);
     }
@@ -156,7 +167,7 @@ public partial class RunScene : Node3D
     /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
     private void HoldRetreat(float delta)
     {
-        var holds = _state.Evacuation is null && (Keys.Holds(Keys.Retreat) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
+        var holds = (_state.Evacuation is null || _state.Chamber is { LeaveTick: null }) && (Keys.Holds(Keys.Retreat) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
         var before = _held;
         _held = holds ? Mathf.Min(_held + delta, HoldSeconds) : 0;
         if (_held >= HoldSeconds && before < HoldSeconds)
@@ -165,6 +176,20 @@ public partial class RunScene : Node3D
         }
 
         _hud.ShowHeld(_held / HoldSeconds);
+    }
+
+    /// <summary>Das Horn beendet die Nacht, deshalb hält man es länger als den Rückzug.</summary>
+    private void HoldHorn(float delta)
+    {
+        var can = _state.Result is null && _engine.CanBlow(_state);
+        var before = _hornHeld;
+        _hornHeld = can && (Keys.Holds(Keys.Horn) || Pad.Holds(JoyButton.Back) || _hud.HornHeld) ? Mathf.Min(_hornHeld + delta, HornSeconds) : 0;
+        if (_hornHeld >= HornSeconds && before < HornSeconds)
+        {
+            _commands.Add(new BlowHorn(_state.Tick));
+        }
+
+        _hud.ShowHorn(can, _hornHeld / HornSeconds);
     }
 
     /// <summary>Einführungstext, jeder nur einmal je Spielstand.</summary>
@@ -288,8 +313,8 @@ public partial class RunScene : Node3D
     private IEnumerable<(string Place, int Side, bool Alert)> Edges()
     {
         string[] atHead = ["bart", "zopf", "ohr", "augen"];
-        var places = _state.Unsecured.Keys.Append("kopf").Select(place => (Place: place, Alert: Alert(place),
-            Side: _state.Result is not null || (place != "kopf" && !_state.IsOpen(place)) || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
+        var places = _state.Unsecured.Keys.Where(z => z != Chamber.Zone).Append("kopf").Select(place => (Place: place, Alert: Alert(place),
+            Side: _state.Result is not null || _state.Chamber is not null || (place != "kopf" && !_state.IsOpen(place)) || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
         var shown = places.Where(p => p.Side != 0).GroupBy(p => p.Side)
             .SelectMany(side => side.OrderByDescending(p => p.Alert).ThenBy(p => Mathf.Abs(PlaceCenter(p.Place).X - _camera.Position.X)).Take(3)).Select(p => p.Place).ToHashSet();
         return places.Select(p => (p.Place, shown.Contains(p.Place) ? p.Side : 0, p.Alert));
@@ -343,6 +368,7 @@ public partial class RunScene : Node3D
         }
 
         _breathBefore = _state.Giant.Breath;
+        _setUp = _state.Chamber is null ? Layout.From(_state) : _setUp;
         var step = _engine.Step(_state, _commands);
         _recorder.Record(_state.Tick, _commands, step.State);
         _commands.Clear();
@@ -446,6 +472,24 @@ public partial class RunScene : Node3D
             case ToolUsed used:
                 _audio.PlayTool(used.ToolKey);
                 break;
+            case HornBlown:
+                _audio.Horn();
+                _audio.Crash();
+                _mine.OpenChamber(_state);
+                _shake = 1.4f;
+                (_viewX, _viewSize, _cart, _slid) = (_mine.ZoneCenter(Chamber.Zone).X, 4.4f, null, []);
+                break;
+            case Startled when _startled <= 0:
+                _startled = 0.5;
+                _audio.Rumble();
+                _shake = 0.45f;
+                _hud.Urgent("aufgeschreckt");
+                break;
+            case EvacuationStarted { Reason: EndReason.Horn }:
+                _tool = null;
+                _hud.ClearNotes();
+                _hud.Urgent("herzkammer");
+                break;
             case EvacuationStarted:
                 _tool = null;
                 _hud.ClearNotes();
@@ -462,7 +506,7 @@ public partial class RunScene : Node3D
     private void Finish(RunResult result)
     {
         var record = result.Secured > Session.Profile.Best;
-        Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed) with { LastNight = Layout.From(_state) ?? Session.Profile.LastNight });
+        Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed) with { LastNight = _setUp ?? Session.Profile.LastNight });
         _hud.ClearNotes();
         var lesson = result.Reason == EndReason.Woke && !Session.Profile.Hints.Contains("erwacht");
         _hud.SetResult(result, (int)Session.Profile.Best, record, lesson);
@@ -471,7 +515,7 @@ public partial class RunScene : Node3D
             Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, "erwacht"] });
         }
 
-        if (result.Reason != EndReason.Woke)
+        if (result.Reason is not (EndReason.Woke or EndReason.Horn))
         {
             _hud.ResultVisible = true;
             return;
@@ -557,7 +601,7 @@ public partial class RunScene : Node3D
             case Keys.Repeat:
                 Repeat();
                 break;
-            case null or Keys.Retreat or Keys.Left or Keys.Right:
+            case null or Keys.Retreat or Keys.Horn or Keys.Left or Keys.Right:
                 break;
             default:
                 Select(action);
@@ -614,6 +658,11 @@ public partial class RunScene : Node3D
     /// <summary>Bricht die Auswahl ab. Ist nichts gewählt, nimmt es die Maschine unter dem Zeiger wieder auf.</summary>
     private void CancelOrTake(Vector2 at)
     {
+        if (_state.Chamber is not null)
+        {
+            return; // Dort gibt es nur noch Hacken und Weglaufen.
+        }
+
         if (_tool is null && _cart is null && NearestMachine(at) is { } id)
         {
             _commands.Add(new TakeMachine(_state.Tick, id));
@@ -624,6 +673,11 @@ public partial class RunScene : Node3D
 
     private void Select(string tool)
     {
+        if (_state.Chamber is not null)
+        {
+            return;
+        }
+
         var known = _engine.Data.Tools.TryGetValue(tool, out var definition);
         if (known && definition!.TwitchSeconds == 0)
         {
@@ -641,6 +695,11 @@ public partial class RunScene : Node3D
         if (_state.Result is not null)
         {
             _hud.ResultVisible = true; // Überspringt das Aufstehen.
+            return;
+        }
+
+        if (_state.Chamber is not null)
+        {
             return;
         }
 
@@ -681,7 +740,7 @@ public partial class RunScene : Node3D
 
     /// <summary>Hacken von Hand, solange die Maustaste ohne gewähltes Werkzeug auf einer Zone gehalten wird.</summary>
     private string? DigZone(Vector2 mouse) =>
-        _tool is null && _cart is null && _state.Evacuation is null
+        _tool is null && _cart is null && (_state.Evacuation is null || _state.Chamber is { LeaveTick: null })
         && (Input.IsMouseButtonPressed(MouseButton.Left) || Pad.Holds(JoyButton.A))
         && ZoneAt(mouse) is { } zone && zone != _state.ClosedZone ? zone : null;
 
@@ -697,6 +756,7 @@ public partial class RunScene : Node3D
             "zopf" => new Vector2(1.2f, 0.4f),
             "herz" or "bart" or "augen" => new Vector2(0.8f, 0.5f),
             "ohr" => new Vector2(0.75f, 0.6f),
+            Chamber.Zone => new Vector2(1.2f, 0.9f),
             _ => new Vector2(1.9f, 1.1f),
         } * pixels;
         return _state.OpenZones
@@ -743,7 +803,7 @@ public partial class RunScene : Node3D
     {
         if (_state.Result is not null)
         {
-            GetTree().ChangeSceneToFile(Boot.WorkshopScene);
+            GetTree().ChangeSceneToFile(_state.Result.Won ? Boot.CreditsScene : Boot.WorkshopScene);
         }
     }
 

@@ -321,7 +321,7 @@ public partial class GiantView : Node3D
 
     private static string PartOf(string zone) => zone switch
     {
-        "brustkorb" or "herz" or "ruecken" => "Brustkorb",
+        "brustkorb" or "herz" or "ruecken" or Core.Run.Chamber.Zone => "Brustkorb",
         "bart" or "zopf" or "ohr" or "augen" => "Kopf",
         "schulter" => "Schulter",
         "hand" => "Hand",

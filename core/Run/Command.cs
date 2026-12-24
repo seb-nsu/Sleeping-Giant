@@ -12,6 +12,7 @@ namespace SleepingGiant.Core.Run;
 [JsonDerivedType(typeof(UseTool), "werkzeug")]
 [JsonDerivedType(typeof(ShooOwl), "eule")]
 [JsonDerivedType(typeof(Retreat), "rueckzug")]
+[JsonDerivedType(typeof(BlowHorn), "horn")]
 public abstract record Command(long Tick);
 
 public sealed record PlaceMachine(long Tick, string MachineKey, string ZoneKey) : Command(Tick);
@@ -33,4 +34,8 @@ public sealed record UseTool(long Tick, string ToolKey, string? ZoneKey = null) 
 /// <summary>Die Eule verscheuchen.</summary>
 public sealed record ShooOwl(long Tick) : Command(Tick);
 
+/// <summary>Leiser Rückzug, nach dem Horn die Flucht aus der Herzkammer.</summary>
 public sealed record Retreat(long Tick) : Command(Tick);
+
+/// <summary>Den Riesen mit Absicht wecken.</summary>
+public sealed record BlowHorn(long Tick) : Command(Tick);

@@ -53,5 +53,9 @@
       { "key": "augen", "noise": 1, "twitchWeight": 1.5, "cartSeconds": 9, "crystals": 8, "traits": [] }
     ]
   },
-  "finale": { "key": "kletterseil", "cost": 60000, "hearts": 4, "zone": "augen" }
+  "finale": { "key": "kletterseil", "cost": 60000, "hearts": 4, "zone": "augen" },
+  "horn": {
+    "key": "horn", "giant": "orm", "cost": 150000, "hearts": 8, "seconds": 60, "leaveSeconds": 6, "cartSeconds": 8, "richness": 10, "digPerSecond": 600, "goal": 11000,
+    "firstOpenSeconds": 3, "openSeconds": 5, "closedSeconds": 2.5, "startledSeconds": 2, "graceSeconds": 0.35
+  }
 }

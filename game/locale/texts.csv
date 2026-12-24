@@ -281,3 +281,34 @@ NOTE_LAUNE_SATT_ORM,Orm hat zu viel gegessen. Er schläft lange und tief.,Orm at
 NOTE_LAUNE_ERKAELTET_ORM,"Orm ist erkältet. Sein Atem stockt, achte auf sein Herz.","Orm has a cold. His breath falters, so listen to his heart."
 INFO_BART_ORM,"Den gibt es nur bei Brom. Die Haare schlucken den Lärm, aber Wagen brauchen lange.","Only Brom has one. The hair swallows the noise, but carts take long."
 INFO_KLETTERSEIL_ORM,"Damit kommst du bei Brom hinauf zu den Augen, wo die meisten Kristalle wachsen.","On Brom it takes you up to the eyes, where most of the crystals grow."
+ITEM_HORN,Horn,Horn
+INFO_HORN,"Weckt Orm mit Absicht. Während er aufsteht, öffnet sich seine Herzkammer.","Wakes Orm on purpose. While he gets up, his heart chamber opens."
+HORN,Horn,Horn
+ACTION_HORN,Horn blasen (halten),Blow the horn (hold)
+KEY_HOLD_BACK,Ansicht halten,Hold View
+FLEE,Flucht,Flee
+ZONE_HERZKAMMER,Herzkammer,Heart chamber
+CHAMBER_GOAL,"aus der Herzkammer geholt","brought out of the heart chamber"
+CHAMBER_ENOUGH,"Das reicht! Raus hier, oder noch mehr?","That is enough! Get out, or grab more?"
+CHAMBER_FLEES,Alle rennen los!,Everybody runs!
+NOTE_HORN,"Du hast das Horn. Halte es, wenn du bereit bist: Orm wacht davon auf, und die Nacht ist vorbei. Loses Gold auf ihm ist dann verloren.","You have the horn. Hold it when you are ready: it wakes Orm, and the night is over. Loose gold on him is lost."
+NOTE_HERZKAMMER,"Er wacht auf, und seine Herzkammer geht auf! Halte darauf, solange sie offen ist. Flieh, bevor er steht.","He is waking up, and his heart chamber opens! Hold on it while it is open. Flee before he stands."
+NOTE_AUFGESCHRECKT,"Die Rippen sind zu! Jeder Schlag darauf macht ihn schneller wach.","The ribs are closed! Every blow on them wakes him faster."
+HORN_WON,Geschafft!,You did it!
+HORN_CAUGHT,Er stand zu früh,He was up too soon
+HORN_LITTLE,Entkommen,Escaped
+RESULT_CHAMBER,Aus der Herzkammer,From the heart chamber
+RESULT_FLIGHT,Zeit bis zur Flucht,Time to escape
+RESULT_FLIGHT_BEST,Schnellste Flucht,Fastest escape
+SECONDS,"{0},{1} s",{0}.{1} s
+CREDITS_SLEEPS,"Orm hat eine Weile gesucht und nichts gefunden. Dann hat er sich wieder hingelegt.","Orm looked around for a while and found nothing. Then he lay down again."
+CREDITS_GAME,Ein Spiel über Gier und Schlaf,A game about greed and sleep
+CREDITS_GAME_TEXT,"Idee, Regeln, Bilder und Programm","Idea, rules, art and code"
+CREDITS_GIANTS,Es schliefen,Asleep
+CREDITS_GIANTS_TEXT,"Brom, Ilse und Orm","Brom, Ilse and Orm"
+CREDITS_TOOLS,Gebaut mit,Made with
+CREDITS_TOOLS_TEXT,"Godot Engine, .NET und Blockbench","Godot Engine, .NET and Blockbench"
+CREDITS_SOUND,Ton,Sound
+CREDITS_THANKS,"Danke fürs Spielen. Und jetzt leise.","Thank you for playing. Now, quietly."
+CREDITS_END,Gute Nacht,Good night
+CREDITS_AGAIN,"Orm schläft wieder. Mit dem Horn kannst du es noch einmal versuchen, schneller oder mit mehr Gold.","Orm is asleep again. With the horn you can try once more, faster or with more gold."

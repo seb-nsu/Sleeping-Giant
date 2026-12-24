@@ -78,7 +78,7 @@ void Report(string name, NightLog log)
 
     // Andere Spieldaten ergeben eine andere Nacht. Dann stimmt nur, was im Protokoll selbst steht.
     var same = last is not null && last.Tick == log.Ticks && last.Result == log.Result;
-    var end = log.Result?.Reason switch { EndReason.Woke => "aufgewacht", EndReason.Retreat => "Rückzug", EndReason.Morning => "Morgen", _ => "abgebrochen" };
+    var end = log.Result?.Reason switch { EndReason.Woke => "aufgewacht", EndReason.Retreat => "Rückzug", EndReason.Morning => "Morgen", EndReason.Horn => "Horn", _ => "abgebrochen" };
     var shooed = log.Commands.Count(c => c is ShooOwl);
     var tools = string.Join(", ", events.OfType<ToolUsed>().Select(t => $"{t.ToolKey} {Clock(t.Tick)}"));
     Console.WriteLine($"| {log.Profile.Runs + 1} | {name} | {log.Profile.Mood ?? "keine"} | {Clock(log.Ticks)} | {end} | {log.Result?.Secured ?? last?.Secured ?? 0:0} | {peak:0} | "

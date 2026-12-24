@@ -47,7 +47,7 @@ public sealed record RetreatRule(double Seconds, double Bonus);
 public sealed record Stock(IReadOnlyDictionary<string, int> Machines, int Carts);
 
 /// <summary>Was für einen Lauf bereitsteht.</summary>
-public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Carts, IReadOnlyList<string> Tools);
+public sealed record Loadout(IReadOnlyDictionary<string, int> Machines, int Carts, IReadOnlyList<string> Tools, bool Horn = false);
 
 /// <summary>Zone, die sich in der Werkstatt freischalten lässt.</summary>
 public sealed record ZoneOffer(string Key, double Cost);
@@ -73,6 +73,9 @@ public sealed record Balance(
 {
     /// <summary>Weitere Riesen, in der Demo keine.</summary>
     public IReadOnlyList<GiantOffer> Giants { get; init; } = [];
+
+    /// <summary>Horn und Herzkammer, in der Demo keins.</summary>
+    public HornRule? Horn { get; init; }
 }
 
 /// <summary>
@@ -112,7 +115,7 @@ public sealed record GameData(
     /// <summary>Was das fertige Spiel zur Demo dazubekommt.</summary>
     private sealed record FullFile(IReadOnlyList<MachineDefinition> Machines, IReadOnlyList<ToolDefinition> Tools, IReadOnlyList<UpgradeDefinition> Upgrades,
         IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale, double HeartbeatYield,
-        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants);
+        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants, HornRule Horn);
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
@@ -249,8 +252,9 @@ public sealed record GameData(
             {
                 Limits = balance.Limits with { Machines = balance.Limits.Machines.Concat(extra.Limits).ToDictionary(m => m.Key, m => m.Value) },
                 Finale = extra.Finale, Salvage = extra.Salvage, Heartstones = extra.Heartstones,
-                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants,
+                HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants, Horn = extra.Horn,
             };
+            Check(extra.Horn.IsValid && extra.Giants.Any(g => g.Key == extra.Horn.Giant), "horn: bekannter Riese, Zeiten und Mengen über 0 und leaveSeconds unter seconds erwartet");
             Check(extra.Giants.All(g => g.Cost >= 0) && extra.Giants.Select(g => g.Key).Append(FirstGiant).Distinct().Count() == extra.Giants.Count + 1, "giants: cost >= 0 und keiner doppelt erwartet");
             if (extra.Giants.FirstOrDefault(g => g.Key == giant.Key) is { } other)
             {

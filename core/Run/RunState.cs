@@ -10,6 +10,9 @@ public enum EndReason
     Woke,
     Morning,
     Retreat,
+
+    /// <summary>Er wurde mit dem Horn geweckt.</summary>
+    Horn,
 }
 
 public sealed record Evacuation(EndReason Reason, long StartTick, long EndTick);
@@ -22,7 +25,11 @@ public sealed record Evacuation(EndReason Reason, long StartTick, long EndTick);
 /// <param name="Crystals">Zahl der gesicherten Kristalle.</param>
 /// <param name="Bonus">Zuschlag für den leisen Rückzug.</param>
 /// <param name="Hearts">Zahl der gesicherten Herzsteine.</param>
-public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost, double Left = 0, double Crystals = 0, double Bonus = 0, int Hearts = 0);
+/// <param name="Chamber">Gold aus der Herzkammer, das nach der Flucht im Lager ist.</param>
+/// <param name="FlightSeconds">Zeit vom Horn bis zur geschafften Flucht, null wenn er sie erwischt hat oder kein Horn geblasen wurde.</param>
+/// <param name="Won">Genug Gold aus der Herzkammer geholt und entkommen: Das Spiel ist geschafft.</param>
+public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost, double Left = 0, double Crystals = 0, double Bonus = 0, int Hearts = 0,
+    double Chamber = 0, double? FlightSeconds = null, bool Won = false);
 
 /// <summary>
 /// Vollständiger Zustand eines Laufs. Unveränderlich. <see cref="Tick"/> ist der nächste zu rechnende Schritt.
@@ -60,6 +67,7 @@ public sealed record RunState(
     FallingStar? Star,
     long DawnDelay,
     Evacuation? Evacuation,
+    Chamber? Chamber,
     RunResult? Result)
 {
     /// <summary>Zone, in der man gerade etwas aufstellen kann.</summary>

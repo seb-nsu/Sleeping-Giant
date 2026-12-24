@@ -23,11 +23,11 @@ public partial class WorksView : Node3D
     private static readonly Dictionary<string, Vector2> Feet = new()
     {
         ["brustkorb"] = new(0.45f, 2.95f), ["ruecken"] = new(0.45f, 2.95f), ["schulter"] = new(2.35f, 2.6f), ["bein"] = new(-4.45f, 1.75f), ["hand"] = new(-0.35f, 3.2f),
-        ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["zopf"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f),
+        ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["zopf"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f), [Core.Run.Chamber.Zone] = new(0.95f, 3.25f),
     };
 
     // Dort führt kein Turm hinauf: eine Rampe, und wo es steil ist, ein Seil. Mehr Türme würden sein Gesicht verdecken.
-    private static readonly HashSet<string> Ramps = ["hand", "bart", "zopf"], Lines = ["herz", "augen"];
+    private static readonly HashSet<string> Ramps = ["hand", "bart", "zopf", Core.Run.Chamber.Zone], Lines = ["herz", "augen"];
 
     // Leitern: Zone, der die Spitze folgt, Fuß (x, z), Körperteil unter dem Fuß oder null für den Boden, Spitze (x, z).
     private static readonly (string Zone, Vector2 Foot, string? On, Vector2 Top)[] Ladders =
@@ -60,7 +60,7 @@ public partial class WorksView : Node3D
             var foot = new Vector3(Feet[zone].X, 0, Feet[zone].Y);
             var height = Ramps.Contains(zone) || Lines.Contains(zone) ? 0 : top.Y;
             _routes[zone] = new Route(foot, height, top, height > 0 ? Tower(foot, height) : null, Lines.Contains(zone) ? Line() : Chain("steg", foot.DistanceTo(top with { Y = foot.Y + top.Y - height })));
-            foreach (var side in zone == "ruecken" ? [] : new[] { -Shaft, Shaft }) // Dort liegt schon das Gleis zum Brustkorb.
+            foreach (var side in zone is "ruecken" or Core.Run.Chamber.Zone ? [] : new[] { -Shaft, Shaft }) // Dort liegt schon das Gleis zum Brustkorb.
             {
                 Track(new Vector3(foot.X + side, 0, foot.Z), new Vector3(foot.X + side, 0, side < 0 ? OutTrack : BackTrack));
             }
@@ -132,8 +132,8 @@ public partial class WorksView : Node3D
     /// <param name="way">0 am Lager, 1 an der Ladestelle.</param>
     public void Drive(int id, Node3D cart, string zone, bool down, float way, Vector3 parked)
     {
-        // Wer noch zu einer Zone unterwegs ist, auf der er jetzt liegt, nimmt den Weg zur neuen Seite.
-        zone = _open(zone) ? zone : _routes.Keys.First(z => z is "brustkorb" or "ruecken" && _open(z));
+        // Wer noch zu einer Zone unterwegs ist, auf der er jetzt liegt, nimmt den Weg zur neuen Seite, nach dem Horn den zur Herzkammer.
+        zone = _open(zone) ? zone : _routes.Keys.First(z => z is "brustkorb" or "ruecken" or Core.Run.Chamber.Zone && _open(z));
         var route = _routes[zone];
         var side = route.Tower is null ? 0 : down ? Shaft : -Shaft;
         var track = down ? BackTrack : OutTrack;

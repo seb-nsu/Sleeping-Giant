@@ -408,4 +408,89 @@ public class FullGameTests
         var last = log.Replay(Data).Last().State;
         Assert.Equal((state.Tick, state.Secured, state.Giant.Unrest, state.SecuredHearts), (last.Tick, last.Secured, last.Giant.Unrest, last.SecuredHearts));
     }
+
+    // Orm mit Horn und neun Wagen, am Anfang der Nacht.
+    private static (RunEngine Engine, RunState State) WithHorn(int carts = 9)
+    {
+        var profile = Both.NewProfile() with { Runs = 5, Carts = carts, Giants = ["orm"], Giant = "orm", Horn = true };
+        var engine = Both.Prepare(profile);
+        return (engine, engine.Start(1, false));
+    }
+
+    private static IEnumerable<Command> Rhythm(RunState s, double leaveAt) => s.Chamber is not { } chamber ? s.Tick == 20 ? [new BlowHorn(20)] : []
+        : chamber.LeaveTick is null && (s.Evacuation!.EndTick - s.Tick) / 10.0 <= leaveAt ? [new Retreat(s.Tick)]
+        : chamber is { Open: true, LeaveTick: null } ? [new Dig(s.Tick, Chamber.Zone)] : [];
+
+    [Fact]
+    public void Horn_IsLockedWithoutOrm_AndCostsHeartstones()
+    {
+        var rich = Both.NewProfile() with { Gold = 1_000_000 };
+        Assert.Equal(Offer.Locked, Both.Check(rich with { Hearts = 99 }, "horn"));
+        Assert.Equal("orm", Both.Requires("horn"));
+        rich = rich with { Giants = ["orm"] };
+        Assert.Equal(Offer.TooExpensive, Both.Check(rich, "horn")); // Ohne Herzsteine kein Finale.
+        var bought = Both.Buy(rich with { Hearts = 20 }, "horn");
+        Assert.Equal((true, 20 - Both.Hearts("horn"), Offer.Owned), (bought.Horn, bought.Hearts, Both.Check(bought, "horn")));
+        Assert.True(Profile.Load(bought.Save()).Horn);
+    }
+
+    [Fact]
+    public void Horn_WorksOnlyOnOrm()
+    {
+        var (engine, start) = WithHorn();
+        Assert.True(engine.CanBlow(start));
+        var brom = Both.Prepare(Both.NewProfile() with { Giants = ["orm"], Horn = true });
+        Assert.False(brom.CanBlow(brom.Start(1, false)));
+        var (state, events) = Play(brom, brom.Start(1, false), 5, s => s.Tick == 1 ? [new BlowHorn(1)] : []);
+        Assert.Null(state.Chamber);
+        Assert.Single(events.OfType<CommandRejected>());
+    }
+
+    [Fact]
+    public void Horn_InTime_BringsTheGoldAndTheCredits()
+    {
+        var (engine, start) = WithHorn();
+        var (state, events) = Play(engine, start, 900, s => Rhythm(s, 12));
+        var result = state.Result!;
+        Assert.True(result.Won);
+        Assert.True(result.Chamber >= engine.Data.Balance.Horn!.Goal && result.Secured >= result.Chamber);
+        Assert.Single(events.OfType<HornBlown>());
+        Assert.Empty(events.OfType<Startled>());
+        var profile = Both.NewProfile().WithResult(result);
+        Assert.Equal((true, result.FlightSeconds), (profile.Won, profile.Flight));
+        // Eine langsamere Flucht ändert die Bestzeit nicht, ein Fehlschlag nimmt den Abspann nicht weg.
+        Assert.Equal(profile.Flight, profile.WithResult(result with { FlightSeconds = result.FlightSeconds + 5 }).Flight);
+        Assert.True(profile.WithResult(result with { Won = false, FlightSeconds = null }).Won);
+    }
+
+    [Fact]
+    public void Horn_TooLate_LosesOnlyTheGoldFromTheChamber()
+    {
+        var (engine, start) = WithHorn();
+        var (state, _) = Play(engine, start with { Secured = 777 }, 900, s => Rhythm(s, 3));
+        Assert.Equal((777, 0, false), (state.Result!.Secured, state.Result.Chamber, state.Result.Won));
+        Assert.Null(state.Result.FlightSeconds);
+    }
+
+    [Fact]
+    public void Horn_HittingTheClosedRibs_WakesHimFaster()
+    {
+        var (engine, start) = WithHorn();
+        var calm = Play(engine, start, 900, s => s.Tick == 20 ? [new BlowHorn(20)] : []);
+        var greedy = Play(engine, start, 900, s => s.Tick == 20 ? [new BlowHorn(20)] : s.Chamber is null ? [] : [new Dig(s.Tick, Chamber.Zone)]);
+        Assert.NotEmpty(greedy.Events.OfType<Startled>());
+        Assert.True(greedy.State.Result!.Seconds < calm.State.Result!.Seconds - 10);
+    }
+
+    [Fact]
+    public void Horn_FromHisBelly_TurnsHimBack_AndStopsEverythingElse()
+    {
+        var (engine, start) = WithHorn();
+        start = start with { Giant = start.Giant with { Turn = start.Giant.Turn with { Turned = true } }, Hidden = ["brustkorb", "herz"] };
+        var (state, events) = Play(engine, start, 40, s => s.Tick == 20 ? [new BlowHorn(20)] : s.Tick > 22 ? [new PlaceMachine(s.Tick, "hacke", "brustkorb")] : []);
+        Assert.False(state.Giant.Turn.Turned);
+        Assert.Equal([Chamber.Zone], state.OpenZones);
+        Assert.Empty(state.Machines);
+        Assert.All(state.Carts, c => Assert.Equal(Chamber.Zone, c.ZoneKey));
+    }
 }

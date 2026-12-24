@@ -60,7 +60,7 @@ public partial class OfferCard : Button
         key == Session.Data.Cart.Key ? Session.Profile.Carts : Session.Profile.Machines.GetValueOrDefault(key);
 
     public static string Needs(Node node, string key) =>
-        string.Format(node.Tr("OFFER_LOCKED"), node.Tr($"ITEM_{Session.Data.Upgrades[key].Requires!.ToUpperInvariant()}"));
+        string.Format(node.Tr("OFFER_LOCKED"), node.Tr($"ITEM_{Session.Workshop.Requires(key)!.ToUpperInvariant()}"));
 
     public void Refresh()
     {

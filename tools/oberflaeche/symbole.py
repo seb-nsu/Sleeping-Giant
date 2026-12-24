@@ -356,6 +356,15 @@ def wachposten():
         + versetzt(glocke(), 0.62, (0.28, 0.08, 0)) + [ball((-0.42, -0.10, 0.16), (0.13, 0.17, 0.10), einfach("gold", 0.92), 6, 10)]
 
 
+def horn():
+    """Großes gebogenes Horn mit goldenem Rand und Trageriemen."""
+    bein, gold = einfach("wolle", 0.6), einfach("gold", 0.7)
+    f = [bahn([((-0.66, 0.42, 0), 0.05, 0.05), ((-0.52, 0.08, 0), 0.10, 0.10), ((-0.20, -0.20, 0), 0.17, 0.17), ((0.20, -0.20, 0.04), 0.25, 0.25), ((0.50, 0.10, 0.10), 0.34, 0.34), ((0.60, 0.42, 0.16), 0.42, 0.42)], bein, 12, DICHTE)]
+    f += [bahn([((0.585, 0.34, 0.15), 0.43, 0.43), ((0.615, 0.46, 0.17), 0.45, 0.45)], gold, 12, DICHTE), ball((0.62, 0.48, 0.17), (0.36, 0.05, 0.36), einfach("leder", 0.05), 5, 12)]
+    f += [bahn([((-0.24, -0.17, 0), 0.19, 0.19), ((-0.14, -0.22, 0), 0.20, 0.20)], gold, 10, DICHTE), ball((-0.67, 0.46, 0), (0.08, 0.08, 0.08), gold, 6, 8)]
+    return f + [bahn([((-0.50, 0.10, 0), 0.03, 0.03), ((-0.20, 0.55, 0.05), 0.03, 0.03), ((0.24, 0.36, 0.2), 0.03, 0.03)], einfach("rot", 0.55), 5, DICHTE)]
+
+
 def zone_bart():
     """Strähnen wie am Kiefer, in der Mitte die längsten."""
     return [brom.zapfen((0.17 * i, 0.42 - 0.03 * i * i, 0.03 * (i % 2)), (0.21 * i, -0.62 + 0.09 * i * i, 0.05), 0.17, einfach("bart", 0.55, 0.4), 6, (0.04 * i, 0, 0), 30, 0.8) for i in (-3, 3, -2, 2, -1, 1, 0)]
@@ -402,7 +411,7 @@ SYMBOLE = {
     "taktgeber": (taktgeber, (8, -22, 0)), "aderlampe": (aderlampe, (10, -28, 0)), "tiefe_adern": (lambda: aus(m.ader()), (50, 0, 0)), "diamantkopf": (diamantkopf, (10, 0, -38)), "tiefe_kaesten": (tiefe_kaesten, (22, -30, 0)),
     "atemtakt_raeder": (atemtakt_raeder, (4, -20, 0)), "doppelseil": (doppelseil, (6, -26, 0)), "sammelkorb": (sammelkorb, (24, -14, 0)), "fangtuch": (fangtuch, (24, -16, 0)), "hebewerk": (hebewerk, (4, -18, 0)),
     "herzsteinsuche": (herzsteinsuche, (0, -8, 0)), "daunen": (daunen, (10, -14, -8)), "starker_sud": (starker_sud, (20, 0, 0)), "federbuendel": (federbuendel, (0, -8, 0)), "laternen": (laternen, (6, 0, 4)),
-    "kissen": (kissen, (28, -24, 0)), "wachposten": (wachposten, (4, -16, 0)), "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
+    "horn": (horn, (14, -10, 0)), "kissen": (kissen, (28, -24, 0)), "wachposten": (wachposten, (4, -16, 0)), "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }
 KLEIN = {"muenze": (muenze, (0, -18, 0)), "herzstein": (lambda: herz((0, 0, 0), 1.0, 0.3, einfach("herz", 0.62)), (0, -12, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}

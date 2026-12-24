@@ -13,10 +13,11 @@ namespace SleepingGiant;
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt, --titel, --finale (Abschluss der Demo),
 /// --finale-test (kauft das Kletterseil, überspringt den Abschluss und kehrt in die Werkstatt zurück),
+/// --horn (Orm, der Prüflauf bläst nach fünf Sekunden das Horn und flieht), --horn-test (dasselbe mit echten Eingaben, dann Abspann und Werkstatt), --abspann,
 /// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --demo (Demo statt fertigem Spiel), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|evakuierung|aufstehen|umdrehen|umgedreht|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|herzkammer|herzkammer-zu|evakuierung|aufstehen|umdrehen|umgedreht|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
 /// --bild-atem=0.5 (wartet auf diese Stelle im Atemzug)
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
@@ -39,7 +40,9 @@ public sealed class TestRun
     private readonly string? _giant;
     private readonly double _breath;
     private static int StepCount => Session.Full ? 23 : 22;
-    private readonly bool _finaleTest;
+    private readonly bool _finaleTest, _horn, _hornTest;
+    private int _creditsFrame;
+    private bool _digs;
     private int _workshopFrame, _titleFrame, _finaleFrame;
     private Vector2 _pointerBefore;
     private float _viewBefore;
@@ -60,6 +63,9 @@ public sealed class TestRun
         WritesLog = args.Contains("--protokoll");
         _finaleTest = args.Contains("--finale-test");
         StartsInFinale = args.Contains("--finale");
+        StartsInCredits = args.Contains("--abspann");
+        _hornTest = args.Contains("--horn-test");
+        _horn = _hornTest || args.Contains("--horn");
         StartsInTitle = _clicks || args.Contains("--titel");
         StartsInWorkshop = _finaleTest || args.Contains("--werkstatt");
         _full = args.Contains("--voll");
@@ -67,7 +73,7 @@ public sealed class TestRun
         _lastNight = args.Contains("--letzte-nacht");
         _breath = Number("bild-atem", -1);
         _mood = Value("laune");
-        _giant = Value("riese");
+        _giant = _horn ? "orm" : Value("riese");
         _retreatAt = Number("rueckzug", -1);
         HidesHud = args.Contains("--ohne-leiste");
         _picture = Value("bild");
@@ -94,10 +100,12 @@ public sealed class TestRun
 
     public bool StartsInFinale { get; }
 
+    public bool StartsInCredits { get; }
+
     public bool WritesLog { get; }
 
     /// <summary>Niemand klickt, der Prüflauf spielt selbst.</summary>
-    public bool PlaysAlone => !_clicks;
+    public bool PlaysAlone => !_clicks && !_hornTest;
 
     /// <summary>Prüfläufe laufen auch im Hintergrund weiter, nur der Klick-Test prüft einmal die Pause.</summary>
     public bool IgnoresFocus { get; private set; } = true;
@@ -108,14 +116,14 @@ public sealed class TestRun
     /// <summary>Vergleichsausstattung mit Werkzeugen, mit --voll alles, was es zu kaufen gibt.</summary>
     public Profile Profile(GameData data, Workshop shop)
     {
-        var stock = _full ? data.Balance.Limits : data.Balance.Reference;
+        var stock = _full || _horn ? data.Balance.Limits : data.Balance.Reference;
         return shop.NewProfile() with
         {
             Gold = _finaleTest ? data.Balance.Finale.Cost : 5000, Hearts = _finaleTest ? data.Balance.Finale.Hearts : 0, Runs = _laterRun ? 5 : 0, Climbed = _full && !_finaleTest && data.Balance.Finale.Zone is not null, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : _clicks && Session.Full ? ["herz"] : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
             Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
-            Mood = _mood,
+            Mood = _mood, Horn = _horn,
             Giants = _giant is not null ? [_giant] : _clicks && Session.Full ? ["ilse"] : null, Giant = _giant ?? GameData.FirstGiant,
         };
     }
@@ -123,14 +131,86 @@ public sealed class TestRun
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
-        return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") ? new TestRun(args) : null;
+        return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") || args.Contains("--horn-test") ? new TestRun(args) : null;
     }
 
-    public IEnumerable<Command> Play(RunState s) => _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
+    public IEnumerable<Command> Play(RunState s) => _hornTest ? [] : _horn && s.Tick >= 50 ? Flee(s) : _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
     [
         .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key] is var kind && kind.Wedge ? "hand" : kind.OnePerZone ? s.OpenZones.ElementAt(i % s.OpenZones.Count()) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
+
+    /// <summary>Horn, dann im Takt hacken und mit etwas Luft fliehen.</summary>
+    private static IEnumerable<Command> Flee(RunState s) => s.Chamber is not { } chamber ? s.Evacuation is null ? [new BlowHorn(s.Tick)] : []
+        : ShouldFlee(s) ? [new Retreat(s.Tick)] : chamber is { Open: true, LeaveTick: null } ? [new Dig(s.Tick, Chamber.Zone)] : [];
+
+    private static bool ShouldFlee(RunState s) => s is { Chamber.LeaveTick: null, Evacuation: { } e } && e.EndTick - s.Tick < 120;
+
+    /// <summary>Horn mit echten Eingaben: B halten, Maus im Takt halten, Leertaste halten. Danach kommt der Abspann.</summary>
+    public void HornInputs(Node scene, RunState state, Vector2 chamber, bool finished)
+    {
+        if (!_hornTest)
+        {
+            return;
+        }
+
+        Press(Godot.Key.B, state.Chamber is null && state.Tick > 5);
+        Press(Godot.Key.Space, ShouldFlee(state));
+        var digs = state.Chamber is { Open: true, LeaveTick: null, Left: > 0.4 };
+        if (digs != _digs)
+        {
+            _digs = digs;
+            Mouse(scene, chamber, digs);
+        }
+
+        if (finished && _since++ == 5)
+        {
+            if (state.Result is not { Won: true } result || !Session.Profile.Won || Session.Profile.Flight != result.FlightSeconds)
+            {
+                GD.PrintErr($"ERROR: Horn-Test: nicht geschafft, {state.Result}");
+                Music.Quit(scene, 1);
+                return;
+            }
+
+            Press(Godot.Key.Enter, true);
+            Press(Godot.Key.Enter, false);
+        }
+
+        void Press(Key key, bool pressed)
+        {
+            if (Input.IsPhysicalKeyPressed(key) != pressed)
+            {
+                Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = pressed });
+            }
+        }
+    }
+
+    /// <summary>Abspann: im Horn-Test überspringen und weiter in die Werkstatt, sonst ein Foto nach --bild-nach Sekunden.</summary>
+    public void CreditsFrame(Node scene, double seconds, bool ended)
+    {
+        _creditsFrame++;
+        if (!_hornTest)
+        {
+            if (seconds >= _pictureAfter || (ended && ++_since > 20))
+            {
+                Photograph(scene);
+                Music.Quit(scene);
+            }
+
+            return;
+        }
+
+        if (_creditsFrame is 20 or 60)
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = Godot.Key.Enter, Pressed = false });
+        }
+        else if (_creditsFrame == 120)
+        {
+            GD.PrintErr("ERROR: Horn-Test: Der Abspann endet nicht");
+            Music.Quit(scene, 1);
+        }
+    }
 
     private static string ZoneFor(RunState s, int i) => s.OpenZones.Count() is > 4 and var open ? s.OpenZones.ElementAt(i % open) :
         i % 5 == 4 && s.Unsecured.ContainsKey("bein") ? "bein" : i % 4 == 3 && s.Unsecured.ContainsKey("hand") ? "hand" : i % 4 == 2 ? "schulter" : "brustkorb";
@@ -272,6 +352,17 @@ public sealed class TestRun
     /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
     public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
     {
+        if (_hornTest)
+        {
+            if (++_workshopFrame == 5)
+            {
+                GD.Print("Horn-Test bestanden");
+                Music.Quit(scene);
+            }
+
+            return;
+        }
+
         switch (++_workshopFrame)
         {
             case 5 when _clicks || _finaleTest || _pictureAt == "verbesserungen":
@@ -514,6 +605,8 @@ public sealed class TestRun
             "aufstehen" => standing >= _pictureAfter,
             "ende" => finished,
             "umdrehen" => state.Giant.Omens.Any(o => o.Kind == GiantCore.Motion.OmenKind.TurnOver && o.DueTick - state.Tick < 8) || state.Giant.Turn.Turned,
+            "herzkammer" => state.Chamber is { Open: true, Carried: > 2000 },
+            "herzkammer-zu" => state.Chamber is { Open: false, Carried: > 2000, Left: < 1.5 },
             "umgedreht" => state.Giant.Turn.Turned && ++_since > _pictureAfter * 60,
             "tief" => state.Giant.Unrest < 40 && state.Tick > 30 && Inhales(state),
             "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state),
@@ -535,7 +628,7 @@ public sealed class TestRun
         }
 
         // Ein paar Bilder warten, damit die Anzeige zum Zustand passt.
-        if (!_clicks && (due || finished) && _wait-- == 0)
+        if (!_clicks && !_hornTest && (due || finished) && _wait-- == 0)
         {
             if (_pictureAt == "pause")
             {

@@ -305,3 +305,16 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Ertrag | im Simulator 40 bis 110 % mehr als Brom | Der letzte Riese darf der reichste sein. |
 | Preis | 125.000 Gold | Kommt nach 14 bis 20 Nächten. |
 | Modell | Broms Körper, dazu ein zweites Modell für die Rückseite; der Kopf dreht sich nicht mit | An seinem Gesicht liest man den Schlaf, es muss immer zu sehen sein. |
+
+## 24.12.2026, das Finale
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Auslöser | Horn aus der Werkstatt, 150.000 Gold und 8 Herzsteine, erst wenn der Weg zu Orm offen ist. In der Nacht eine Sekunde halten | Ohne Herzsteine soll das Finale nicht zu erreichen sein. Ein Versehen soll keine Nacht kosten. |
+| Ablauf | Orm steht nach 60 Sekunden. So lange öffnet sich seine Herzkammer: 5 Sekunden auf, 2,5 Sekunden zu | Im Takt schlagen und dann loslassen ist derselbe Reiz wie das Lauschen, nur schnell. |
+| Zu früh oder zu spät | Schläge auf die geschlossenen Rippen kosten doppelt so viel Zeit, wie man schlägt; 0,35 Sekunden Nachsicht | Wer nur draufhält, schafft es im Simulator nie. |
+| Ziel | 11.000 Gold aus der Kammer im Lager, dann fliehen. Die Flucht dauert 6 Sekunden | Mit sieben Wagen gelingt es sicheren Spielern in rund 90 %, langsamen in rund 40 % der Versuche. Mit fünf Wagen ohne Verbesserungen reicht es nicht. |
+| Fehlschlag | Nur das Gold aus der Kammer ist weg, was vorher im Lager war, bleibt. Das Horn behält man | Noch einmal versuchen darf nicht wehtun. |
+| Maschinen | springen beim Horn ins Lager, Wagen fahren von selbst zur Kammer | In dieser Minute zählt nur der Takt und der Zeitpunkt der Flucht. |
+| Danach | Abspann, Bestzeit der Flucht im Spielstand, das Finale ist wiederholbar | Herausforderungen mit festen Startwerten folgen als eigener Schritt. |
+| Spielzeit | im Simulator 3,1 bis 4,6 Stunden, bis alles gekauft ist | Liegt mit dem Horn im Ziel von 3 bis 5 Stunden. |

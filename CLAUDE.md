@@ -36,7 +36,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - Vor jedem Commit:
   `python tools/alles_pruefen.py` (unter Windows `py -3`), `dotnet build game/SleepingGiant.sln -warnaserror`,
   `dotnet test` für beide Projekte unter `tests/`, dazu das Spiel headless: `godot --headless --path game -- --bot`
-  (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben). Optionen für Bilder: `game/src/TestRun.cs`.
+  (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben), `-- --finale-test` und `-- --horn-test --tempo=3 --spaeter-lauf` (Kletterseil und Finale). Die Protokolle zusätzlich nach `ERROR` durchsuchen, ein Fehler je Bild beendet den Lauf nicht. Optionen für Bilder: `game/src/TestRun.cs`.
 - Erzeugte Dateien (z. B. `game/data/lizenzen.json`) neu erzeugen statt von Hand zu bearbeiten.
 - Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).
 - `StableHash` und die Zweck-Texte (`dream.start` usw.) nicht ändern, sonst laufen gespeicherte Startwerte anders ab.

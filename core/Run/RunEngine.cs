@@ -44,7 +44,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         null,
         0,
         null,
+        null,
         null);
+
+    /// <summary>Ob das Horn ihn jetzt wecken kann.</summary>
+    public bool CanBlow(RunState state) => loadout.Horn && data.Balance.Horn?.Giant == data.Giant.Key && state.Evacuation is null;
 
     private string[] Hidden(bool turned) => [.. data.Giant.Zones.Where(z => z.IsHidden(turned)).Select(z => z.Key)];
 
@@ -107,10 +111,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private FallingStar? _star = state.Star;
         private long _dawnDelay = state.DawnDelay;
         private Evacuation? _evacuation = state.Evacuation;
+        private Chamber? _chamber = state.Chamber;
         private RunResult? _result;
         private string? _digZone;
 
-        private bool IsOpen(string zone) => _unsecured.ContainsKey(zone) && !_data.Giant.Zones.Any(z => z.Key == zone && z.IsHidden(_giant.Turn.Turned));
+        private bool IsOpen(string zone) => _chamber is not null ? zone == Chamber.Zone : _unsecured.ContainsKey(zone) && !_data.Giant.Zones.Any(z => z.Key == zone && z.IsHidden(_giant.Turn.Turned));
 
         public void Apply(Command command)
         {
@@ -124,6 +129,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 UseTool c => Use(c),
                 ShooOwl => TryShoo(),
                 Retreat => TryRetreat(),
+                BlowHorn => Blow(),
                 _ => false,
             };
             if (!ok)
@@ -182,7 +188,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private bool StartDigging(Dig c)
         {
-            if (_evacuation is not null || !IsOpen(c.ZoneKey))
+            if ((_evacuation is not null && _chamber is not { LeaveTick: null }) || !IsOpen(c.ZoneKey))
             {
                 return false;
             }
@@ -344,6 +350,12 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private bool TryRetreat()
         {
+            if (_chamber is { LeaveTick: null })
+            {
+                _chamber = _chamber with { LeaveTick = _tick + SimTime.ToTicks(_data.Balance.Horn!.LeaveSeconds) };
+                return true;
+            }
+
             if (_evacuation is not null)
             {
                 return false;
@@ -353,8 +365,71 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             return true;
         }
 
+        /// <summary>Er wacht auf. Alles andere ist damit vorbei, alle Wagen fahren zur Herzkammer. Vom Bauch dreht er sich dafür auf den Rücken.</summary>
+        private bool Blow()
+        {
+            if (!engine.CanBlow(state) || _evacuation is not null)
+            {
+                return false;
+            }
+
+            var rule = _data.Balance.Horn!;
+            if (_giant.Turn.Turned)
+            {
+                _giant = _giant with { Turn = TurnState.Start };
+                Roll(false, true);
+            }
+
+            _giant = _giant with { Omens = [], Turn = TurnState.Start, Hand = HandState.Open };
+            _effects.Clear();
+            _veins.Clear();
+            _chamber = new Chamber(_tick, 0, null, false, 0);
+            (_unsecured[Chamber.Zone], _crystals[Chamber.Zone], _hearts[Chamber.Zone], _fallen[Chamber.Zone]) = (0, 0, 0, 0);
+            for (var i = 0; i < _carts.Length; i++)
+            {
+                _carts[i] = _carts[i] with { ZoneKey = Chamber.Zone, Sent = true };
+                // Wer noch leer zu einer anderen Zone unterwegs ist, kehrt um.
+                _carts[i] = _carts[i].Phase == CartPhase.Outbound ? _carts[i] with { Phase = CartPhase.Parked, RouteZone = null } : _carts[i];
+            }
+
+            _events.Add(new HornBlown(_tick));
+            StartEvacuation(EndReason.Horn, _tick + SimTime.ToTicks(rule.Seconds));
+            return true;
+        }
+
+        /// <summary>Ein Schritt in der Herzkammer: sie öffnet und schließt sich, und wer hackt, löst Gold oder schreckt ihn auf.</summary>
+        private void MineChamber()
+        {
+            if (_chamber is not { } chamber || _data.Balance.Horn is not { } rule)
+            {
+                return;
+            }
+
+            var left = rule.Phase(SimTime.ToSeconds(_tick - chamber.StartTick));
+            _chamber = chamber with { Open = left > 0, Left = Math.Abs(left) };
+            if (_digZone is null || chamber.LeaveTick is not null)
+            {
+                return;
+            }
+
+            if (left > 0)
+            {
+                _unsecured[Chamber.Zone] += rule.DigPerSecond * SimTime.StepSeconds;
+                return;
+            }
+
+            if (rule.ClosedSeconds + left <= rule.GraceSeconds)
+            {
+                return;
+            }
+
+            _evacuation = _evacuation! with { EndTick = _evacuation.EndTick - (long)Math.Round(rule.StartledSeconds) };
+            _events.Add(new Startled(_tick));
+        }
+
         public void Mine()
         {
+            MineChamber();
             if (_evacuation is not null)
             {
                 return;
@@ -431,7 +506,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         /// <summary>Seilbahnen fahren dauernd, auch in der Evakuierung. Ohne Gold laufen sie leer und machen keinen Lärm.</summary>
         public void Haul()
         {
-            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Haul > 0 && !IsClosed(m.ZoneKey) && HasLoad(m.ZoneKey)))
+            foreach (var machine in _machines.Where(m => _chamber is null && _data.Machines[m.Key].Haul > 0 && !IsClosed(m.ZoneKey) && HasLoad(m.ZoneKey)))
             {
                 var def = _data.Machines[machine.Key];
                 var (value, crystals, hearts) = Load(machine.ZoneKey, def.Haul * SimTime.StepSeconds);
@@ -445,7 +520,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         /// <summary>Sammler holen heruntergefallenes Gold unter ihrer Zone, auch in der Evakuierung. Am Boden stört sie die geschlossene Hand nicht.</summary>
         public void Gather()
         {
-            foreach (var machine in _machines.Where(m => _data.Machines[m.Key].Gather > 0 && _fallen[m.ZoneKey] > 0))
+            foreach (var machine in _machines.Where(m => _chamber is null && _data.Machines[m.Key].Gather > 0 && _fallen[m.ZoneKey] > 0))
             {
                 var def = _data.Machines[machine.Key];
                 var amount = Math.Min(_fallen[machine.ZoneKey], def.Gather * SimTime.StepSeconds);
@@ -481,7 +556,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                     return cart; // Wartet vor der geschlossenen Hand.
                 }
 
-                var (value, crystals, hearts) = Load(zone, _data.Cart.Capacity);
+                var (value, crystals, hearts) = Load(zone, _data.Cart.Capacity * (zone == Chamber.Zone ? _data.Balance.Horn!.Richness : 1));
                 _events.Add(new CartLoaded(_tick, cart.Id, value));
                 return Leg(cart with { Load = value, Crystals = crystals, Hearts = hearts }, CartPhase.Returning, zone);
             }
@@ -490,7 +565,15 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             {
                 if (cart.Load > 0 || cart.Hearts > 0)
                 {
-                    _secured += cart.Load;
+                    if (cart.RouteZone == Chamber.Zone)
+                    {
+                        _chamber = _chamber! with { Carried = _chamber.Carried + cart.Load };
+                    }
+                    else
+                    {
+                        _secured += cart.Load;
+                    }
+
                     _securedCrystals += cart.Crystals;
                     _securedHearts += cart.Hearts;
                     _events.Add(new GoldSecured(_tick, cart.Id, cart.Load, cart.Crystals, cart.Hearts));
@@ -523,12 +606,20 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Phase = phase,
                 RouteZone = zone,
                 StartTick = _tick,
-                DueTick = _tick + SimTime.ToTicks(_data.CartSeconds[zone] / 2 / speed),
+                DueTick = _tick + SimTime.ToTicks((zone == Chamber.Zone ? _data.Balance.Horn!.CartSeconds : _data.CartSeconds[zone]) / 2 / speed),
             };
         }
 
         public void AdvanceGiant()
         {
+            if (_chamber is not null)
+            {
+                // Nach dem Horn schläft er nicht mehr. Sein Herz rast immer schneller, bis er steht.
+                var share = 1.0 / Math.Max(1, _evacuation!.EndTick - _tick);
+                _giant = _giant with { Unrest = Math.Min(99, _giant.Unrest + (99 - _giant.Unrest) * share), Breath = (_giant.Breath + SimTime.StepSeconds / 3) % 1 };
+                return;
+            }
+
             var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), RestOffsetAt(_tick) + _effects.Sum(e => e.Rest), _effects.Sum(e => e.PerTick));
             var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
             _effects.Clear();
@@ -665,6 +756,12 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Disturb(EndReason.Morning, _tick + SimTime.ToTicks(_data.Giant.Wake.StandUpSeconds));
             }
 
+            if (_chamber is { } chamber)
+            {
+                Flee(chamber);
+                return;
+            }
+
             if (_evacuation is { } evacuation && _tick >= evacuation.EndTick)
             {
                 var left = _unsecured.Values.Sum() + _crystals.Values.Sum() * _data.Balance.Crystals.Value + _carts.Sum(c => c.Load) + _fallen.Values.Sum();
@@ -674,6 +771,23 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 _result = new RunResult(evacuation.Reason, seconds, _secured, _dropped + left, left, _securedCrystals, bonus, _securedHearts);
                 _events.Add(new RunEnded(_tick, _result));
             }
+        }
+
+        /// <summary>Wer rechtzeitig draußen ist, behält das Gold aus der Herzkammer. Sonst bleibt nur, was vorher schon im Lager war.</summary>
+        private void Flee(Chamber chamber)
+        {
+            var caught = _tick >= _evacuation!.EndTick;
+            if (!caught && !(_tick >= chamber.LeaveTick))
+            {
+                return;
+            }
+
+            var carried = caught ? 0 : chamber.Carried;
+            var left = _unsecured.Where(z => z.Key != Chamber.Zone).Sum(z => z.Value) + _crystals.Values.Sum() * _data.Balance.Crystals.Value + _fallen.Values.Sum();
+            _secured += carried;
+            _result = new RunResult(EndReason.Horn, SimTime.ToSeconds(_tick), _secured, _dropped + left, left, _securedCrystals, 0, _securedHearts,
+                carried, caught ? null : SimTime.ToSeconds(_tick - chamber.StartTick), carried >= _data.Balance.Horn!.Goal);
+            _events.Add(new RunEnded(_tick, _result));
         }
 
         /// <summary>Der Riese wacht auf oder der Morgen kommt. Ein leiser Rückzug ist dann keiner mehr, länger als geplant dauert er nie.</summary>
@@ -717,11 +831,12 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 SecuredHearts = _securedHearts,
                 Fallen = _fallen,
                 ClosedZone = _giant.Hand.ClosedZone is { } shut && IsClosed(shut) ? shut : null,
-                Hidden = engine.Hidden(_giant.Turn.Turned),
+                Hidden = _chamber is null ? engine.Hidden(_giant.Turn.Turned) : [.. _unsecured.Keys.Where(z => z != Chamber.Zone)],
                 Owl = _owl,
                 Star = _star,
                 DawnDelay = _dawnDelay,
                 Evacuation = _evacuation,
+                Chamber = _chamber,
                 Result = _result,
             },
             _events);

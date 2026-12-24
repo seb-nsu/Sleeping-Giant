@@ -17,6 +17,9 @@ public sealed record UpgradeDefinition(
 /// <param name="Hearts">Herzsteine, nur im fertigen Spiel. Fehlen in älteren Spielständen.</param>
 /// <param name="Giants">Riesen, zu denen der Weg gekauft ist, ohne den ersten. Fehlen in älteren Spielständen.</param>
 /// <param name="Giant">Auf diesem Riesen spielt die nächste Nacht.</param>
+/// <param name="Horn">Das Horn ist gekauft. Fehlt wie die beiden nächsten in älteren Spielständen.</param>
+/// <param name="Won">Der Abspann war zu sehen.</param>
+/// <param name="Flight">Schnellste geschaffte Flucht in Sekunden, 0 ohne.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -33,7 +36,10 @@ public sealed record Profile(
     bool Climbed = false,
     int Hearts = 0,
     IReadOnlyList<string>? Giants = null,
-    string Giant = GameData.FirstGiant)
+    string Giant = GameData.FirstGiant,
+    bool Horn = false,
+    bool Won = false,
+    double Flight = 0)
 {
     /// <summary>Alle Riesen, auf denen er schon abbauen darf.</summary>
     public IEnumerable<string> OpenGiants() => (Giants ?? []).Prepend(GameData.FirstGiant);
@@ -84,7 +90,11 @@ public sealed record Profile(
     }
 
     public Profile WithResult(RunResult result) =>
-        this with { Gold = Gold + result.Secured, Hearts = Hearts + result.Hearts, Runs = Runs + 1, Best = Math.Max(Best, result.Secured) };
+        this with
+        {
+            Gold = Gold + result.Secured, Hearts = Hearts + result.Hearts, Runs = Runs + 1, Best = Math.Max(Best, result.Secured),
+            Won = Won || result.Won, Flight = result is { Won: true, FlightSeconds: { } flight } && (Flight == 0 || flight < Flight) ? flight : Flight,
+        };
 }
 
 public enum Offer
@@ -127,6 +137,7 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
         }
 
         return key == data.Balance.Finale.Key ? data.Balance.Finale.Cost
+            : key == data.Balance.Horn?.Key ? data.Balance.Horn.Cost
             : data.Tools.TryGetValue(key, out var tool) ? tool.Cost
             : Zone(key) is { } zone ? zone.Cost
             : Giant(key) is { } giant ? giant.Cost
@@ -134,7 +145,10 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
     }
 
     /// <summary>So viele Herzsteine kostet es zusätzlich zum Gold.</summary>
-    public int Hearts(string key) => key == data.Balance.Finale.Key ? data.Balance.Finale.Hearts : data.Upgrades.TryGetValue(key, out var upgrade) ? upgrade.Hearts : 0;
+    public int Hearts(string key) => key == data.Balance.Finale.Key ? data.Balance.Finale.Hearts : key == data.Balance.Horn?.Key ? data.Balance.Horn.Hearts : data.Upgrades.TryGetValue(key, out var upgrade) ? upgrade.Hearts : 0;
+
+    /// <summary>Was man vorher haben muss: ein anderes Upgrade, für das Horn den Weg zu seinem Riesen.</summary>
+    public string? Requires(string key) => key == data.Balance.Horn?.Key ? data.Balance.Horn.Giant : data.Upgrades.GetValueOrDefault(key)?.Requires;
 
     public Offer Check(Profile profile, string key)
     {
@@ -142,13 +156,14 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
         var full = key == data.Cart.Key ? profile.Carts >= limits.Carts
             : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
             : key == data.Balance.Finale.Key ? profile.Climbed
+            : key == data.Balance.Horn?.Key ? profile.Horn
             : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.OpenGiants().Contains(key) || profile.Upgrades.Contains(key);
         if (full)
         {
             return Offer.Owned;
         }
 
-        if (data.Upgrades.TryGetValue(key, out var upgrade) && upgrade.Requires is { } needed && !profile.Upgrades.Contains(needed))
+        if (Requires(key) is { } needed && !profile.Upgrades.Contains(needed) && !profile.OpenGiants().Contains(needed))
         {
             return Offer.Locked;
         }
@@ -172,6 +187,11 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
         if (key == data.Balance.Finale.Key)
         {
             return paid with { Climbed = true };
+        }
+
+        if (key == data.Balance.Horn?.Key)
+        {
+            return paid with { Horn = true };
         }
 
         if (data.Machines.ContainsKey(key))
@@ -202,7 +222,7 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
         var bought = profile.Upgrades.Aggregate(Tonight(profile).WithZones(OpenZones(profile)), (d, key) => d.With(data.Upgrades[key]));
         // Eine Laune, die es nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
         var mood = Tonight(profile).Moods.FirstOrDefault(m => m.Key == profile.Mood);
-        return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools));
+        return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools, profile.Horn));
     }
 
     /// <summary>Zonen vom Anfang, gekaufte und nach dem Kletterseil die, zu der es führt.</summary>

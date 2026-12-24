@@ -34,6 +34,12 @@ public sealed record Rolled(long Tick, bool Turned, string OnTop, IReadOnlyList<
 
 public sealed record ToolUsed(long Tick, string ToolKey) : RunEvent(Tick);
 
+/// <summary>Das Horn hat ihn geweckt, die Herzkammer geht auf.</summary>
+public sealed record HornBlown(long Tick) : RunEvent(Tick);
+
+/// <summary>Jemand hat in die geschlossene Herzkammer geschlagen, er wird schneller wach.</summary>
+public sealed record Startled(long Tick) : RunEvent(Tick);
+
 public sealed record EvacuationStarted(long Tick, EndReason Reason, long EndTick) : RunEvent(Tick);
 
 public sealed record RunEnded(long Tick, RunResult Result) : RunEvent(Tick);

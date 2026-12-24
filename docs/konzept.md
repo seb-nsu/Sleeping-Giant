@@ -415,7 +415,8 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Fertiges Spiel (eingebaut am 24.12.2026) | Zonen Ohr, Bart, Augen und Herz auf Brom |
 | Fertiges Spiel (eingebaut am 24.12.2026) | Ilse mit der Zone Zopf |
 | Fertiges Spiel (eingebaut am 24.12.2026) | Orm mit der Zone Rücken, Umdrehen, Kissen und Wachposten |
-| Fertiges Spiel | gemeinsames Finale, zuletzt der Abspann |
+| Fertiges Spiel (eingebaut am 24.12.2026) | Finale mit Horn, Herzkammer und Flucht, Abspann, Bestzeit |
+| Fertiges Spiel | Herausforderungen mit festen Startwerten und Bestenliste auf diesem Rechner, online erst nach der Veröffentlichung |
 | Demo, Lizenzen (eingebaut am 24.12.2026) | Ton-Modelle in der Lizenzliste |
 | Vor dem Verkauf | Sebastian registriert sich bei Stability AI. Das verlangt die Community License (Abschnitt III) bei kommerzieller Nutzung |
 | Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |

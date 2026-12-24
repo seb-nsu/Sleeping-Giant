@@ -1,7 +1,7 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg]
-// „zonen“, „riesen“ und „weg“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale]
+// „zonen“, „riesen“, „weg“ und „finale“ sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
 using GiantCore.Random;
@@ -168,6 +168,11 @@ if (only is "" or "voll" or "riesen")
     MeasureGiants();
 }
 
+if (only is "" or "voll" or "finale")
+{
+    MeasureFinale();
+}
+
 if (only is "" or "voll" or "weg")
 {
     MeasureWay();
@@ -329,6 +334,65 @@ void MeasureGiants()
     }
 }
 
+// Das Horn: Wer im Takt schlägt und rechtzeitig geht, schafft es mit guter Ausrüstung meistens. Wer nur draufhält, nicht.
+void MeasureFinale()
+{
+    var data = GameData.LoadAll(name => File.ReadAllText(Path.Combine(folder, name)), true)["orm"];
+    var rule = data.Balance.Horn!;
+    Console.WriteLine("\n| Wagen | Ladung | Spieler | Flucht mit Sekunden Rest | geschafft | Gold aus der Kammer | Zeit |\n|---:|---:|---|---:|---:|---:|---:|");
+    foreach (var (carts, capacity) in new[] { (5, 1.0), (7, 1.5), (9, 2.0) })
+    {
+        var engine = new RunEngine(data with { Cart = data.Cart with { Capacity = data.Cart.Capacity * capacity } }, new Loadout(data.Balance.Reference.Machines, carts, [], true));
+        // Reaktion in Sekunden mit Streuung. Der Mutige geht erst knapp vor Schluss und schätzt die Zeit nur.
+        foreach (var (name, slow, margin) in new[] { ("sicher", 0.35, 14.0), ("mutig", 0.35, 9), ("langsam", 0.8, 14), ("hält drauf", -1, 14) })
+        {
+            var results = Enumerable.Range(0, runs).AsParallel().Select(i => Horn(engine, (ulong)i, slow, margin)).ToArray();
+            var won = results.Average(r => r.Won ? 1.0 : 0);
+            Console.WriteLine($"| {carts} | {engine.Data.Cart.Capacity:0} | {name} | {margin:0} | {100 * won:0} % | {results.Average(r => r.Chamber):0} | {results.Average(r => r.FlightSeconds ?? 0):0} s |");
+            if (carts == 7)
+            {
+                var (least, most) = name switch { "sicher" => (0.7, 1.0), "mutig" => (0.7, 1.0), "langsam" => (0.25, 1.0), _ => (0.0, 0.05) };
+                Goal(won >= least && won <= most, $"{name} schafft das Finale in {100 * won:0} % (Ziel {100 * least:0} bis {100 * most:0} %)");
+            }
+        }
+    }
+
+    RunResult Horn(RunEngine engine, ulong seed, double slow, double margin)
+    {
+        var state = engine.Start(seed, false);
+        state = engine.Step(state, [new BlowHorn(0)]).State;
+        double Off(string what, double size, long at) => StableHash.Range(seed, at, what, -size, size);
+        var (digs, turn) = (false, 0L);
+        var leave = margin + Off("bot.margin", 4, 0);
+        while (state.Result is null)
+        {
+            var chamber = state.Chamber!;
+            if (chamber.Open != digs && turn == 0)
+            {
+                turn = state.Tick + SimTime.ToTicks(Math.Max(0.1, slow + Off("bot.slow", 0.25, state.Tick)));
+            }
+
+            if (turn > 0 && state.Tick >= turn)
+            {
+                (digs, turn) = (chamber.Open, 0);
+            }
+
+            var left = SimTime.ToSeconds(state.Evacuation!.EndTick - state.Tick);
+            state = engine.Step(state, chamber.LeaveTick is null && left <= leave ? [new Retreat(state.Tick)] : digs || slow < 0 ? [new Dig(state.Tick, Chamber.Zone)] : []).State;
+        }
+
+        return state.Result;
+    }
+
+    void Goal(bool ok, string message)
+    {
+        if (!ok)
+        {
+            failed.Add($"Finale: {message}");
+        }
+    }
+}
+
 // Der ganze Weg im fertigen Spiel, bis alles gekauft ist, mit dem Kletterseil unterwegs.
 void MeasureWay()
 {
@@ -336,7 +400,7 @@ void MeasureWay()
     var data = giants[GameData.FirstGiant];
     // Der ganze Weg: nach jeder Nacht das Billigste, zuletzt das Kletterseil. Workshop-Zeit wie im Rechenmodell.
     var full = new Workshop(data, giants);
-    var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Concat(data.Balance.Giants.Select(g => g.Key)).Append(data.Balance.Finale.Key).ToArray();
+    var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Concat(data.Balance.Giants.Select(g => g.Key)).Append(data.Balance.Finale.Key).Append(data.Balance.Horn!.Key).ToArray();
     Console.WriteLine("\n| Spieler | Ilse ab Nacht | Orm ab Nacht | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|---:|---:|");
     foreach (var (name, plan) in new[] { ("mutig", new Plan(65, true, true, 600, Potion: 480, Feather: 250, Hunt: 3)), ("vorsichtig", new Plan(50, true, true, 600, Potion: 480, Feather: 250, Hunt: 2)) })
     {
