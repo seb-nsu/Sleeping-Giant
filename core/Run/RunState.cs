@@ -26,6 +26,7 @@ public sealed record RunResult(EndReason Reason, double Seconds, double Secured,
 /// <summary>
 /// Vollständiger Zustand eines Laufs. Unveränderlich. <see cref="Tick"/> ist der nächste zu rechnende Schritt.
 /// <see cref="Unsecured"/> ist das lose Gold je Zone, <see cref="Crystals"/> die losen Kristalle.
+/// <see cref="DawnDelay"/> sind die Schritte, um die sich der leichte Morgenschlaf verschoben hat.
 /// </summary>
 public sealed record RunState(
     ulong Seed,
@@ -44,6 +45,9 @@ public sealed record RunState(
     double Secured,
     double SecuredCrystals,
     double Dropped,
+    Owl? Owl,
+    FallingStar? Star,
+    long DawnDelay,
     Evacuation? Evacuation,
     RunResult? Result);
 

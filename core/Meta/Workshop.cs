@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using GiantCore.Random;
 using SleepingGiant.Core.Run;
 
 namespace SleepingGiant.Core.Meta;
@@ -11,6 +12,7 @@ public sealed record UpgradeDefinition(
 /// <summary>Was der Spieler dauerhaft besitzt. Unveränderlich, jede Änderung ergibt ein neues Profil.</summary>
 /// <param name="LastNight">Aufstellung der letzten Nacht, null vor der ersten.</param>
 /// <param name="Hints">Schlüssel der Einführungstexte, die schon zu sehen waren. Jeder erscheint nur einmal.</param>
+/// <param name="Mood">Laune der nächsten Nacht, null heißt wie immer.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -22,9 +24,10 @@ public sealed record Profile(
     IReadOnlyList<string> Upgrades,
     IReadOnlyList<string> Zones,
     Layout? LastNight,
-    IReadOnlyList<string> Hints)
+    IReadOnlyList<string> Hints,
+    string? Mood)
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -51,6 +54,11 @@ public sealed record Profile(
             {
                 // Fassung 3 kennt die letzte Aufstellung und die gezeigten Einführungstexte.
                 (older["version"], older["lastNight"], older["hints"]) = (3, null, new JsonArray());
+            }
+
+            if (node is JsonObject oldest && oldest["version"]?.GetValue<int>() == 3)
+            {
+                (oldest["version"], oldest["mood"]) = (4, null); // Fassung 4 kennt die Laune der nächsten Nacht.
             }
 
             var profile = node.Deserialize<Profile>(Json);
@@ -84,7 +92,7 @@ public enum Offer
 public sealed class Workshop(GameData data)
 {
     public Profile NewProfile() => new(
-        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], [], null, []);
+        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], [], null, [], null);
 
     public double Price(Profile profile, string key)
     {
@@ -146,10 +154,21 @@ public sealed class Workshop(GameData data)
             : paid with { Upgrades = [.. paid.Upgrades, key] };
     }
 
+    /// <summary>Würfelt die Laune der nächsten Nacht, nie zweimal dieselbe. Die ersten zwei Nächte haben keine, damit man den Riesen erst kennenlernt.</summary>
+    public Profile WithNextMood(Profile profile, ulong seed)
+    {
+        var moods = data.Moods.Where(m => m.Key != profile.Mood).ToArray();
+        return profile with { Mood = profile.Runs < 2 || moods.Length == 0 ? null : moods[(int)(StableHash.Unit(seed, profile.Runs, "mood") * moods.Length)].Key };
+    }
+
     /// <summary>Spieldaten mit allen gekauften Upgrades und die Ausstattung für den nächsten Lauf.</summary>
-    public RunEngine Prepare(Profile profile) => new(
-        profile.Upgrades.Aggregate(data.WithZones([.. data.Balance.Zones, .. profile.Zones]), (d, key) => d.With(data.Upgrades[key])),
-        new Loadout(profile.Machines, profile.Carts, profile.Tools));
+    public RunEngine Prepare(Profile profile)
+    {
+        var bought = profile.Upgrades.Aggregate(data.WithZones([.. data.Balance.Zones, .. profile.Zones]), (d, key) => d.With(data.Upgrades[key]));
+        // Eine Laune, die es nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
+        var mood = data.Moods.FirstOrDefault(m => m.Key == profile.Mood);
+        return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools));
+    }
 
     private ZoneOffer? Zone(string key) => data.Balance.ZoneOffers.FirstOrDefault(z => z.Key == key);
 

@@ -1,6 +1,7 @@
 using GiantCore;
 using GiantCore.Motion;
 using GiantCore.Noise;
+using GiantCore.Random;
 using GiantCore.Sleep;
 using SleepingGiant.Core.Mining;
 using SleepingGiant.Core.Tools;
@@ -34,6 +35,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         0,
         0,
         null,
+        null,
+        0,
+        null,
         null);
 
     /// <summary>Wie viele Maschinen dieser Art noch gesetzt werden können.</summary>
@@ -57,6 +61,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             work.Apply(command);
         }
 
+        work.AdvanceNight();
         work.Mine();
         work.DriveCarts();
         work.Haul();
@@ -85,6 +90,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private double _secured = state.Secured;
         private double _securedCrystals = state.SecuredCrystals;
         private double _dropped = state.Dropped;
+        private Owl? _owl = state.Owl;
+        private FallingStar? _star = state.Star;
+        private long _dawnDelay = state.DawnDelay;
         private Evacuation? _evacuation = state.Evacuation;
         private RunResult? _result;
         private string? _digZone;
@@ -99,6 +107,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Dig c => StartDigging(c),
                 SendCart c => Send(c),
                 UseTool c => Use(c),
+                ShooOwl => TryShoo(),
                 Retreat => TryRetreat(),
                 _ => false,
             };
@@ -196,9 +205,89 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             var ticks = tool.Seconds > 0 ? SimTime.ToTicks(tool.Seconds) : 1;
             _toolsUsed[c.ToolKey] = _toolsUsed.GetValueOrDefault(c.ToolKey) + 1;
             _effects.Add(new ToolEffect(c.ToolKey, tool.Unrest / ticks, ticks));
+            _dawnDelay += tool.DawnDelay > 0 ? SimTime.ToTicks(tool.DawnDelay) : 0;
+            if (tool.VeinSeconds > 0)
+            {
+                // Dort, wo gerade am meisten abgebaut wird, sonst in der ersten Zone.
+                Reveal(_unsecured.Keys.MaxBy(z => _machines.Where(m => m.On && m.ZoneKey == z).Sum(m => _data.Machines[m.Key].Yield))!, tool.VeinSeconds, true);
+            }
+
             _events.Add(new ToolUsed(_tick, c.ToolKey));
             return true;
         }
+
+        private bool TryShoo()
+        {
+            if (_owl is null)
+            {
+                return false;
+            }
+
+            _events.Add(new OwlLeft(_tick, _owl.ZoneKey));
+            _owl = null;
+            return true;
+        }
+
+        /// <summary>Eule, Sternschnuppe und Reden im Schlaf. Beim Abzug ist damit Schluss.</summary>
+        public void AdvanceNight()
+        {
+            var rule = _data.Balance.Night;
+            if (_evacuation is not null)
+            {
+                TryShoo();
+                _star = null;
+                return;
+            }
+
+            if (_owl is { } owl && _tick >= owl.NextTick)
+            {
+                if (owl.HootsLeft == 0)
+                {
+                    TryShoo();
+                }
+                else
+                {
+                    _owl = owl with { NextTick = _tick + SimTime.ToTicks(rule.Owl.HootEverySeconds), HootsLeft = owl.HootsLeft - 1 };
+                    _effects.Add(new ToolEffect("eule", rule.Owl.Unrest / SimTime.TicksPerSecond, SimTime.TicksPerSecond));
+                    _events.Add(new OwlHooted(_tick, owl.ZoneKey));
+                }
+            }
+
+            if (_star is { } star && _tick >= star.DueTick)
+            {
+                _star = null;
+                Reveal(star.ZoneKey, rule.Star.VeinSeconds, true);
+            }
+
+            var zones = _data.Giant.Zones;
+            var zone = zones[(int)(StableHash.Unit(state.Seed, _tick, "night.zone") * zones.Count)].Key;
+            switch (state.IsFirstRun ? null : rule.StartsAt(state.Seed, _tick))
+            {
+                case NightEventKind.Owl:
+                    _owl = new Owl(zone, _tick + SimTime.ToTicks(rule.Owl.ArriveSeconds), rule.Owl.Hoots);
+                    _events.Add(new OwlCame(_tick, zone, _owl.NextTick));
+                    break;
+                case NightEventKind.Star:
+                    _star = new FallingStar(zone, _tick + SimTime.ToTicks(rule.Star.FallSeconds));
+                    _events.Add(new StarFell(_tick, zone, _star.DueTick));
+                    break;
+                case NightEventKind.Talk:
+                    _events.Add(new SleepTalk(_tick, RestAt(_tick + SimTime.ToTicks(rule.TalkAheadSeconds)) > RestAt(_tick)));
+                    break;
+            }
+        }
+
+        private void Reveal(string zone, double seconds, bool crystal)
+        {
+            var vein = new Vein(++_veinsRevealed, zone, _tick + SimTime.ToTicks(seconds), crystal);
+            _veins.Add(vein);
+            _events.Add(new VeinRevealed(_tick, vein));
+        }
+
+        private double RestAt(long tick) => _data.Giant.Cycle.RestAt(tick) + RestOffsetAt(tick);
+
+        private double RestOffsetAt(long tick) => (state.IsFirstRun ? _data.Balance.FirstRun.RestOffsetAt(tick) : 0)
+            + _data.Balance.Dawn.RestOffsetAt(tick - _dawnDelay, _data.Balance.RunSeconds);
 
         private bool TryRetreat()
         {
@@ -234,9 +323,15 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
             void Work(string zone, double yield, double noise)
             {
-                var amount = yield * factor * (_veins.Any(v => v.ZoneKey == zone) ? _data.Balance.Vein.Yield : 1);
-                _crystals[zone] += amount * share;
-                _unsecured[zone] += amount * (1 - share);
+                var amount = yield * factor * (_veins.Any(v => v.ZoneKey == zone && !v.IsCrystal) ? _data.Balance.Vein.Yield : 1);
+                var here = Math.Min(1, share * _data.ZoneCrystals[zone]);
+                if (_veins.Any(v => v.ZoneKey == zone && v.IsCrystal))
+                {
+                    here = Math.Max(here, _data.Balance.Crystals.VeinShare);
+                }
+
+                _crystals[zone] += amount * here;
+                _unsecured[zone] += amount * (1 - here);
                 _noise.Add(new NoiseSource(zone, noise));
             }
         }
@@ -335,8 +430,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         public void AdvanceGiant()
         {
-            var offset = (state.IsFirstRun ? _data.Balance.FirstRun.RestOffsetAt(_tick) : 0) + _data.Balance.Dawn.RestOffsetAt(_tick, _data.Balance.RunSeconds);
-            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), offset, _effects.Sum(e => e.PerTick));
+            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), RestOffsetAt(_tick), _effects.Sum(e => e.PerTick));
             var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
             _effects.Clear();
             _effects.AddRange(running);
@@ -376,9 +470,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
             if (_evacuation is null)
             {
-                var vein = new Vein(++_veinsRevealed, zone, _tick + SimTime.ToTicks(_data.Balance.Vein.Seconds));
-                _veins.Add(vein);
-                _events.Add(new VeinRevealed(_tick, vein));
+                Reveal(zone, _data.Balance.Vein.Seconds, false);
             }
         }
 
@@ -437,6 +529,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Secured = _secured,
                 SecuredCrystals = _securedCrystals,
                 Dropped = _dropped,
+                Owl = _owl,
+                Star = _star,
+                DawnDelay = _dawnDelay,
                 Evacuation = _evacuation,
                 Result = _result,
             },

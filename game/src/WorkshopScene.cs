@@ -36,8 +36,15 @@ public partial class WorkshopScene : Control
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _gold.CustomMinimumSize = new Vector2(100, 0);
         _gold.HorizontalAlignment = HorizontalAlignment.Right;
+        // Zwischen Titel und Gold hängt der Zettel mit der Laune der nächsten Nacht.
+        var tonight = Style.Text("TONIGHT", 15, new Color(0.45f, 0.22f, 0.12f));
+        var mood = Style.Text($"NOTE_LAUNE_{Session.Profile.Mood?.ToUpperInvariant()}", 20, Style.Ink);
+        tonight.HorizontalAlignment = mood.HorizontalAlignment = HorizontalAlignment.Center;
+        var news = Style.Panel("pergament", 16, 10, Style.Row<VBoxContainer>(0, tonight, mood));
+        (news.SizeFlagsVertical, news.Visible) = (SizeFlags.ShrinkCenter, Session.Data.Moods.Any(m => m.Key == Session.Profile.Mood));
+        var space = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         // Titel und Gold liegen über dem Bild und nehmen den Regalen keinen Platz weg.
-        var head = Style.Row<HBoxContainer>(12, title, Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(10, _gold, Style.Icon("symbol_gold", 72))));
+        var head = Style.Row<HBoxContainer>(12, title, news, space, Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(10, _gold, Style.Icon("symbol_gold", 72))));
         AddChild(head);
         head.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide, LayoutPresetMode.Minsize, 16);
 

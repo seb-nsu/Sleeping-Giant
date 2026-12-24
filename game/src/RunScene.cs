@@ -20,14 +20,15 @@ public partial class RunScene : Node3D
     // Neigung der Kamera und ihr Abstand, dazu die Bildhöhe in Metern: am Anfang, ganz nah und ganz Brom.
     private const float Pitch = -14, Distance = 20, NormalSize = 5.2f, NearSize = 3.6f, FarSize = 10;
 
-    // So weit ist die Welt links und rechts zu sehen.
     // So lange hält man für den Rückzug, damit ein Versehen nicht die Nacht beendet.
     private const float HoldSeconds = 0.5f;
 
+    // So weit ist die Welt links und rechts zu sehen.
     private const float WorldLeft = -10.5f, WorldRight = 9.5f;
 
     private readonly GiantView _giant = new();
     private readonly MineView _mine = new();
+    private readonly NightView _night = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
     private readonly CanvasLayer _pixels = Look.Pixels();
@@ -59,19 +60,32 @@ public partial class RunScene : Node3D
         BuildWorld();
         AddChild(_giant);
         AddChild(_mine);
+        AddChild(_night);
         AddChild(_audio);
         AddChild(_hud);
         _mine.Setup(_giant, _state);
+        _night.Setup(_giant, _mine, _engine.Data.Balance.Night);
         _mine.BucketArrived += _audio.Coin;
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
         _hud.EyeCamera.LookAt(_giant.EyePosition);
         _hud.ToolPressed += Select;
         _hud.RepeatPressed += Repeat;
-        _hud.NoteShown += key => Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, key] });
+        _hud.NoteShown += key =>
+        {
+            // Launen und Gemurmel kommen immer wieder, nur die Einführung merkt sich der Spielstand.
+            if (!key.Contains('_'))
+            {
+                Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, key] });
+            }
+        };
         _hud.ContinuePressed += GoToWorkshop;
         _hud.PausePressed += () => _options.Toggle();
         _hud.PlacePressed += place => _viewX = PlaceCenter(place).X;
         Explain("start");
+        if (Session.Profile.Mood is { } mood && _engine.Data.Moods.Any(m => m.Key == mood))
+        {
+            _hud.Note($"laune_{mood}");
+        }
     }
 
     public override void _Process(double delta)
@@ -106,6 +120,7 @@ public partial class RunScene : Node3D
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
         _giant.Animate((float)delta, unrest, (float)breath, awake);
         _mine.Show(_state, (float)fraction, (float)delta);
+        _night.Show(_state, (float)delta);
         Music.Play(this, _state.Result is null ? _state.Giant.PhaseKey : null);
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
@@ -120,7 +135,8 @@ public partial class RunScene : Node3D
         var t = Time.GetTicksMsec() / 1000f;
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
-        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse);
+        _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse,
+            () => _night.OwlPosition is { } owl ? _camera.UnprojectPosition(owl) : null);
     }
 
     /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
@@ -236,7 +252,7 @@ public partial class RunScene : Node3D
         return x < 0.02f ? -1 : x > 0.98f ? 1 : 0;
     }
 
-    private bool Alert(string place) => _state.Veins.Any(v => v.ZoneKey == place)
+    private bool Alert(string place) => _state.Veins.Any(v => v.ZoneKey == place) || _state.Owl?.ZoneKey == place || _state.Star?.ZoneKey == place
         || _state.Giant.Omens.Any(o => o.Kind == OmenKind.Twitch && o.ZoneKey == place);
 
     /// <summary>Gamepad: Der Stick bewegt einen Zeiger, über Wagen und Maschinen läuft er langsamer.</summary>
@@ -281,6 +297,22 @@ public partial class RunScene : Node3D
                 break;
             case GiantDid { Event: PhaseChanged { To: "traum" } } when _state.Evacuation is null:
                 Explain("traum");
+                break;
+            case OwlCame:
+                Explain("eule");
+                break;
+            case OwlHooted:
+                _night.Hoot();
+                _audio.Hoot();
+                break;
+            case StarFell:
+                _audio.Star();
+                Explain("stern");
+                break;
+            case SleepTalk talk:
+                _audio.Mumble();
+                Explain("rede");
+                _hud.Note(talk.Restless ? "rede_unruhig" : "rede_ruhig");
                 break;
             case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.Dream } }:
                 _audio.Sigh();
@@ -505,6 +537,12 @@ public partial class RunScene : Node3D
         if (_state.Result is not null)
         {
             _hud.ResultVisible = true; // Überspringt das Aufstehen.
+            return;
+        }
+
+        if (_state.Owl is not null && _night.OwlPosition is { } owl && _camera.UnprojectPosition(owl).DistanceTo(at) < 34)
+        {
+            _commands.Add(new ShooOwl(_state.Tick));
             return;
         }
 

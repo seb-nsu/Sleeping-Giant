@@ -215,7 +215,7 @@ public partial class Hud : CanvasLayer
 
         // Ist sein Gesicht im Bild, braucht es das zweite Fenster nicht.
         // Beim Text über seine Augen zeigt es sie, falls sie nicht im Bild sind.
-        _eyeFrame.Visible = (state.Evacuation is not null || _shownNote == "traum") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
+        _eyeFrame.Visible = (state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
     }
 
     /// <summary>

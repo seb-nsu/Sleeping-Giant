@@ -13,8 +13,8 @@ namespace SleepingGiant;
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
-/// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause
+/// --laune=vollmond (Laune der Nacht), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause|eule|stern|kristallader
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
@@ -32,6 +32,7 @@ public sealed class TestRun
     private readonly bool _pad;
     private readonly bool _lastNight;
     private readonly double _retreatAt;
+    private readonly string? _mood;
     private const int StepCount = 21;
     private int _workshopFrame;
     private Vector2 _pointerBefore;
@@ -39,7 +40,8 @@ public sealed class TestRun
     private bool _paused;
     private int _wait = 3;
     private int _step;
-    private long _nextStep, _repeatTick;
+    private long _nextStep, _repeatTick, _shooTick;
+    private bool _owlWait;
 
     private TestRun(string[] args)
     {
@@ -53,6 +55,7 @@ public sealed class TestRun
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
         _lastNight = args.Contains("--letzte-nacht");
+        _mood = Value("laune");
         _retreatAt = Number("rueckzug", -1);
         HidesHud = args.Contains("--ohne-leiste");
         _picture = Value("bild");
@@ -64,7 +67,7 @@ public sealed class TestRun
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
     public double SpeedFor(RunState state) =>
-        _clicks ? state.Evacuation is null ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
+        _clicks ? state.Evacuation is null && !(_owlWait && state.Owl is null) ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
 
     /// <summary>Bildmitte und Bildhöhe in Metern für Fotos, z. B. --ansicht=-5,5.2. Ohne Angabe null.</summary>
     public (float X, float Size)? View => _view?.Split(',') is [var x, var size]
@@ -86,7 +89,8 @@ public sealed class TestRun
             Gold = 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
             LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
-            Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht"] : [],
+            Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht", "rede"] : [],
+            Mood = _mood,
         };
     }
 
@@ -145,7 +149,7 @@ public sealed class TestRun
 
     /// <summary>Bedienung prüfen: jeder Schritt löst ein Eingabeereignis aus, eine halbe Sekunde Spielzeit später
     /// muss es gewirkt haben. Gezählt wird in Spielschritten, damit die Bildrate keine Rolle spielt.</summary>
-    public void Clicks(Node scene, RunState state, Func<string, Vector2> zone, Func<int, Vector2> machine, Func<string, Vector2> edge, Vector2 pointer)
+    public void Clicks(Node scene, RunState state, Func<string, Vector2> zone, Func<int, Vector2> machine, Func<string, Vector2> edge, Vector2 pointer, Func<Vector2?> owl)
     {
         if (!_clicks)
         {
@@ -165,9 +169,26 @@ public sealed class TestRun
             {
                 var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
                 var repeated = state.Machines is [{ Key: "bohrer", ZoneKey: "brustkorb", On: true }];
-                GD.Print(!bought ? "ERROR: Klick-Test: Kauf in der Werkstatt" : !repeated ? "ERROR: Klick-Test: T wiederholt die letzte Nacht nicht" : "Klick-Test bestanden");
-                Music.Quit(scene, bought && repeated ? 0 : 1);
                 _repeatTick = long.MaxValue;
+                _owlWait = true; // Im Schnelllauf bis zur ersten Eule, die ein Klick verscheuchen muss.
+                if (!bought || !repeated)
+                {
+                    End(!bought ? "Kauf in der Werkstatt" : "T wiederholt die letzte Nacht nicht");
+                }
+            }
+            else if (_owlWait && _shooTick == 0 && state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots && owl() is { } perch)
+            {
+                _shooTick = state.Tick + 5;
+                Mouse(scene, perch, true);
+                Mouse(scene, perch, false);
+            }
+            else if (_owlWait && _shooTick > 0 && state.Tick >= _shooTick)
+            {
+                End(state.Owl is null ? null : "Klick verscheucht die Eule nicht");
+            }
+            else if (_owlWait && state.Evacuation is not null)
+            {
+                End("keine Eule in der ganzen Nacht");
             }
 
             return;
@@ -223,6 +244,14 @@ public sealed class TestRun
 
         _nextStep = state.Tick + 5;
 
+        void End(string? problem)
+        {
+            _owlWait = false;
+            _shooTick = long.MaxValue;
+            GD.Print(problem is null ? "Klick-Test bestanden" : $"ERROR: Klick-Test: {problem}");
+            Music.Quit(scene, problem is null ? 0 : 1);
+        }
+
         // Während der Pause zählen keine Spielschritte, deshalb kommt das zweite Escape über einen Zeitgeber.
         void Pause()
         {
@@ -267,6 +296,9 @@ public sealed class TestRun
             "evakuierung" => state.Evacuation is { } e && state.Tick > e.EndTick - 40,
             "aufstehen" => standing >= _pictureAfter,
             "ende" => finished,
+            "eule" => state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots,
+            "stern" => state.Star is { } s && state.Tick > s.DueTick - 14,
+            "kristallader" => state.Veins.Any(v => v.IsCrystal && v.EndTick - state.Tick < 270),
             _ => state.Tick >= _pictureAfter * 10,
         };
         if (_filmStep > 0 && standing >= _film * _filmStep)

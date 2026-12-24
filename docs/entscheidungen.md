@@ -157,3 +157,20 @@ Wo es vom Konzept abweicht, gilt dieser Abschnitt.
 | Bedienung | R (Gamepad: rechter Stick gedrückt) schaltet alle Bohrer. T (linker Stick gedrückt) stellt auf wie letzte Nacht. Rückzug: eine halbe Sekunde halten | Weniger Klicks, kein Rückzug aus Versehen. |
 | Abrechnung | zeigt Kristalle und Bonus. Verlorenes klein, und nur, was am Ende auf Brom lag | Der Verlust stand im Vordergrund. |
 | Spielstand | Fassung 3 merkt sich Aufstellung und gezeigte Sätze, ältere Stände werden übernommen | |
+
+## 24.12.2026, Abwechslung in den Nächten
+
+Sebastian zu Launen und Ereignissen: „ja nehme es mit auf und baue dann weiter“. Alle Zahlen sind \[Startwert\].
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Launen | ab der dritten Nacht eine je Nacht, nie zweimal dieselbe hintereinander. Sie steht in der Werkstatt und zu Beginn der Nacht. „Zu viel gegessen“: lange, tiefere Zyklen, halb so viele Traumstöße. „Vollmond“: 2,5-mal so viele Traumstöße, 1,4-fache Kristalle. „Erkältet“: Der Atem stockt die ganze Nacht | Jede Nacht soll sich anders lesen. Die ersten zwei bleiben zum Kennenlernen. |
+| Ereignisse | ab Sekunde 75 eines je 120 Sekunden, nie zweimal dasselbe hintereinander, nicht in der allerersten Nacht | Zufall, der vorher zu sehen ist und eine Entscheidung verlangt. |
+| Eule | fliegt drei Sekunden an, ruft dreimal, jeder Ruf bringt 8 Unruhe. Ein Klick verscheucht sie | Wer in den Traum will, lässt sie rufen. |
+| Sternschnuppe | schlägt nach drei Sekunden ein und legt 25 Sekunden eine Kristallader frei | Es lohnt sich, Maschinen umzustellen. |
+| Reden im Schlaf | sagt, ob sein Schlaf in den nächsten 40 Sekunden leichter oder tiefer wird. Der Hinweis stimmt immer | Hilft beim Lesen. |
+| Kristallader | mindestens 60 % des Abbaus dort sind Kristall, in jeder Schlafphase. Die Menge steigt nicht | Unterscheidet sie von der Goldader nach dem Zucken. |
+| Glocke | öffnet zusätzlich 30 statt 25 Sekunden eine Kristallader, wo am meisten gebohrt wird | Mit 25 Sekunden und halbem Kristallanteil lag sie im Simulator bei nur 4 bis 8 %. |
+| Spieluhr | beruhigt wie bisher und schiebt den leichten Morgenschlaf um 45 Sekunden hinaus | Sie ist die Rettung. Mehr Ertrag bringt sie dem Bot kaum, siehe Bericht. |
+| Hand und Bein | 1,5-fache Kristalle | Der weite Weg und die schließende Hand sollen sich lohnen. |
+| Spielstand | Fassung 4 merkt sich die Laune der nächsten Nacht, ältere Stände werden übernommen | |

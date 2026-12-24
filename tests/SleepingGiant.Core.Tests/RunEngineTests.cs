@@ -15,10 +15,14 @@ public class RunEngineTests
 
     private static Loadout Reference => new(Data.Balance.Reference.Machines, Data.Balance.Reference.Carts, ["glocke", "spieluhr"]);
 
-    /// <summary>Ohne Träume, ohne Atemtakt, ohne leichteren Morgenschlaf und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
+    /// <summary>Dieselben Daten ohne Eule, Sternschnuppe und Reden im Schlaf.</summary>
+    private static GameData WithoutNightEvents(GameData data) =>
+        data with { Balance = data.Balance with { Night = data.Balance.Night with { FromSeconds = 1e6 } } };
+
+    /// <summary>Ohne Träume, ohne Atemtakt, ohne leichteren Morgenschlaf, ohne Ereignisse der Nacht und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
     private static RunEngine Calm(double rest = 10)
     {
-        var data = Data;
+        var data = WithoutNightEvents(Data);
         return new RunEngine(data with
         {
             Balance = data.Balance with { ExhaleSpeed = 1, Dawn = data.Balance.Dawn with { RestRise = 0 } },
@@ -154,7 +158,7 @@ public class RunEngineTests
     [InlineData(3UL)]
     public void Run_Greedy_KeepsEveryMachineAndLosesNoGoldUnaccounted(ulong seed)
     {
-        var engine = new RunEngine(Data, Reference);
+        var engine = new RunEngine(WithoutNightEvents(Data), Reference);
         double mined = 0;
         RunState? last = null;
         var (state, events) = Play(engine, engine.Start(seed, false), 8000, s =>
@@ -320,6 +324,118 @@ public class RunEngineTests
         Assert.Empty(after.Effects);
         // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 25 nur rund 18 an.
         Assert.InRange(after.Giant.Unrest, 40.5, 43);
+    }
+
+    /// <summary>Bohrer auf der Schulter, damit klar ist, wo am meisten gearbeitet wird. Der Riese schläft tief.</summary>
+    [Fact]
+    public void Bell_OpensACrystalVeinWhereTheDrillsAre()
+    {
+        var engine = Calm();
+        var (state, events) = Play(engine, engine.Start(1, false), 2, s => s.Tick == 0
+            ? [new PlaceMachine(0, "bohrer", "schulter"), new UseTool(0, "glocke")] : []);
+        var vein = Assert.Single(events.OfType<VeinRevealed>()).Vein;
+        Assert.Equal(("schulter", true, 300), (vein.ZoneKey, vein.IsCrystal, vein.EndTick));
+        // 4 Gold/s ohne doppelten Ertrag, aber 60 % davon sind Kristalle, auch ganz am Anfang der Nacht.
+        Assert.Equal((0.48, 0.32), (Math.Round(state.Crystals["schulter"], 6), Math.Round(state.Unsecured["schulter"], 6)));
+    }
+
+    [Fact]
+    public void MusicBox_DelaysTheLightSleepBeforeDawn()
+    {
+        double UnrestAt620(bool box)
+        {
+            var data = Calm(20).Data;
+            var engine = new RunEngine(data with { Balance = data.Balance with { Dawn = new DawnRule(480, 40) } }, Reference);
+            return Play(engine, engine.Start(1, false), 6200, s => box && s.Tick == 3000 ? [new UseTool(3000, "spieluhr")] : []).State.Giant.Unrest;
+        }
+
+        // 45 Sekunden später sind bei 40 Punkten in 240 Sekunden 7,5 Punkte weniger.
+        Assert.Equal(7.5, UnrestAt620(false) - UnrestAt620(true), 1);
+    }
+
+    [Theory]
+    [InlineData("brustkorb", 0.25)]
+    [InlineData("hand", 0.375)]
+    public void Crystals_AreMorePlentifulInTheHand(string zone, double share)
+    {
+        var (deep, _) = Deep(70, 3600);
+        var engine = new RunEngine(deep.Data.WithZones(["brustkorb", "schulter", "hand"]), Reference);
+        var start = engine.Start(1, false);
+        start = start with { Tick = 3600, Giant = start.Giant with { Unrest = 70, PhaseKey = "traum" } };
+        Assert.Equal(share, engine.Step(start, [new PlaceMachine(3600, "bohrer", zone)]).State.Crystals[zone], 6);
+    }
+
+    /// <summary>Ruhiger Riese mit Ereignissen in der Nacht. Alle Ereignisse vieler Nächte zusammen.</summary>
+    private static RunEngine Eventful()
+    {
+        var data = Calm().Data;
+        return new RunEngine(data with { Balance = data.Balance with { Night = Data.Balance.Night } }, Reference);
+    }
+
+    [Fact]
+    public void Night_BringsEveryKindOfEventButNeverTheSameTwiceInARow()
+    {
+        var engine = Eventful();
+        var seen = new HashSet<Type>();
+        for (ulong seed = 0; seed < 12; seed++)
+        {
+            var kinds = Play(engine, engine.Start(seed, false), 7200).Events.Where(e => e is OwlCame or StarFell or SleepTalk).ToArray();
+            Assert.InRange(kinds.Length, 5, 6);
+            Assert.All(kinds.Zip(kinds.Skip(1)), p => Assert.NotEqual(p.First.GetType(), p.Second.GetType()));
+            Assert.InRange(SimTime.ToSeconds(kinds[0].Tick), 75, 155);
+            seen.UnionWith(kinds.Select(k => k.GetType()));
+        }
+
+        Assert.Equal(3, seen.Count);
+        Assert.DoesNotContain(Play(engine, engine.Start(1, true), 1300).Events, e => e is OwlCame or StarFell or SleepTalk);
+    }
+
+    private static RunState WithOwl(RunEngine engine) => engine.Start(1, false) with { Owl = new Owl("schulter", 10, 3) };
+
+    [Fact]
+    public void Owl_LeftAlone_HootsThreeTimesAndMakesHimRestless()
+    {
+        var engine = Calm();
+        var (state, events) = Play(engine, WithOwl(engine), 200);
+        Assert.Equal([10, 50, 90], events.OfType<OwlHooted>().Select(e => e.Tick));
+        Assert.Equal(130, Assert.Single(events.OfType<OwlLeft>()).Tick);
+        Assert.Null(state.Owl);
+        var quiet = Play(engine, engine.Start(1, false), 110).State.Giant.Unrest;
+        Assert.InRange(Play(engine, WithOwl(engine), 110).State.Giant.Unrest - quiet, 15, 24);
+    }
+
+    [Fact]
+    public void Owl_Shooed_LeavesWithoutASound()
+    {
+        var engine = Calm();
+        var (state, events) = Play(engine, WithOwl(engine), 200, s => s.Tick is 5 or 6 ? [new ShooOwl(s.Tick)] : []);
+        Assert.Empty(events.OfType<OwlHooted>());
+        Assert.Equal(5, Assert.Single(events.OfType<OwlLeft>()).Tick);
+        Assert.IsType<ShooOwl>(Assert.Single(events.OfType<CommandRejected>()).Command); // Beim zweiten Mal ist sie schon weg.
+        Assert.Null(state.Owl);
+    }
+
+    [Fact]
+    public void Star_LandsAndOpensACrystalVeinUnlessTheNightIsOver()
+    {
+        var engine = Calm();
+        var start = engine.Start(1, false) with { Star = new FallingStar("schulter", 30) };
+        var (_, events) = Play(engine, start, 100);
+        var vein = Assert.Single(events.OfType<VeinRevealed>());
+        Assert.Equal((30, "schulter", true, 280), (vein.Tick, vein.Vein.ZoneKey, vein.Vein.IsCrystal, vein.Vein.EndTick));
+        Assert.Empty(Play(engine, start, 100, s => s.Tick == 5 ? [new Retreat(5)] : []).Events.OfType<VeinRevealed>());
+    }
+
+    [Fact]
+    public void SleepTalk_TellsWhereHisSleepIsGoing()
+    {
+        var data = WithoutNightEvents(Data);
+        var engine = new RunEngine(data with { Balance = data.Balance with { Night = Data.Balance.Night } }, Reference);
+        var talks = Enumerable.Range(0, 20).SelectMany(seed => Play(engine, engine.Start((ulong)seed, false), 4000).Events.OfType<SleepTalk>()).ToArray();
+        Assert.Contains(talks, t => t.Restless);
+        Assert.Contains(talks, t => !t.Restless);
+        // Bis Minute 6 zählt nur der Schlafzyklus, der leichte Morgenschlaf beginnt später.
+        Assert.All(talks, t => Assert.Equal(data.Giant.Cycle.RestAt(t.Tick + 400) > data.Giant.Cycle.RestAt(t.Tick), t.Restless));
     }
 
     [Fact]
@@ -524,6 +640,9 @@ public class RunEngineTests
     [InlineData("\"exhaleSpeed\": 1.3", "\"exhaleSpeed\": 0.5")]
     [InlineData("\"value\": 5", "\"value\": 0")]
     [InlineData("\"fromSeconds\": 480", "\"fromSeconds\": 720")]
+    [InlineData("\"veinShare\": 0.6", "\"veinShare\": 2")]
+    [InlineData("\"spreadSeconds\": 80", "\"spreadSeconds\": 120")]
+    [InlineData("\"hoots\": 3", "\"hoots\": 0")]
     [InlineData("\"bonus\": 0.2", "\"bonus\": -1")]
     public void GameData_SenselessValue_Throws(string find, string replace)
     {

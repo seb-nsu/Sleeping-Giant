@@ -2,7 +2,7 @@
 
 Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und es zählt erst, wenn es von ihm herunter ist.
 
-Spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton, dazu Werkstatt mit zehn Upgrades, Glocke und Spieluhr. Stand 23.12.2026.
+Spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton, dazu Werkstatt mit zehn Upgrades, Glocke und Spieluhr, Launen und Ereignisse der Nacht. Stand 24.12.2026.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1`
 

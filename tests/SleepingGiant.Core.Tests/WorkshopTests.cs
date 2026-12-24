@@ -66,6 +66,34 @@ public class WorkshopTests
         Assert.Empty(profile.Zones);
         Assert.Empty(profile.Hints);
         Assert.Null(profile.LastNight);
+        Assert.Null(profile.Mood);
+    }
+
+    [Fact]
+    public void Mood_StartsWithTheThirdNightAndNeverRepeats()
+    {
+        var profile = Shop.NewProfile();
+        var seen = new List<string?>();
+        for (var night = 1; night <= 30; night++)
+        {
+            seen.Add(profile.Mood);
+            profile = Shop.WithNextMood(profile.WithResult(new RunResult(EndReason.Morning, 100, 1, 0)), (ulong)night);
+        }
+
+        Assert.Equal([null, null], seen.Take(2));
+        Assert.Equal(Data.Moods.Select(m => m.Key).Order(), seen.Skip(2).Distinct().Order());
+        Assert.All(seen.Skip(2).Zip(seen.Skip(3)), p => Assert.NotEqual(p.First, p.Second));
+        Assert.Equal(profile.Mood, Profile.Load(profile.Save()).Mood);
+    }
+
+    [Fact]
+    public void Prepare_Mood_ChangesTheGiantForThatNightOnly()
+    {
+        var moon = Shop.Prepare(Rich with { Mood = "vollmond" }).Data;
+        Assert.Equal((Data.Giant.Dream.ChancePerSecond * 2.5, 0.35), (moon.Giant.Dream.ChancePerSecond, Math.Round(moon.PhaseCrystals["traum"], 6)));
+        Assert.True(Shop.Prepare(Rich with { Mood = "erkaeltet" }).Data.Giant.Breath.AlwaysHolds);
+        Assert.Equal(270, Shop.Prepare(Rich with { Mood = "satt" }).Data.Giant.Cycle.Seconds);
+        Assert.Equal(180, Shop.Prepare(Rich with { Mood = "gibtsnicht" }).Data.Giant.Cycle.Seconds);
     }
 
     [Fact]

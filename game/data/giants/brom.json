@@ -18,9 +18,14 @@
   "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 20 },
   "turnOver": null,
   "zones": [
-    { "key": "brustkorb", "noise": 0.667, "twitchWeight": 1, "cartSeconds": 8, "traits": ["atemtakt"] },
-    { "key": "schulter", "noise": 0.667, "twitchWeight": 2, "cartSeconds": 10, "traits": ["zuckt_oft"] },
-    { "key": "hand", "noise": 0.8, "twitchWeight": 1, "cartSeconds": 6, "traits": ["schliesst_sich"] },
-    { "key": "bein", "noise": 0.6, "twitchWeight": 0.5, "cartSeconds": 12, "traits": ["zuckt_selten"] }
+    { "key": "brustkorb", "noise": 0.667, "twitchWeight": 1, "cartSeconds": 8, "crystals": 1, "traits": ["atemtakt"] },
+    { "key": "schulter", "noise": 0.667, "twitchWeight": 2, "cartSeconds": 10, "crystals": 1, "traits": ["zuckt_oft"] },
+    { "key": "hand", "noise": 0.8, "twitchWeight": 1, "cartSeconds": 6, "crystals": 1.5, "traits": ["schliesst_sich"] },
+    { "key": "bein", "noise": 0.6, "twitchWeight": 0.5, "cartSeconds": 12, "crystals": 1.5, "traits": ["zuckt_selten"] }
+  ],
+  "moods": [
+    { "key": "satt", "cycleSeconds": 1.5, "cycleHigh": 0.8, "dreams": 0.5, "crystals": 1, "noise": 0.9, "breathHolds": false },
+    { "key": "vollmond", "cycleSeconds": 1, "cycleHigh": 1, "dreams": 2.5, "crystals": 1.4, "noise": 1, "breathHolds": false },
+    { "key": "erkaeltet", "cycleSeconds": 1, "cycleHigh": 1.1, "dreams": 1, "crystals": 1.1, "noise": 0.9, "breathHolds": true }
   ]
 }

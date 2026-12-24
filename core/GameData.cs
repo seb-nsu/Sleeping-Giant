@@ -3,6 +3,7 @@ using GiantCore;
 using GiantCore.Noise;
 using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Mining;
+using SleepingGiant.Core.Run;
 using SleepingGiant.Core.Tools;
 
 namespace SleepingGiant.Core;
@@ -45,7 +46,7 @@ public sealed record ZoneOffer(string Key, double Cost);
 
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
-    DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
+    DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, NightRule Night, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
 
 /// <summary>
 /// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
@@ -57,6 +58,8 @@ public sealed record GameData(
     IReadOnlySet<string> BreathZones,
     IReadOnlyDictionary<string, double> PhaseYield,
     IReadOnlyDictionary<string, double> PhaseCrystals,
+    IReadOnlyDictionary<string, double> ZoneCrystals,
+    IReadOnlyList<Mood> Moods,
     IReadOnlyDictionary<string, double> CartSeconds,
     IReadOnlyDictionary<string, MachineDefinition> Machines,
     CartDefinition Cart,
@@ -79,9 +82,9 @@ public sealed record GameData(
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
-    private sealed record ZoneGold(string Key, double CartSeconds, IReadOnlyList<string> Traits);
+    private sealed record ZoneGold(string Key, double CartSeconds, double Crystals, IReadOnlyList<string> Traits);
 
-    private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones);
+    private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones, IReadOnlyList<Mood> Moods);
 
     /// <summary>Liest alle Dateien aus game/data über <paramref name="read"/>, damit das Spiel aus dem Export laden kann.</summary>
     public static GameData Load(Func<string, string> read, string giant)
@@ -93,7 +96,7 @@ public sealed record GameData(
         var upgrades = Read<UpgradeFile>(read("upgrades.json")).Upgrades;
         var data = Combine(giantJson, machinesJson, balanceJson, tools, upgrades);
 
-        Check(tools.All(t => t.PerRun > 0 && t.Seconds >= 0 && t.Cost >= 0), "tools: perRun > 0, seconds und cost >= 0 erwartet");
+        Check(tools.All(t => t is { PerRun: > 0, Seconds: >= 0, Cost: >= 0, VeinSeconds: >= 0, DawnDelay: >= 0 }), "tools: perRun > 0, sonst nichts unter 0 erwartet");
         foreach (var upgrade in upgrades)
         {
             Check(upgrade.Requires is null || data.Upgrades.ContainsKey(upgrade.Requires), $"Upgrade '{upgrade.Key}': requires unbekannt");
@@ -127,6 +130,19 @@ public sealed record GameData(
         };
     }
 
+    /// <summary>Dieselben Daten für eine Nacht mit dieser Laune.</summary>
+    public GameData With(Mood mood) => this with
+    {
+        Giant = Giant with
+        {
+            Cycle = Giant.Cycle with { Seconds = Giant.Cycle.Seconds * mood.CycleSeconds, High = Math.Max(Giant.Cycle.Low, Giant.Cycle.High * mood.CycleHigh) },
+            Dream = Giant.Dream with { ChancePerSecond = Math.Min(0.9, Giant.Dream.ChancePerSecond * mood.Dreams) },
+            Breath = Giant.Breath with { AlwaysHolds = mood.BreathHolds },
+            Zones = Giant.Zones.Select(z => z with { Noise = z.Noise * mood.Noise }).ToArray(),
+        },
+        PhaseCrystals = PhaseCrystals.ToDictionary(p => p.Key, p => Math.Min(1, p.Value * mood.Crystals)),
+    };
+
     /// <summary>Dieselben Daten mit genau diesen offenen Zonen.</summary>
     public GameData WithZones(IReadOnlyCollection<string> open) =>
         this with { Giant = Giant with { Zones = AllZones.Where(z => open.Contains(z.Key)).ToArray() } };
@@ -150,7 +166,12 @@ public sealed record GameData(
             "zoneOffers: unbekannte oder schon offene Zone");
         Check(balance.Vein is { Seconds: > 0, Yield: >= 1 } && balance.ExhaleSpeed >= 1, "vein.seconds > 0, vein.yield und exhaleSpeed >= 1 erwartet");
         Check(gold.Phases.All(p => p.Crystals is >= 0 and <= 1), "phases: crystals zwischen 0 und 1 erwartet");
-        Check(balance.Crystals is { Value: >= 1, RampSeconds: >= 0 }, "crystals: value >= 1 und rampSeconds >= 0 erwartet");
+        Check(balance.Crystals is { Value: >= 1, RampSeconds: >= 0, VeinShare: >= 0 and <= 1 }, "crystals: value >= 1, rampSeconds >= 0 und veinShare von 0 bis 1 erwartet");
+        Check(gold.Zones.All(z => z.Crystals >= 0), "zones: crystals >= 0 erwartet");
+        Check(gold.Moods.All(m => m is { CycleSeconds: > 0, CycleHigh: > 0, Dreams: >= 0, Crystals: >= 0, Noise: > 0 })
+            && gold.Moods.Select(m => m.Key).Distinct().Count() == gold.Moods.Count, "moods: Faktoren über 0 und keine doppelt erwartet");
+        Check(balance.Night is { FromSeconds: >= 0, SpreadSeconds: >= 0, TalkAheadSeconds: > 0, Owl: { ArriveSeconds: > 0, HootEverySeconds: > 0, Hoots: > 0 }, Star: { FallSeconds: > 0, VeinSeconds: > 0 } }
+            && balance.Night.SpreadSeconds < balance.Night.EverySeconds, "night: Zeiten über 0 und spreadSeconds unter everySeconds erwartet");
         Check(balance.Dawn.FromSeconds < balance.RunSeconds && balance.Dawn.RestRise >= 0, "dawn: fromSeconds vor dem Morgen und restRise >= 0 erwartet");
         Check(balance.Retreat is { Seconds: > 0, Bonus: >= 0 }, "retreat: seconds > 0 und bonus >= 0 erwartet");
         Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1 && m.Haul >= 0), "machines: zoneNoise über 0 und höchstens 1, haul >= 0 erwartet");
@@ -168,6 +189,8 @@ public sealed record GameData(
             gold.Zones.Where(z => z.Traits.Contains("atemtakt")).Select(z => z.Key).ToHashSet(),
             gold.Phases.ToDictionary(p => p.Key, p => p.Yield),
             gold.Phases.ToDictionary(p => p.Key, p => p.Crystals),
+            gold.Zones.ToDictionary(z => z.Key, z => z.Crystals),
+            gold.Moods,
             gold.Zones.ToDictionary(z => z.Key, z => z.CartSeconds),
             machines.Machines.ToDictionary(m => m.Key),
             machines.Cart,

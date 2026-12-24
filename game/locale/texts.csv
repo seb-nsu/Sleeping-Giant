@@ -6,6 +6,15 @@ NOTE_START,"Brom schläft. Auf ihm liegt viel Gold. Bring es ins Lager, bevor er
 NOTE_BOHRER,Lärm macht ihn unruhig. Aber: Der unruhige Schlaf bringt mehr Gold.,Noise makes him restless. But restless sleep yields more gold.
 NOTE_TRAUM,"Seine Augen rollen nun, das heißt, er träumt. Jetzt findest du wertvolle Kristalle.","His eyes are rolling, which means he is dreaming. Now you will find precious crystals."
 NOTE_ERWACHT,"Du warst zu laut. Erst raste sein Herz, dann flatterte das Lid. Beim nächsten Mal gehst du lieber vorher.","You were too loud. First his heart raced, then his eyelid fluttered. Next time, better leave before that."
+TONIGHT,Heute Nacht,Tonight
+NOTE_LAUNE_SATT,Brom hat zu viel gegessen. Er schläft lange und tief.,Brom ate too much. He sleeps long and deep.
+NOTE_LAUNE_VOLLMOND,"Vollmond. Er träumt wild, und es gibt mehr Kristalle.","Full moon. He dreams wildly, and there are more crystals."
+NOTE_LAUNE_ERKAELTET,"Brom ist erkältet. Sein Atem stockt, achte auf sein Herz.","Brom has a cold. His breath falters, so listen to his heart."
+NOTE_EULE,"Eine Eule! Verscheuche sie, ihr Ruf macht ihn unruhig.","An owl! Shoo it away, its call makes him restless."
+NOTE_STERN,Eine Sternschnuppe! Sie legt kurz viele Kristalle frei.,A shooting star! It lays bare many crystals for a while.
+NOTE_REDE,"Er redet im Schlaf und verrät, wie es weitergeht.",He talks in his sleep and gives away what comes next.
+NOTE_REDE_UNRUHIG,„Mmh … wer trampelt da … gleich … steh ich auf …“,“Mmh … who is stomping there … soon … I will get up …”
+NOTE_REDE_RUHIG,„Mmh … so müde … noch tiefer … schlafen …“,“Mmh … so tired … sleep … even deeper …”
 HINT_QUIET,"Leise, er schläft noch! Bleibt es dabei, gibt es {0:0} % Bonus auf das Lager.\n","Quiet, he is still asleep! If he stays that way, storage earns a {0:0} % bonus.\n"
 STORAGE,Im Lager,In storage
 CART,Wagen schicken,Send cart
@@ -38,9 +47,9 @@ INFO_BOHRER,"Viermal so schnell wie die Hacke, viermal so laut.","Four times as 
 ITEM_WAGEN,Wagen,Cart
 INFO_WAGEN,Bringt Gold vom Riesen ins Lager.,Brings gold from the giant to storage.
 ITEM_GLOCKE,Glocke,Bell
-INFO_GLOCKE,Macht ihn sofort unruhiger. Zweimal je Lauf.,Makes him restless at once. Twice per run.
+INFO_GLOCKE,Macht ihn sofort unruhiger und öffnet kurz eine Kristallader. Zweimal je Lauf.,Makes him restless at once and opens a crystal vein for a while. Twice per run.
 ITEM_SPIELUHR,Spieluhr,Music box
-INFO_SPIELUHR,Beruhigt ihn zehn Sekunden lang.,Calms him for ten seconds.
+INFO_SPIELUHR,"Rettung, wenn es eng wird. Danach schläft er länger tief, ehe der Morgen kommt.","A rescue when things get tight. He also sleeps deeply for longer before morning."
 ITEM_BOHRKOPF,Harter Bohrkopf,Hard drill bit
 INFO_BOHRKOPF,Bohrer bringen ein Viertel mehr.,Drills yield a quarter more.
 ITEM_OEL,Bohreröl,Drill oil
@@ -75,7 +84,7 @@ INFO_DAEMPFER,Dämpft allen Lärm in seiner Zone. Einer je Zone.,Muffles all noi
 ITEM_SEILBAHN,Seilbahn,Ropeway
 INFO_SEILBAHN,"Bringt von selbst und fast lautlos Gold ins Lager, auch wenn er aufwacht. Eine je Zone.","Brings gold to the storehouse on its own and almost silently, even when he wakes. One per zone."
 ITEM_HAND,Zone Hand,Hand zone
-INFO_HAND,"Kurzer Weg zum Lager, aber sie schließt sich in jedem Traum.","Close to storage, but it closes in every dream."
+INFO_HAND,"Kurzer Weg und mehr Kristalle, aber sie schließt sich in jedem Traum.","A short trip and more crystals, but it closes in every dream."
 OPTIONS,Pause,Paused
 OPTION_VOLUME,Lautstärke,Volume
 OPTION_MUSIC,Musik,Music
@@ -86,7 +95,7 @@ OPTIONS_QUIT,Spiel beenden,Quit game
 ZONE_BEIN,Bein,Leg
 ZONE_KOPF,Gesicht,Face
 ITEM_BEIN,Zone Bein,Leg zone
-INFO_BEIN,"Weit weg vom Lager, aber dort zuckt er selten.","Far from storage, but he rarely twitches there."
+INFO_BEIN,"Weiter Weg, dafür mehr Kristalle, und er zuckt dort selten.","A long trip, but more crystals, and he rarely twitches there."
 OPTIONS_CREDITS,Lizenzen und KI-Hinweis,Licences and AI notice
 CREDITS_BACK,Zurück,Back
 CREDITS_AI,"Mit KI erzeugt: die Musik (ACE-Step 1.5) und einige Geräusche (Stable Audio 3, Powered by Stability AI).","Made with AI: the music (ACE-Step 1.5) and some sound effects (Stable Audio 3, Powered by Stability AI)."

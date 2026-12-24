@@ -15,6 +15,7 @@ public partial class SynthAudio : Node
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!, _creak = null!;
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
     private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!;
+    private AudioStreamPlayer _hoot = null!, _star = null!, _mumble = null!;
     private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [];
     private int _turn;
     private double _untilBeat;
@@ -41,6 +42,13 @@ public partial class SynthAudio : Node
         _knuckles = Add(Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3)))), -3);
         _grip = Add(Shape(Noise01(0.5, 0.2, 0.01), t => 1.2 * Math.Exp(-t * 11), t => 0.7 * Math.Exp(-t * 9) * Math.Sin(t * Math.Tau * 70)), -3);
         _vein = Add(Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637)), -6);
+        // Schuhu: ein kurzer und ein langer Ruf, leicht fallend.
+        _hoot = Add(Tone(1.5, t => 0.4 * Call(t, 0.22) + 0.45 * Call(t - 0.42, 0.75)), -5);
+        // Fällt als Glitzern von oben herab.
+        _star = Add(Tone(3, t => 0.10 * Math.Min(1, t * 3) * Math.Sin(Math.PI * t / 3) * (0.5 + 0.5 * Math.Sin(t * 70)) * Math.Sin(Math.Tau * (2900 * t - 330 * t * t))), -4);
+        // Gemurmel: tiefe Stimme in Silben, ohne Worte.
+        _mumble = Add(Tone(2.6, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * 2.3)), 0.7) * Math.Sin(Math.PI * t / 2.6)
+            * (Math.Sin(Math.Tau * 88 * t + 1.5 * Math.Sin(t * 7)) + 0.6 * Math.Sin(Math.Tau * 176 * t + 3 * Math.Sin(t * 7)) + 0.35 * Math.Sin(Math.Tau * 440 * t + 7.5 * Math.Sin(t * 7)))), -5);
         _roar = Add(Load("gebruell_1"), 0);
         _inhale.Play();
         _exhale.Play();
@@ -62,6 +70,12 @@ public partial class SynthAudio : Node
     public void Grip() => _grip.Play();
 
     public void Vein() => _vein.Play();
+
+    public void Hoot() => _hoot.Play();
+
+    public void Star() => _star.Play();
+
+    public void Mumble() => _mumble.Play();
 
     public void Roar() => _roar.Play();
 
@@ -126,6 +140,9 @@ public partial class SynthAudio : Node
         AddChild(player);
         return player;
     }
+
+    private static double Call(double t, double seconds) => t < 0 || t > seconds ? 0
+        : Math.Pow(Math.Sin(Math.PI * t / seconds), 0.6) * (Math.Sin(Math.Tau * (392 * t - 30 * t * t)) + 0.18 * Math.Sin(Math.Tau * 2 * (392 * t - 30 * t * t)));
 
     private static double Glint(double t, double hertz) => t < 0 ? 0 : Math.Exp(-t * 7) * Math.Sin(t * Math.Tau * hertz);
 

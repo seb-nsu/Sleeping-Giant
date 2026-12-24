@@ -73,6 +73,7 @@ public static class Look
             "schwarz" or "ferne" => (Vector3.One, 0f, 0f, 0f),
             "gold" => (new Vector3(16, 16, 16), 0.3f, 0.1f, 0.22f),
             "glut" => (new Vector3(16, 16, 16), 0.2f, 0f, 0.8f),
+            "eulenauge" => (Vector3.One, 0f, 0f, 0.7f),
             "kristall" => (new Vector3(9, 9, 9), 0.35f, 0.1f, 0.22f),
             _ => (new Vector3(16, 16, 16), 0.22f, 0.15f, 0f),
         };

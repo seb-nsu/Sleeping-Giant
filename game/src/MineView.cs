@@ -102,6 +102,9 @@ public partial class MineView : Node3D
 
     public Vector3 ZoneCenter(string zone) => _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, _ => 1 }]);
 
+    /// <summary>Wo die Ader mit dieser Nummer liegt oder liegen würde.</summary>
+    public Vector3 VeinPosition(string zone, int id) => _giant.Follow(zone, _places[zone].Veins[id % _places[zone].Veins.Length]);
+
     /// <summary>Ob die Maschine schon gezeigt wird. Eine eben gesetzte erscheint erst im nächsten Bild.</summary>
     public bool Has(int id) => _machines.ContainsKey(id);
 
@@ -287,8 +290,13 @@ public partial class MineView : Node3D
         {
             if (!_veins.TryGetValue(vein.Id, out var node))
             {
-                node = _veins[vein.Id] = Load("ader");
-                node.Rotation = new Vector3(0.9f, 0, 0); // Zur Kamera geneigt, sie sitzt auf der Flanke.
+                node = _veins[vein.Id] = vein.IsCrystal ? Look.Crystals() : Load("ader");
+                if (vein.IsCrystal)
+                {
+                    AddChild(node);
+                }
+
+                node.Rotation = new Vector3(vein.IsCrystal ? 0.35f : 0.9f, 0, 0); // Zur Kamera geneigt, sie sitzt auf der Flanke.
                 node.Scale = Vector3.Zero;
             }
 
@@ -296,8 +304,7 @@ public partial class MineView : Node3D
             var left = (float)GiantCore.SimTime.ToSeconds(vein.EndTick - state.Tick);
             var size = 2.2f * Small * Mathf.Clamp(left / 3, 0.05f, 1) * (1 + 0.07f * Mathf.Sin(_time * 5));
             node.Scale = node.Scale.Lerp(Vector3.One * size, 0.2f);
-            var places = _places[vein.ZoneKey].Veins;
-            node.Position = _giant.Follow(vein.ZoneKey, places[vein.Id % places.Length]);
+            node.Position = VeinPosition(vein.ZoneKey, vein.Id);
         }
     }
 

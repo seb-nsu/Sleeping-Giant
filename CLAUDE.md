@@ -21,7 +21,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
 - `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
   `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen
-  (300 Nächte je Strategie dauern mehrere Minuten, zum Ausprobieren reicht `--laeufe=40` in unter einer Minute).
+  (300 Nächte je Strategie dauern rund 12 Minuten, zum Ausprobieren reicht `--laeufe=40` in unter einer Minute).
 - `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
 - `tools/ton/musik.py`: macht aus ACE-Step-Rohlingen die Schleifen in `game/assets/musik/`; Herkunft in `docs/ki-protokoll.csv`.
 - `tools/ton/geraeusche.py`: wählt aus Stable-Audio-Rohlingen die Geräusche in `game/assets/geraeusche/`. Herz, Atem und die übrigen Vorzeichen berechnet `SynthAudio.cs`.

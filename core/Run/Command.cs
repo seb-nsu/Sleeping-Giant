@@ -19,4 +19,7 @@ public sealed record SendCart(long Tick, int CartId, string ZoneKey) : Command(T
 /// <summary>Glocke oder Spieluhr benutzen.</summary>
 public sealed record UseTool(long Tick, string ToolKey) : Command(Tick);
 
+/// <summary>Die Eule verscheuchen.</summary>
+public sealed record ShooOwl(long Tick) : Command(Tick);
+
 public sealed record Retreat(long Tick) : Command(Tick);
