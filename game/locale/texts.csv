@@ -1,5 +1,12 @@
 keys,de,en
 RUN_TIMER,Morgen in {0},Morning in {0}
+EVACUATION_TIMER,Noch {0},{0} left
+REPEAT_NIGHT,Wie letzte Nacht,Same as last night
+NOTE_START,"Brom schläft. Auf ihm liegt viel Gold. Bring es ins Lager, bevor er aufwacht.","Brom is asleep. There is plenty of gold on him. Get it into storage before he wakes up."
+NOTE_BOHRER,Lärm macht ihn unruhig. Aber: Der unruhige Schlaf bringt mehr Gold.,Noise makes him restless. But restless sleep yields more gold.
+NOTE_TRAUM,"Seine Augen rollen nun, das heißt, er träumt. Jetzt findest du wertvolle Kristalle.","His eyes are rolling, which means he is dreaming. Now you will find precious crystals."
+NOTE_ERWACHT,"Du warst zu laut. Erst raste sein Herz, dann flatterte das Lid. Beim nächsten Mal gehst du lieber vorher.","You were too loud. First his heart raced, then his eyelid fluttered. Next time, better leave before that."
+HINT_QUIET,"Leise, er schläft noch! Bleibt es dabei, gibt es {0:0} % Bonus auf das Lager.\n","Quiet, he is still asleep! If he stays that way, storage earns a {0:0} % bonus.\n"
 STORAGE,Im Lager,In storage
 CART,Wagen schicken,Send cart
 RETREAT,Rückzug,Retreat
@@ -10,7 +17,9 @@ WOKE_TITLE,Er ist aufgewacht!,He woke up!
 MORNING_TITLE,Es wird Morgen,Morning has come
 RETREAT_TITLE,Rückzug,Retreat
 RESULT_SECURED,Gesichert,Secured
-RESULT_LOST,Verloren,Lost
+RESULT_LEFT,Blieb auf ihm liegen,Left on him
+RESULT_CRYSTALS,Kristalle,Crystals
+RESULT_BONUS,Leiser Rückzug,Quiet retreat
 RESULT_BEST,Bestwert,Best
 TO_WORKSHOP,Zur Werkstatt,To the workshop
 WORKSHOP,Werkstatt,Workshop
@@ -52,8 +61,8 @@ ITEM_SEUFZER,Feines Ohr,Keen ear
 INFO_SEUFZER,Du hörst den Seufzer vor einem Traum früher.,You hear the sigh before a dream sooner.
 ITEM_ZWEITE_SPIELUHR,Zweite Feder,Second spring
 INFO_ZWEITE_SPIELUHR,Die Spieluhr spielt zweimal je Lauf.,The music box plays twice per run.
-HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\nMit A und D fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\nA and D move along him, the mouse wheel zooms. Only gold in storage counts."
-HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nDer rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nThe right stick moves along him. Only gold in storage counts."
+HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\nR schaltet alle Bohrer. Mit A und D fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\nR toggles all drills. A and D move along him, the mouse wheel zooms. Only gold in storage counts."
+HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along him. Only gold in storage counts."
 HINT_PLACE,Zone anklicken. Rechtsklick bricht ab.,Click a zone. Right click cancels.
 HINT_PLACE_PAD,Mit A eine Zone wählen. B bricht ab.,Choose a zone with A. B cancels.
 HINT_CART,"Zone anklicken. Rechtsklick bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.","Click a zone. Right click cancels.\nCarts to the chest are faster when they leave as he breathes out."
@@ -82,7 +91,8 @@ OPTIONS_CREDITS,Lizenzen und KI-Hinweis,Licences and AI notice
 CREDITS_BACK,Zurück,Back
 CREDITS_AI,"Mit KI erzeugt: die Musik (ACE-Step 1.5) und einige Geräusche (Stable Audio 3, Powered by Stability AI).","Made with AI: the music (ACE-Step 1.5) and some sound effects (Stable Audio 3, Powered by Stability AI)."
 RESULT_RECORD,Neuer Bestwert!,New best!
-KEY_SPACE,Leertaste,Space
+KEY_HOLD_SPACE,Leertaste halten,Hold space
+KEY_HOLD_Y,Y halten,Hold Y
 KEY_ENTER,Eingabe,Enter
 KEY_MENU,Menü,Menu
 OFFER_BUY,Klicken zum Kaufen,Click to buy

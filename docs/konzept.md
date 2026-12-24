@@ -386,6 +386,25 @@ Vier Phasen mit einem Test am Ende jeder Phase. Bis zum Release rechnet die exte
 | 3 Demo | Brom fertig, 3 Zonen, 4 Maschinen, Grafik und Ton, Steam-Seite, Kapsel, Trailer-Clip | 6–8 Wochen | Demo-Test bestanden, Steam-Seite live |
 | 4 Release | Ilse und Orm, Finale, 8–10 Maschinen, 5 Werkzeuge, Übersetzung, Steam Deck | 2–3 Monate | Release |
 
+### Offene Punkte aus der Gesamtprüfung vom 24.12.2026
+
+Noch nicht umgesetzt. Bei jedem Block zuerst hier nachsehen, was dran ist, und Erledigtes nach `docs/entscheidungen.md` übertragen.
+Lösungen im Einzelnen: https://claude.ai/artifact/JazFtEaXFChT4gL7MHURFL, Befunde: https://claude.ai/artifact/Fs8PcHHSmZELcnG5oMQEMv.
+Die Zahlen sind Vorschläge \[Startwert\].
+
+| Wann | Punkt |
+| --- | --- |
+| Zuerst | Sebastian spielt drei Nächte mit Ton und urteilt, ob sich die Gier richtig anfühlt |
+| Vor dem Spieltest | Zeichen deutlicher: größeres Fenster mit dem Gesicht, sobald die Augen rollen; Atem hebt die Brust bei Unruhe stärker; Lampen flackern im Takt des Herzens |
+| Vor dem Spieltest | Protokoll, das Tester zurückschicken können |
+| Spieltest | erst 3 bis 5 Bekannte, dann 8 Fremde. Fällt das Spiel durch, sind wieder die Regeln dran |
+| Demo, Regeln | eine Laune je Nacht ab der dritten Nacht; Hand und Bein mit 1,5-fachen Kristallen; Glocke öffnet 25 Sekunden eine Kristallader und bringt mindestens 5 % (Ziel im Simulator); Aufgabe für die Spieluhr; Vorsicht für Anfänger weniger arm |
+| Demo, Rahmen | Titelmenü, Spielstand löschen, Sprache, Regler für Geräusche, Pause bei Fokusverlust; später Tastenbelegung und Bildrate; Ende der Demo mit dem Seil zum Augenbereich; Länge 5 bis 6 Nächte |
+| Demo, Ton | Hackenschlag neu schneiden, Schleifen ohne Naht, Schwelle ohne Trommel, echte Geräusche für Grollen, Knarren und Griff; Musik folgt der Nacht statt der Phase |
+| Demo, Technik | Phasengrenzen in `GiantView.cs` und `SynthAudio.cs` aus den Daten lesen; Symbol und Version; Reste aus dem Export; Lücken im KI-Protokoll |
+| Demo, Lizenzen | Ton-Modelle in die Lizenzliste; Registrierung bei Stability AI macht Sebastian |
+| Steam | Titel, Konto und App-ID, dann Cloud-Spielstand und Erfolge; Deck und Linux an echten Geräten. Next Fest Juni 2027: Anmeldung mit öffentlicher Seite bis 26.04.2027, Demo zur Prüfung bis 24.05.2027 |
+
 ### Tests und Abbruchkriterien
 
 **Graubox-Test (Ende Phase 1):** 8 Fremde aus Incremental-Foren, je 20 Minuten, danach die Ansage „Der Test ist vorbei, du darfst aufhören“.

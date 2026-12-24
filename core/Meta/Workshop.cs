@@ -9,6 +9,8 @@ public sealed record UpgradeDefinition(
     int Id, string Key, string Branch, double Cost, string? Requires, string Stat, double Factor, double Add);
 
 /// <summary>Was der Spieler dauerhaft besitzt. Unveränderlich, jede Änderung ergibt ein neues Profil.</summary>
+/// <param name="LastNight">Aufstellung der letzten Nacht, null vor der ersten.</param>
+/// <param name="Hints">Schlüssel der Einführungstexte, die schon zu sehen waren. Jeder erscheint nur einmal.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -18,9 +20,11 @@ public sealed record Profile(
     int Carts,
     IReadOnlyList<string> Tools,
     IReadOnlyList<string> Upgrades,
-    IReadOnlyList<string> Zones)
+    IReadOnlyList<string> Zones,
+    Layout? LastNight,
+    IReadOnlyList<string> Hints)
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -41,6 +45,12 @@ public sealed record Profile(
             if (node is JsonObject old && old["version"]?.GetValue<int>() == 1)
             {
                 (old["version"], old["zones"]) = (2, new JsonArray()); // Fassung 2 kennt gekaufte Zonen.
+            }
+
+            if (node is JsonObject older && older["version"]?.GetValue<int>() == 2)
+            {
+                // Fassung 3 kennt die letzte Aufstellung und die gezeigten Einführungstexte.
+                (older["version"], older["lastNight"], older["hints"]) = (3, null, new JsonArray());
             }
 
             var profile = node.Deserialize<Profile>(Json);
@@ -74,7 +84,7 @@ public enum Offer
 public sealed class Workshop(GameData data)
 {
     public Profile NewProfile() => new(
-        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], []);
+        Profile.CurrentVersion, 0, 0, 0, data.Balance.Start.Machines, data.Balance.Start.Carts, [], [], [], null, []);
 
     public double Price(Profile profile, string key)
     {

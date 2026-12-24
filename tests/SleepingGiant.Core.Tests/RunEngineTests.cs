@@ -15,13 +15,13 @@ public class RunEngineTests
 
     private static Loadout Reference => new(Data.Balance.Reference.Machines, Data.Balance.Reference.Carts, ["glocke", "spieluhr"]);
 
-    /// <summary>Ohne Träume, ohne Atemtakt und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
+    /// <summary>Ohne Träume, ohne Atemtakt, ohne leichteren Morgenschlaf und mit festem Ruhewert, damit nur die geprüfte Regel wirkt.</summary>
     private static RunEngine Calm(double rest = 10)
     {
         var data = Data;
         return new RunEngine(data with
         {
-            Balance = data.Balance with { ExhaleSpeed = 1 },
+            Balance = data.Balance with { ExhaleSpeed = 1, Dawn = data.Balance.Dawn with { RestRise = 0 } },
             Giant = data.Giant with
             {
                 Cycle = new Cycle(120, rest, rest),
@@ -159,11 +159,12 @@ public class RunEngineTests
         RunState? last = null;
         var (state, events) = Play(engine, engine.Start(seed, false), 8000, s =>
         {
-            // Abgebautes Gold unabhängig vom Kern mitzählen: 9 + 5 Gold/s mal Phasenfaktor, mit offener Ader doppelt.
+            // Abgebautes Gold unabhängig vom Kern mitzählen: 9 + 5 Gold/s mal Phasenfaktor, mit offener Ader doppelt, Kristalle zum fünffachen Wert.
             if (s.Evacuation is null)
             {
                 double Vein(string zone) => s.Veins.Any(v => v.ZoneKey == zone && v.EndTick > s.Tick) ? 2 : 1;
-                mined += (0.9 * Vein("brustkorb") + 0.5 * Vein("schulter")) * Data.PhaseYield[s.Giant.PhaseKey];
+                var share = Data.PhaseCrystals[s.Giant.PhaseKey] * Math.Min(1, SimTime.ToSeconds(s.Tick) / Data.Balance.Crystals.RampSeconds);
+                mined += (0.9 * Vein("brustkorb") + 0.5 * Vein("schulter")) * Data.PhaseYield[s.Giant.PhaseKey] * (1 + share * (Data.Balance.Crystals.Value - 1));
             }
 
             last = s;
@@ -172,12 +173,12 @@ public class RunEngineTests
 
         Assert.Equal(5, state.Machines.Count);
         Assert.Equal(last!.Machines, state.Machines);
-        Assert.Equal(mined, state.Result!.Secured + state.Result.Lost, 4);
+        Assert.Equal(mined, state.Result!.Secured + state.Result.Lost, 1e-6);
         Assert.Equal(state.Result.Secured, events.OfType<GoldSecured>().Sum(e => e.Amount), 6);
     }
 
     [Fact]
-    public void Retreat_EndsAfterTwelveSecondsAndStopsMining()
+    public void Retreat_EndsAfterThirtySecondsAndStopsMining()
     {
         var engine = Calm();
         var (state, events) = Play(engine, engine.Start(1, false), 6000, s => s.Tick switch
@@ -187,17 +188,102 @@ public class RunEngineTests
             101 => [new Retreat(101), new PlaceMachine(101, "hacke", "brustkorb"), new Dig(101, "schulter")],
             _ => [],
         });
-        Assert.Equal(220, Assert.Single(events.OfType<RunEnded>()).Tick);
+        Assert.Equal(400, Assert.Single(events.OfType<RunEnded>()).Tick);
         Assert.Equal(3, events.OfType<CommandRejected>().Count());
-        Assert.Equal(new RunResult(EndReason.Retreat, 22, 0, state.Unsecured["brustkorb"]), state.Result);
+        Assert.Equal(new RunResult(EndReason.Retreat, 40, 0, state.Unsecured["brustkorb"], state.Unsecured["brustkorb"]), state.Result);
         Assert.Equal(40, state.Result!.Lost, 6);
         Assert.Equal(state, engine.Step(state, [new Retreat(1)]).State);
+    }
+
+    [Fact]
+    public void Retreat_WhileHeSleeps_AddsTheBonus()
+    {
+        var engine = Calm();
+        var (state, _) = Play(engine, engine.Start(1, false) with { Secured = 100 }, 6000, s => s.Tick == 0 ? [new Retreat(0)] : []);
+        Assert.Equal((EndReason.Retreat, 120, 20), (state.Result!.Reason, Math.Round(state.Result.Secured, 6), Math.Round(state.Result.Bonus, 6)));
+    }
+
+    [Theory]
+    [InlineData(0, 120)] // Wacht sofort auf und steht nach 12 Sekunden.
+    [InlineData(250, 300)] // Kurz vor dem Ende geweckt: Länger als 30 Sekunden dauert der Rückzug nie.
+    public void Retreat_HeWakesMeanwhile_EndsEarlierWithoutBonus(long wakes, long ends)
+    {
+        var engine = Calm();
+        var (state, _) = Play(engine, engine.Start(1, false) with { Secured = 100 }, wakes, s => s.Tick == 0 ? [new Retreat(0)] : []);
+        state = wakes == 0 ? engine.Step(state with { Giant = state.Giant with { Unrest = 101 } }, [new Retreat(0)]).State
+            : state with { Giant = state.Giant with { Unrest = 101 } };
+        (state, _) = Play(engine, state, 6000);
+        Assert.Equal((EndReason.Woke, 100, 0), (state.Result!.Reason, state.Result.Secured, state.Result.Bonus));
+        Assert.Equal(ends, state.Tick - 1);
+    }
+
+    [Fact]
+    public void Retreat_MorningComes_EndsWithoutBonus()
+    {
+        var engine = Calm();
+        var (state, _) = Play(engine, engine.Start(1, false) with { Secured = 100 }, 8000, s => s.Tick == 7100 ? [new Retreat(7100)] : []);
+        Assert.Equal((EndReason.Morning, 732, 0), (state.Result!.Reason, state.Result.Seconds, state.Result.Bonus));
+    }
+
+    /// <summary>Riese, dessen Ruhewert ihn in einer Phase hält, 360 Sekunden nach Beginn. Ohne Zucken.</summary>
+    private static (RunEngine Engine, RunState Start) Deep(double rest, long tick)
+    {
+        var data = Calm(rest).Data;
+        var engine = new RunEngine(data with { Giant = data.Giant with { TwitchAt = [] } }, Reference with { Carts = 1 });
+        var start = engine.Start(1, false);
+        return (engine, start with { Tick = tick, Giant = start.Giant with { Unrest = rest, PhaseKey = Phase.At(data.Giant.Phases, rest).Key } });
+    }
+
+    [Theory]
+    [InlineData(50, 3600, 0)]
+    [InlineData(70, 3600, 2.5)]
+    [InlineData(70, 1800, 1.25)]
+    [InlineData(70, 0, 0)]
+    public void Crystals_OnlyInTheDreamAndMoreOfThemDeeperInTheNight(double rest, long tick, double crystals)
+    {
+        var (engine, start) = Deep(rest, tick);
+        var state = engine.Step(start, [new PlaceMachine(tick, "bohrer", "brustkorb")]).State;
+        // Ein Schritt mit 4 Gold/s im Traum bringt 1 Einheit, davon ein Viertel Kristall.
+        Assert.Equal(crystals / 10, state.Crystals["brustkorb"], 6);
+        Assert.Equal(0.4 * engine.Data.PhaseYield[start.Giant.PhaseKey], state.Crystals["brustkorb"] + state.Unsecured["brustkorb"], 6);
+    }
+
+    [Fact]
+    public void Crystals_AreLoadedFirstAndCountFiveTimes()
+    {
+        var engine = Calm();
+        var start = engine.Start(1, false);
+        start = start with
+        {
+            Unsecured = start.Unsecured.ToDictionary(z => z.Key, _ => 50.0), Crystals = start.Crystals.ToDictionary(z => z.Key, z => z.Key == "brustkorb" ? 10.0 : 0),
+        };
+        var (state, events) = Play(engine, start, 81, s => s.Tick == 0 ? [new SendCart(0, 1, "brustkorb")] : []);
+        Assert.Equal((64, 10), (state.Secured, state.SecuredCrystals)); // 10 Kristalle zu 5 und 14 Gold
+        Assert.Equal((0, 36), (state.Crystals["brustkorb"], state.Unsecured["brustkorb"]));
+        Assert.Equal((64, 10), (Assert.Single(events.OfType<GoldSecured>()).Amount, events.OfType<GoldSecured>().Single().Crystals));
+    }
+
+    [Fact]
+    public void Dawn_MakesHisSleepLighter()
+    {
+        double UnrestAt(double rise)
+        {
+            var data = Calm(20).Data;
+            var engine = new RunEngine(data with { Balance = data.Balance with { Dawn = new DawnRule(480, rise) } }, Reference);
+            var (state, _) = Play(engine, engine.Start(1, false), 4800);
+            Assert.Equal(20, state.Giant.Unrest, 1);
+            return Play(engine, state, 2400).State.Giant.Unrest;
+        }
+
+        Assert.Equal(20, UnrestAt(0), 1);
+        Assert.InRange(UnrestAt(40), 55, 60);
     }
 
     [Fact]
     public void Evacuation_CartReactsAfterThreeSecondsAndTakesPartialLoads()
     {
         var engine = Calm();
+        engine = new RunEngine(engine.Data with { Balance = engine.Data.Balance with { Retreat = new RetreatRule(12, 0) } }, Reference);
         var start = engine.Start(1, false) with { Unsecured = new Dictionary<string, double> { ["brustkorb"] = 7, ["schulter"] = 5 } };
         var (state, events) = Play(engine, start, 6000, s => s.Tick switch
         {
@@ -436,6 +522,9 @@ public class RunEngineTests
     [InlineData("\"twitchLoss\": 0.5", "\"twitchLoss\": 2")]
     [InlineData("\"key\": \"hand\"", "\"key\": \"schulter\"")]
     [InlineData("\"exhaleSpeed\": 1.3", "\"exhaleSpeed\": 0.5")]
+    [InlineData("\"value\": 5", "\"value\": 0")]
+    [InlineData("\"fromSeconds\": 480", "\"fromSeconds\": 720")]
+    [InlineData("\"bonus\": 0.2", "\"bonus\": -1")]
     public void GameData_SenselessValue_Throws(string find, string replace)
     {
         var balance = Read("balance.json");

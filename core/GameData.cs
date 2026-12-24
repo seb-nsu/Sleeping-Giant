@@ -24,6 +24,16 @@ public sealed record FirstRunRule(double FromSeconds, double ToSeconds, double R
         RestRise * Math.Clamp((SimTime.ToSeconds(tick) - FromSeconds) / (ToSeconds - FromSeconds), 0, 1);
 }
 
+/// <summary>Gegen Morgen schläft der Riese leichter: Ab <see cref="FromSeconds"/> steigt sein Ruhewert bis zum Ende der Nacht.</summary>
+public sealed record DawnRule(double FromSeconds, double RestRise)
+{
+    public double RestOffsetAt(long tick, double runSeconds) =>
+        RestRise * Math.Clamp((SimTime.ToSeconds(tick) - FromSeconds) / (runSeconds - FromSeconds), 0, 1);
+}
+
+/// <summary>Leiser Rückzug: So lange bleibt für den Abtransport. Schläft der Riese bis zum Schluss, wächst das Lager um <see cref="Bonus"/>.</summary>
+public sealed record RetreatRule(double Seconds, double Bonus);
+
 /// <summary>Maschinen und Wagen: Anfangsbestand, Höchstzahl oder Vergleichsausstattung für den Bot-Simulator.</summary>
 public sealed record Stock(IReadOnlyDictionary<string, int> Machines, int Carts);
 
@@ -35,7 +45,7 @@ public sealed record ZoneOffer(string Key, double Cost);
 
 public sealed record Balance(
     double RunSeconds, double RecallSeconds, double TwitchLoss, double SlowMotion, double HandYield, FirstRunRule FirstRun,
-    VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
+    DawnRule Dawn, RetreatRule Retreat, CrystalRule Crystals, VeinRule Vein, double ExhaleSpeed, IReadOnlyList<string> Zones, IReadOnlyList<ZoneOffer> ZoneOffers, Stock Start, Stock Limits, double PriceGrowth, Stock Reference);
 
 /// <summary>
 /// Alle Spieldaten für einen Lauf auf einem bestimmten Riesen. <see cref="Giant"/> hat nur die offenen Zonen, damit er nur
@@ -46,6 +56,7 @@ public sealed record GameData(
     IReadOnlyList<Zone> AllZones,
     IReadOnlySet<string> BreathZones,
     IReadOnlyDictionary<string, double> PhaseYield,
+    IReadOnlyDictionary<string, double> PhaseCrystals,
     IReadOnlyDictionary<string, double> CartSeconds,
     IReadOnlyDictionary<string, MachineDefinition> Machines,
     CartDefinition Cart,
@@ -66,7 +77,7 @@ public sealed record GameData(
 
     private sealed record UpgradeFile(IReadOnlyList<UpgradeDefinition> Upgrades);
 
-    private sealed record PhaseGold(string Key, double Yield);
+    private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
     private sealed record ZoneGold(string Key, double CartSeconds, IReadOnlyList<string> Traits);
 
@@ -138,6 +149,10 @@ public sealed record GameData(
         Check(balance.ZoneOffers.All(o => o.Cost >= 0 && !open.Contains(o.Key) && giant.Zones.Any(z => z.Key == o.Key)),
             "zoneOffers: unbekannte oder schon offene Zone");
         Check(balance.Vein is { Seconds: > 0, Yield: >= 1 } && balance.ExhaleSpeed >= 1, "vein.seconds > 0, vein.yield und exhaleSpeed >= 1 erwartet");
+        Check(gold.Phases.All(p => p.Crystals is >= 0 and <= 1), "phases: crystals zwischen 0 und 1 erwartet");
+        Check(balance.Crystals is { Value: >= 1, RampSeconds: >= 0 }, "crystals: value >= 1 und rampSeconds >= 0 erwartet");
+        Check(balance.Dawn.FromSeconds < balance.RunSeconds && balance.Dawn.RestRise >= 0, "dawn: fromSeconds vor dem Morgen und restRise >= 0 erwartet");
+        Check(balance.Retreat is { Seconds: > 0, Bonus: >= 0 }, "retreat: seconds > 0 und bonus >= 0 erwartet");
         Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1 && m.Haul >= 0), "machines: zoneNoise über 0 und höchstens 1, haul >= 0 erwartet");
         Check(stocks.All(s => s.Carts >= 0 && s.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0)),
             "start, limits, reference: unbekannte Maschine oder negative Anzahl");
@@ -152,6 +167,7 @@ public sealed record GameData(
             giant.Zones,
             gold.Zones.Where(z => z.Traits.Contains("atemtakt")).Select(z => z.Key).ToHashSet(),
             gold.Phases.ToDictionary(p => p.Key, p => p.Yield),
+            gold.Phases.ToDictionary(p => p.Key, p => p.Crystals),
             gold.Zones.ToDictionary(z => z.Key, z => z.CartSeconds),
             machines.Machines.ToDictionary(m => m.Key),
             machines.Cart,

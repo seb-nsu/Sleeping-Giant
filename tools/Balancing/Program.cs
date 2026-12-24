@@ -20,14 +20,15 @@ var failed = new List<string>();
 Directory.CreateDirectory(Option("out", "sim-out"));
 using var csv = new StreamWriter(Path.Combine(Option("out", "sim-out"), "bots.csv"));
 csv.WriteLine("riese;wagen;seilbahnen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
+var allRuns = Enumerable.Range(0, runs).ToArray();
 
 foreach (var giant in Directory.GetFiles(Path.Combine(folder, "giants"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!).Order())
 {
     var data = GameData.Load(name => File.ReadAllText(Path.Combine(folder, name)), giant);
     var stock = data.Balance.Reference;
     Console.WriteLine($"\n{giant}: {runs} Läufe je Strategie, {string.Join(", ", stock.Machines.Select(m => $"{m.Value} {m.Key}"))}");
-    Console.WriteLine("| Wagen | Seilbahnen | Zonen | beste Bohrgrenze | Gold/min | Erwachen | vorsichtig (40) | blinde Gier | Gier: Erwachen | Manipulator |");
-    Console.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+    Console.WriteLine("| Wagen | Seilbahnen | Zonen | beste Bohrgrenze | Gold/min | Erwachen | Rückzug bei | Gehen statt bleiben | Nichtstun | vorsichtig (40) | blinde Gier | Gier: Erwachen | Manipulator |");
+    Console.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 
     // Jede Wagenzahl mit den Zonen vom Anfang und einmal mit allen, die es zu kaufen gibt, dazu eine und zwei Seilbahnen.
     IReadOnlyList<string> all = [.. data.Balance.Zones, .. data.Balance.ZoneOffers.Select(z => z.Key)];
@@ -37,17 +38,27 @@ foreach (var giant in Directory.GetFiles(Path.Combine(folder, "giants"), "*.json
         var machines = new Dictionary<string, int>(stock.Machines) { ["seilbahn"] = ropes };
         var engine = new RunEngine(data.WithZones([.. zones]), new Loadout(machines, carts, data.Tools.Keys.ToArray()));
         var readers = Enumerable.Range(6, 14).Select(i => i * 5)
-            .Select(limit => (Limit: limit, Result: Measure($"Phasenleser {limit}", engine, carts, giant, limit, false))).ToArray();
-        var greedy = Measure("Blinde Gier", engine, carts, giant, double.PositiveInfinity, false);
-        var best = readers.MaxBy(r => r.Result.Gold);
+            .Select(limit => (Limit: limit, Leaves: 0.0, Result: Measure($"Phasenleser {limit}", engine, carts, giant, new Plan(limit)))).ToArray();
+        // Leiser Rückzug nach Uhr, für die mutigen Grenzen. Bleibt jemand bis zum Schluss, steht 0 als Zeit.
+        var leavers = new[] { 65, 70, 75, 80, 85 }.SelectMany(limit => new[] { 480.0, 540, 600, 660 }
+            .Select(at => (Limit: limit, Leaves: at, Result: Measure($"Phasenleser {limit}, Rückzug {at}", engine, carts, giant, new Plan(limit, LeaveAt: at))))).ToArray();
+        // Nichtstun: einmal aufstellen, dann nur zusehen. Es zählt die beste Zahl von Bohrern.
+        var idle = Enumerable.Range(1, stock.Machines["bohrer"])
+            .Max(drills => Measure($"Nichtstun mit {drills} Bohrern", engine, carts, giant, new Plan(double.PositiveInfinity, Drills: drills)).Gold);
+        var greedy = Measure("Blinde Gier", engine, carts, giant, new Plan(double.PositiveInfinity));
+        var stay = readers.MaxBy(r => r.Result.Gold);
+        var leave = leavers.MaxBy(r => r.Result.Gold);
+        var best = leave.Result.Gold > stay.Result.Gold ? leave : stay;
         var careful = readers.Single(r => r.Limit == 40).Result.Gold / best.Result.Gold;
-        var manipulator = Measure("Manipulator", engine, carts, giant, best.Limit, true);
+        var manipulator = Measure("Manipulator", engine, carts, giant, new Plan(best.Limit, true, best.Leaves));
         var greed = greedy.Gold / best.Result.Gold;
-        Console.WriteLine($"| {carts} | {ropes} | {zones.Count} | {best.Limit} | {best.Result.Gold:0} | {best.Result.Woke:0} % | {100 * careful:0} % | {100 * greed:0} %"
+        Console.WriteLine($"| {carts} | {ropes} | {zones.Count} | {best.Limit} | {best.Result.Gold:0} | {best.Result.Woke:0} % | {leave.Leaves:0} s | {100 * (leave.Result.Gold / stay.Result.Gold - 1):+0;-0;0} % | {100 * idle / best.Result.Gold:0} % | {100 * careful:0} % | {100 * greed:0} %"
             + $" | {greedy.Woke:0} % | {100 * manipulator.Gold / best.Result.Gold:0} % |");
 
         var dream = (From: data.Giant.Phases.Single(p => p.Key == "traum").From, To: data.Giant.Phases.Single(p => p.Key == "schwelle").From);
         Goal(best.Limit >= dream.From && best.Limit <= dream.To, $"beste Bohrgrenze {best.Limit} liegt nicht in der Traumphase");
+        Goal(leave.Result.Gold >= 1.05 * stay.Result.Gold, $"Gehen vor dem Morgen bringt nur {100 * (leave.Result.Gold / stay.Result.Gold - 1):0} % mehr (mindestens 5 %)");
+        Goal(idle <= 0.70 * best.Result.Gold, $"Nichtstun bringt {100 * idle / best.Result.Gold:0} % (höchstens 70 %)");
         Goal(careful <= 0.70, $"vorsichtig bringt {100 * careful:0} % (höchstens 70 %)");
         Goal(greed <= 0.80, $"blinde Gier bringt {100 * greed:0} % (höchstens 80 %)");
         Goal(greedy.Woke >= 80, $"blinde Gier weckt nur in {greedy.Woke:0} % (mindestens 80 %)");
@@ -72,7 +83,7 @@ double minutes = 0;
 Console.WriteLine("\nWeg durch die Werkstatt (Brom)");
 while (profile.Runs < 60 && wares.Any(w => shop.Check(profile, w) != Offer.Owned))
 {
-    var result = Play(shop.Prepare(profile), (ulong)profile.Runs, 65, false, profile.Runs == 0);
+    var result = Play(shop.Prepare(profile), (ulong)profile.Runs, new Plan(65, LeaveAt: 600), profile.Runs == 0);
     minutes += (result.Seconds + Overhead) / 60;
     profile = profile.WithResult(result);
     var bought = new List<string>();
@@ -88,10 +99,10 @@ while (profile.Runs < 60 && wares.Any(w => shop.Check(profile, w) != Offer.Owned
 Console.WriteLine(failed.Count == 0 ? "\nAlle Balancing-Ziele erfüllt" : "\nVerletzte Ziele:\n- " + string.Join("\n- ", failed));
 return failed.Count == 0 ? 0 : 1;
 
-(double Gold, double Woke) Measure(string name, RunEngine engine, int carts, string giant, double limit, bool useTools)
+(double Gold, double Woke) Measure(string name, RunEngine engine, int carts, string giant, Plan plan)
 {
     var results = new RunResult[runs];
-    Parallel.For(0, runs, i => results[i] = Play(engine, (ulong)i, limit, useTools));
+    Parallel.ForEach(allRuns, i => results[i] = Play(engine, (ulong)i, plan));
     // Gold je Minute einschließlich Rüstzeit, gemittelt über die Läufe.
     var gold = results.Average(r => r.Secured / ((r.Seconds + Overhead) / 60));
     var woke = 100.0 * results.Count(r => r.Reason == EndReason.Woke) / runs;
@@ -100,7 +111,7 @@ return failed.Count == 0 ? 0 : 1;
     return (gold, woke);
 }
 
-static RunResult Play(RunEngine engine, ulong seed, double limit, bool useTools, bool first = false)
+static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = false)
 {
     var zones = engine.Data.Giant.Zones.Select(z => z.Key).ToArray();
     var state = engine.Start(seed, first);
@@ -117,18 +128,23 @@ static RunResult Play(RunEngine engine, ulong seed, double limit, bool useTools,
             foreach (var (key, count) in engine.Loadout.Machines)
             {
                 // Was es je Zone nur einmal gibt, kommt zuerst dorthin, wo auch die Bohrer stehen.
-                commands.AddRange(Enumerable.Range(0, count).Select(i => new PlaceMachine(0, key,
+                commands.AddRange(Enumerable.Range(0, key == "bohrer" ? Math.Min(plan.Drills, count) : count).Select(i => new PlaceMachine(0, key,
                     engine.Data.Machines[key].OnePerZone ? zones[(zones.Length - i) % zones.Length] : ZoneFor(index++))));
             }
 
             commands.AddRange(state.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(i))));
         }
 
+        if (plan.LeaveAt > 0 && state.Evacuation is null && SimTime.ToSeconds(state.Tick) >= plan.LeaveAt)
+        {
+            commands.Add(new Retreat(state.Tick));
+        }
+
         // Einmal pro Sekunde hinhören, mit Fehler.
         if (state.Tick % SimTime.TicksPerSecond == 0 && state.Evacuation is null)
         {
             var heard = state.Giant.Unrest + StableHash.Range(seed, state.Tick, "bot.misread", -Misread, Misread);
-            var want = heard < limit;
+            var want = heard < plan.Limit;
             if (want != drilling)
             {
                 drilling = want;
@@ -136,11 +152,11 @@ static RunResult Play(RunEngine engine, ulong seed, double limit, bool useTools,
                     .Select(m => new SetDrill(state.Tick, m.Id, want)));
             }
 
-            if (useTools && heard is > 20 and < 45 && engine.UsesLeft(state, "glocke") > 0 && state.Effects.Count == 0)
+            if (plan.UseTools && heard is > 20 and < 45 && engine.UsesLeft(state, "glocke") > 0 && state.Effects.Count == 0)
             {
                 commands.Add(new UseTool(state.Tick, "glocke"));
             }
-            else if (useTools && heard > 88 && engine.UsesLeft(state, "spieluhr") > 0)
+            else if (plan.UseTools && heard > 88 && engine.UsesLeft(state, "spieluhr") > 0)
             {
                 commands.Add(new UseTool(state.Tick, "spieluhr"));
             }
@@ -153,3 +169,9 @@ static RunResult Play(RunEngine engine, ulong seed, double limit, bool useTools,
 
     string ZoneFor(int i) => zones[i % 3 == 2 ? zones.Length - 1 : 0];
 }
+
+/// <summary>Strategie eines Bots.</summary>
+/// <param name="Limit">Bis zu dieser Unruhe laufen die Bohrer.</param>
+/// <param name="LeaveAt">Sekunde des leisen Rückzugs, 0 heißt bleiben.</param>
+/// <param name="Drills">Höchstens so viele Bohrer aufstellen.</param>
+internal sealed record Plan(double Limit, bool UseTools = false, double LeaveAt = 0, int Drills = int.MaxValue);

@@ -21,6 +21,7 @@ from brom import BAYER, REIHEN, Flaeche, bahn, einfach, fein, normalen
 from maschinen import DICHTE, ball, dreh, prisma, quader, zylinder
 
 ZIEL = WURZEL / "game" / "assets" / "oberflaeche"
+REIHEN["kristall"] = brom.farben("0f2a3a", "15506a", "1f7f9c", "37b0c8", "6bd8e4", "a8f0f2", "e8fdfb")
 FEIN = 4  # Unterteilung je Bildpunkt beim Rendern
 LICHT = np.array([-0.55, 0.65, 0.52])
 
@@ -191,6 +192,12 @@ def rueckzug():
             *[zylinder((0.27 * math.cos(a), -0.42, 0.27 * math.sin(a)), (0.27 * math.cos(a), 0.10, 0.27 * math.sin(a)), 0.035, einfach("eisen", 0.5), 5) for a in (0.6, 1.57 + 0.6, 3.74, 5.31)]]
 
 
+def kristall():
+    """Drei Kristallspitzen."""
+    return [prisma([((x, -0.5, z), d, d), ((x + n * 0.6, -0.5 + h * 0.72, z), d * 1.05, d * 1.05), ((x + n, -0.5 + h, z), 0.02, 0.02)], einfach("kristall", 0.62), 6)
+            for x, z, d, h, n in ((0, 0, 0.21, 1.15, 0.04), (0.27, 0.08, 0.15, 0.75, 0.20), (-0.27, 0.10, 0.16, 0.80, -0.18))]
+
+
 BROM = {t[0]: t[3] for t in brom.teile()}
 KOPF = BROM["Gesicht"]
 
@@ -205,7 +212,7 @@ SYMBOLE = {
     "zone_schulter": (lambda: BROM["Schulter"], (0, 0, 0)), "zone_brustkorb": (lambda: BROM["Brustkorb"] + BROM["Rumpf"][:1], (0, 0, 0)), "zone_bein": (lambda: BROM["Beine"][:7], (0, -35, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }
-KLEIN = {"muenze": (muenze, (0, -18, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}
+KLEIN = {"muenze": (muenze, (0, -18, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}
 
 
 def lidschatten():

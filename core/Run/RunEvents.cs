@@ -17,9 +17,10 @@ public sealed record VeinRevealed(long Tick, Vein Vein) : RunEvent(Tick);
 
 public sealed record CartLoaded(long Tick, int CartId, double Amount) : RunEvent(Tick);
 
-public sealed record GoldSecured(long Tick, int CartId, double Amount) : RunEvent(Tick);
+/// <summary>Ladung im Lager. <see cref="Amount"/> ist ihr Wert in Gold, Kristalle eingerechnet.</summary>
+public sealed record GoldSecured(long Tick, int CartId, double Amount, double Crystals) : RunEvent(Tick);
 
-/// <summary>Beim Zucken heruntergefallen und verloren.</summary>
+/// <summary>Beim Zucken heruntergefallen und verloren, als Wert in Gold.</summary>
 public sealed record GoldDropped(long Tick, string ZoneKey, double Amount) : RunEvent(Tick);
 
 public sealed record ToolUsed(long Tick, string ToolKey) : RunEvent(Tick);

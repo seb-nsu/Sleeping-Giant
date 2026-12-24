@@ -9,9 +9,11 @@ public partial class ResultPanel : ColorRect
 {
     private const float CountSeconds = 0.9f;
 
-    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _lost = Number(), _best = Number(), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
+    private readonly Label _title = Style.Title("", 44), _secured = Style.Title("0", 60), _crystals = Number(), _bonus = Number(), _left = Number(), _best = Number(), _record = Style.Title("RESULT_RECORD", 24, Style.Paper);
     private readonly TextureRect _picture = Style.Icon("symbol_rueckzug", 144);
-    private Control _panel = null!, _recordTag = null!;
+    private readonly Label _lesson = Style.Text("NOTE_ERWACHT", 18, Style.Ink);
+    private Control _lessonNote = null!, _bestLine = null!;
+    private Control _panel = null!, _recordTag = null!, _crystalLine = null!, _bonusLine = null!;
     private int _gold;
     private CenterContainer _center = null!;
     private double _open;
@@ -40,8 +42,14 @@ public partial class ResultPanel : ColorRect
             centered.HorizontalAlignment = HorizontalAlignment.Center;
         }
 
-        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, Style.Row<VBoxContainer>(-4, secured, loot), _recordTag,
-            Line("RESULT_LOST", _lost), Line("RESULT_BEST", _best), new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
+        (_crystalLine, _bonusLine) = (Line("RESULT_CRYSTALS", _crystals, "symbol_kristall"), Line("RESULT_BONUS", _bonus));
+        _bestLine = Line("RESULT_BEST", _best);
+        (_lesson.AutowrapMode, _lesson.CustomMinimumSize, _lesson.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(390, 0), HorizontalAlignment.Center);
+        _lessonNote = Style.Panel("pergament", 16, 11, _lesson);
+        var left = Line("RESULT_LEFT", _left);
+        left.Modulate = new Color(1, 1, 1, 0.62f); // Klein und blass: Der Blick gehört dem, was man geschafft hat.
+        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _recordTag,
+            _crystalLine, _bonusLine, _bestLine, left, new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
         _panel = Style.Panel("tafel", 24, 30, page);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
         center.SetAnchorsPreset(LayoutPreset.FullRect);
@@ -57,7 +65,7 @@ public partial class ResultPanel : ColorRect
         (_picture.AnchorLeft, _picture.AnchorRight, _picture.OffsetLeft, _picture.OffsetRight, _picture.OffsetTop, _picture.OffsetBottom) = (0.5f, 0.5f, -72, 72, -110, 34);
     }
 
-    public void Fill(RunResult result, int best, bool record)
+    public void Fill(RunResult result, int best, bool record, bool lesson)
     {
         var (title, picture) = result.Reason switch
         {
@@ -70,7 +78,10 @@ public partial class ResultPanel : ColorRect
         _title.Text = title;
         _picture.Texture = Style.Picture(picture);
         _gold = (int)result.Secured;
-        (_lost.Text, _best.Text, _recordTag.Visible) = (((int)result.Lost).ToString(), best.ToString(), record);
+        (_crystals.Text, _bonus.Text) = (((int)result.Crystals).ToString(), $"+{(int)result.Bonus}");
+        (_crystalLine.Visible, _bonusLine.Visible) = (result.Crystals >= 1, result.Bonus >= 1);
+        (_left.Text, _best.Text, _recordTag.Visible) = (((int)result.Left).ToString(), best.ToString(), record && !lesson);
+        (_lessonNote.Visible, _bestLine.Visible) = (lesson, !lesson); // Beides zusammen wäre zu hoch, und beim ersten Mal ist alles Bestwert.
     }
 
     /// <summary>Beginnt von vorn: Tafel springt auf, Beute zählt hoch. Prüfläufe zeigen gleich das Ende.</summary>
@@ -96,10 +107,10 @@ public partial class ResultPanel : ColorRect
 
     private static Label Number() => Style.Title("", 26, Style.Paper);
 
-    private static HBoxContainer Line(string text, Label number)
+    private static HBoxContainer Line(string text, Label number, string picture = "symbol_muenze")
     {
         var name = Style.Text(text, 20);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return Style.Row<HBoxContainer>(8, name, number, Style.Icon("symbol_muenze", 32));
+        return Style.Row<HBoxContainer>(8, name, number, Style.Icon(picture, 32));
     }
 }

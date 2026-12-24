@@ -12,12 +12,21 @@ public enum EndReason
     Retreat,
 }
 
-public sealed record Evacuation(EndReason Reason, long EndTick);
+public sealed record Evacuation(EndReason Reason, long StartTick, long EndTick);
 
-/// <summary>Abrechnung. Verloren ist alles Abgebaute, das nicht im Lager ankam.</summary>
-public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost);
+/// <summary>
+/// Abrechnung, alles in Gold außer <see cref="Crystals"/>. <see cref="Lost"/> ist alles Abgebaute, das nicht im Lager ankam,
+/// <see cref="Left"/> davon nur, was am Ende noch auf dem Riesen und in den Wagen lag.
+/// </summary>
+/// <param name="Secured">Gesichert, der Bonus ist schon dabei.</param>
+/// <param name="Crystals">Zahl der gesicherten Kristalle.</param>
+/// <param name="Bonus">Zuschlag für den leisen Rückzug.</param>
+public sealed record RunResult(EndReason Reason, double Seconds, double Secured, double Lost, double Left = 0, double Crystals = 0, double Bonus = 0);
 
-/// <summary>Vollständiger Zustand eines Laufs. Unveränderlich. <see cref="Tick"/> ist der nächste zu rechnende Schritt.</summary>
+/// <summary>
+/// Vollständiger Zustand eines Laufs. Unveränderlich. <see cref="Tick"/> ist der nächste zu rechnende Schritt.
+/// <see cref="Unsecured"/> ist das lose Gold je Zone, <see cref="Crystals"/> die losen Kristalle.
+/// </summary>
 public sealed record RunState(
     ulong Seed,
     bool IsFirstRun,
@@ -31,7 +40,9 @@ public sealed record RunState(
     IReadOnlyDictionary<string, int> ToolsUsed,
     IReadOnlyList<ToolEffect> Effects,
     IReadOnlyDictionary<string, double> Unsecured,
+    IReadOnlyDictionary<string, double> Crystals,
     double Secured,
+    double SecuredCrystals,
     double Dropped,
     Evacuation? Evacuation,
     RunResult? Result);

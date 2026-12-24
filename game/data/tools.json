@@ -1,6 +1,6 @@
 {
   "tools": [
-    { "id": 1, "key": "glocke", "unrest": 20, "seconds": 0, "perRun": 2, "cost": 1200 },
-    { "id": 2, "key": "spieluhr", "unrest": -25, "seconds": 10, "perRun": 1, "cost": 1600 }
+    { "id": 1, "key": "glocke", "unrest": 20, "seconds": 0, "perRun": 2, "cost": 3000 },
+    { "id": 2, "key": "spieluhr", "unrest": -25, "seconds": 10, "perRun": 1, "cost": 4000 }
   ]
 }

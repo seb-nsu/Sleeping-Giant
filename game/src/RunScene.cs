@@ -4,6 +4,8 @@ using System.Linq;
 using Godot;
 using GiantCore;
 using GiantCore.Motion;
+using GiantCore.Sleep;
+using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Run;
 using SleepingGiant.Core.Transport;
 
@@ -19,6 +21,9 @@ public partial class RunScene : Node3D
     private const float Pitch = -14, Distance = 20, NormalSize = 5.2f, NearSize = 3.6f, FarSize = 10;
 
     // So weit ist die Welt links und rechts zu sehen.
+    // So lange hält man für den Rückzug, damit ein Versehen nicht die Nacht beendet.
+    private const float HoldSeconds = 0.5f;
+
     private const float WorldLeft = -10.5f, WorldRight = 9.5f;
 
     private readonly GiantView _giant = new();
@@ -44,6 +49,7 @@ public partial class RunScene : Node3D
     private Vector2 _mouse;
     private string? _tool;
     private int? _cart;
+    private float _held;
 
     public override void _Ready()
     {
@@ -60,15 +66,18 @@ public partial class RunScene : Node3D
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
         _hud.EyeCamera.LookAt(_giant.EyePosition);
         _hud.ToolPressed += Select;
-        _hud.RetreatPressed += () => _commands.Add(new Retreat(_state.Tick));
+        _hud.RepeatPressed += Repeat;
+        _hud.NoteShown += key => Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, key] });
         _hud.ContinuePressed += GoToWorkshop;
         _hud.PausePressed += () => _options.Toggle();
         _hud.PlacePressed += place => _viewX = PlaceCenter(place).X;
+        Explain("start");
     }
 
     public override void _Process(double delta)
     {
-        var speed = (_state.Evacuation is null ? 1 : _engine.Data.Balance.SlowMotion) * (_test?.SpeedFor(_state) ?? 1);
+        // Zeitlupe nur, wenn es eng wird. Der leise Rückzug läuft in normalem Tempo.
+        var speed = (_state.Evacuation is null or { Reason: EndReason.Retreat } ? 1 : _engine.Data.Balance.SlowMotion) * (_test?.SpeedFor(_state) ?? 1);
         _pending += delta * speed;
         while (_pending >= SimTime.StepSeconds && _state.Result is null)
         {
@@ -76,6 +85,7 @@ public partial class RunScene : Node3D
             Tick();
         }
 
+        HoldRetreat((float)delta);
         MovePointer((float)delta);
         MoveCamera((float)delta);
         var digging = DigZone(_mouse) is not null;
@@ -111,6 +121,49 @@ public partial class RunScene : Node3D
         (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse);
+    }
+
+    /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
+    private void HoldRetreat(float delta)
+    {
+        var holds = _state.Evacuation is null && (Input.IsKeyPressed(Key.Space) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
+        var before = _held;
+        _held = holds ? Mathf.Min(_held + delta, HoldSeconds) : 0;
+        if (_held >= HoldSeconds && before < HoldSeconds)
+        {
+            _commands.Add(new Retreat(_state.Tick));
+        }
+
+        _hud.ShowHeld(_held / HoldSeconds);
+    }
+
+    /// <summary>Einführungstext, jeder nur einmal je Spielstand.</summary>
+    private void Explain(string key)
+    {
+        if (!Session.Profile.Hints.Contains(key))
+        {
+            _hud.Note(key);
+        }
+    }
+
+    /// <summary>Stellt alles auf wie in der letzten Nacht. Danach kann man es noch ändern.</summary>
+    private void Repeat()
+    {
+        if (Session.Profile.LastNight is { } night && _state is { Machines.Count: 0, Evacuation: null, Result: null })
+        {
+            _commands.AddRange(night.Repeat(_state));
+            (_tool, _cart) = (null, null);
+        }
+    }
+
+    /// <summary>Alle Bohrer zusammen: Läuft noch einer, gehen alle aus, sonst alle an.</summary>
+    private void SwitchDrills()
+    {
+        var drills = _state.Machines.Where(m => _engine.Data.Machines[m.Key].Switchable).ToArray();
+        if (_state.Evacuation is null)
+        {
+            _commands.AddRange(drills.Select(m => new SetDrill(_state.Tick, m.Id, !drills.Any(d => d.On))));
+        }
     }
 
     /// <summary>Brom ist wach und steht auf, die Kamera weicht vor ihm zurück und senkt sich. Danach kommt die Abrechnung.</summary>
@@ -223,6 +276,12 @@ public partial class RunScene : Node3D
     {
         switch (e)
         {
+            case MachinePlaced { Machine.Key: "bohrer" }:
+                Explain("bohrer");
+                break;
+            case GiantDid { Event: PhaseChanged { To: "traum" } } when _state.Evacuation is null:
+                Explain("traum");
+                break;
             case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.Dream } }:
                 _audio.Sigh();
                 break;
@@ -256,6 +315,7 @@ public partial class RunScene : Node3D
                 break;
             case EvacuationStarted:
                 _tool = null;
+                _hud.ClearNotes();
                 break;
             case GoldSecured:
                 _audio.Coin();
@@ -269,8 +329,15 @@ public partial class RunScene : Node3D
     private void Finish(RunResult result)
     {
         var record = result.Secured > Session.Profile.Best;
-        Session.Update(Session.Profile.WithResult(result));
-        _hud.SetResult(result, (int)Session.Profile.Best, record);
+        Session.Update(Session.Profile.WithResult(result) with { LastNight = Layout.From(_state) ?? Session.Profile.LastNight });
+        _hud.ClearNotes();
+        var lesson = result.Reason == EndReason.Woke && !Session.Profile.Hints.Contains("erwacht");
+        _hud.SetResult(result, (int)Session.Profile.Best, record, lesson);
+        if (lesson)
+        {
+            Session.Update(Session.Profile with { Hints = [.. Session.Profile.Hints, "erwacht"] });
+        }
+
         if (result.Reason != EndReason.Woke)
         {
             _hud.ResultVisible = true;
@@ -345,8 +412,11 @@ public partial class RunScene : Node3D
             case Key.E:
                 Select("spieluhr");
                 break;
-            case Key.Space:
-                _commands.Add(new Retreat(_state.Tick));
+            case Key.R:
+                SwitchDrills();
+                break;
+            case Key.T:
+                Repeat();
                 break;
             case Key.Escape when _tool is null && _cart is null:
                 _options.Toggle();
@@ -379,8 +449,11 @@ public partial class RunScene : Node3D
             case JoyButton.X:
                 Select("wagen");
                 break;
-            case JoyButton.Y:
-                _commands.Add(new Retreat(_state.Tick));
+            case JoyButton.RightStick:
+                SwitchDrills();
+                break;
+            case JoyButton.LeftStick:
+                Repeat();
                 break;
             case JoyButton.DpadLeft:
                 Select("hacke");

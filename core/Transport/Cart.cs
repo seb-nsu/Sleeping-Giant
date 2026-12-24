@@ -13,10 +13,11 @@ public enum CartPhase
 
 /// <summary>
 /// Ein Wagen. <see cref="ZoneKey"/> ist sein Auftrag (null = keiner), <see cref="RouteZone"/> die Zone, deren Weg er
-/// gerade fährt. Er wechselt bei <see cref="DueTick"/> in den nächsten Abschnitt.
+/// gerade fährt. Er wechselt bei <see cref="DueTick"/> in den nächsten Abschnitt. <see cref="Load"/> ist der Wert der Ladung
+/// in Gold, <see cref="Crystals"/> die Zahl der Kristalle darin.
 /// </summary>
 public sealed record Cart(
-    int Id, string? ZoneKey, CartPhase Phase, string? RouteZone, long StartTick, long DueTick, double Load, bool Sent)
+    int Id, string? ZoneKey, CartPhase Phase, string? RouteZone, long StartTick, long DueTick, double Load, double Crystals, bool Sent)
 {
     public bool IsDriving => Phase is CartPhase.Outbound or CartPhase.Returning;
 }

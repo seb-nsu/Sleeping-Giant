@@ -12,6 +12,7 @@ namespace SleepingGiant;
 /// <summary>
 /// Automatischer Lauf für CI und Bildprüfung. Setzt alles, lässt es laufen und beendet das Spiel nach der Abrechnung.
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
+/// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
 /// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
@@ -29,14 +30,16 @@ public sealed class TestRun
     private readonly bool _laterRun;
     private readonly bool _full;
     private readonly bool _pad;
-    private const int StepCount = 19;
+    private readonly bool _lastNight;
+    private readonly double _retreatAt;
+    private const int StepCount = 21;
     private int _workshopFrame;
     private Vector2 _pointerBefore;
     private float _viewBefore;
     private bool _paused;
     private int _wait = 3;
     private int _step;
-    private long _nextStep;
+    private long _nextStep, _repeatTick;
 
     private TestRun(string[] args)
     {
@@ -49,6 +52,8 @@ public sealed class TestRun
         StartsInWorkshop = args.Contains("--werkstatt");
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
+        _lastNight = args.Contains("--letzte-nacht");
+        _retreatAt = Number("rueckzug", -1);
         HidesHud = args.Contains("--ohne-leiste");
         _picture = Value("bild");
         _view = Value("ansicht");
@@ -80,6 +85,8 @@ public sealed class TestRun
         {
             Gold = 5000, Runs = _laterRun ? 5 : 0, Machines = stock.Machines, Carts = stock.Carts, Tools = data.Tools.Keys.ToArray(),
             Zones = _full ? data.Balance.ZoneOffers.Select(z => z.Key).ToArray() : [],
+            LastNight = _lastNight ? new Layout([new Placement("bohrer", "brustkorb")], ["brustkorb"]) : null,
+            Hints = _laterRun ? ["start", "bohrer", "traum", "erwacht"] : [],
         };
     }
 
@@ -89,7 +96,7 @@ public sealed class TestRun
         return args.Contains("--bot") || args.Contains("--klick-test") ? new TestRun(args) : null;
     }
 
-    public IEnumerable<Command> Play(RunState s) => s.Tick != 0 || _clicks ? [] :
+    public IEnumerable<Command> Play(RunState s) => _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
     [
         .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key].OnePerZone ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
@@ -147,10 +154,22 @@ public sealed class TestRun
 
         if (_workshopFrame > 0)
         {
-            // Zweiter Lauf, also hat die Werkstatt funktioniert, wenn auch der Kauf stimmt.
-            var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
-            GD.Print(bought ? "Klick-Test bestanden" : "ERROR: Klick-Test: Kauf in der Werkstatt");
-            Music.Quit(scene, bought ? 0 : 1);
+            // Zweiter Lauf, also hat die Werkstatt funktioniert, wenn auch der Kauf stimmt. T stellt den Bohrer wieder auf.
+            if (_repeatTick == 0)
+            {
+                _repeatTick = state.Tick + 5;
+                Hold(Godot.Key.Space, false);
+                Key(Godot.Key.T);
+            }
+            else if (state.Tick >= _repeatTick)
+            {
+                var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
+                var repeated = state.Machines is [{ Key: "bohrer", ZoneKey: "brustkorb", On: true }];
+                GD.Print(!bought ? "ERROR: Klick-Test: Kauf in der Werkstatt" : !repeated ? "ERROR: Klick-Test: T wiederholt die letzte Nacht nicht" : "Klick-Test bestanden");
+                Music.Quit(scene, bought && repeated ? 0 : 1);
+                _repeatTick = long.MaxValue;
+            }
+
             return;
         }
 
@@ -182,7 +201,9 @@ public sealed class TestRun
             ("Q läutet die Glocke", () => Key(Godot.Key.Q), () => state.ToolsUsed.GetValueOrDefault("glocke") == 1),
             ("Escape bricht die Auswahl ab", () => Key(Godot.Key.Escape), () => !scene.GetTree().Paused),
             ("Escape hält an, schließt die Lizenzen und setzt fort", Pause, () => _paused && !scene.GetTree().Paused),
-            ("Leertaste löst Rückzug aus", () => Key(Godot.Key.Space), () => state.Evacuation is { Reason: EndReason.Retreat }),
+            ("R schaltet alle Bohrer aus", () => Key(Godot.Key.R), () => state.Machines.All(m => !m.On)),
+            ("Leertaste antippen zieht nicht zurück", () => { Key(Godot.Key.Space); Hold(Godot.Key.Space, false); }, () => state.Evacuation is null),
+            ("Leertaste halten löst Rückzug aus", () => Hold(Godot.Key.Space, true), () => state.Evacuation is { Reason: EndReason.Retreat }),
         ];
         if (_step > 0 && !steps[_step - 1].Worked())
         {

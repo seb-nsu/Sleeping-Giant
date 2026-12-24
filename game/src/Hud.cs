@@ -20,21 +20,30 @@ public partial class Hud : CanvasLayer
     private readonly Panel _pointer = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(26, 26), Visible = false };
     private readonly NightTrack _night = new();
     private readonly Label _storage = Style.Title("0", 38), _hint = Style.Text("", 14), _zone = Style.Title("", 22, Style.Paper);
+    private readonly Label _note = Style.Text("", 20, Style.Ink);
+    private readonly Queue<string> _notes = [];
+    private readonly ColorRect _held = new() { Color = new Color(1, 0.9f, 0.6f, 0.38f), MouseFilter = Control.MouseFilterEnum.Ignore };
     private readonly Label _toolName = Style.Title("", 22), _toolInfo = Style.Text("", 15);
     private readonly ResultPanel _result = new();
     private readonly SubViewportContainer _eye = new() { Stretch = true };
     private readonly VBoxContainer _left = Style.Row<VBoxContainer>(8), _right = Style.Row<VBoxContainer>(8);
     private readonly Dictionary<string, Button> _edges = [];
     private readonly HashSet<string> _alerts = [];
-    private Control _bar = null!, _zoneTag = null!, _toolTag = null!, _eyeFrame = null!, _plaque = null!;
-    private Button _retreat = null!, _pause = null!;
+    private Control _bar = null!, _zoneTag = null!, _toolTag = null!, _eyeFrame = null!, _plaque = null!, _notePanel = null!;
+    private Button _retreat = null!, _pause = null!, _repeat = null!;
+    private string? _shownNote;
+    private double _noteTime;
     private int _gold;
     private float _shownGold;
     private string? _hovered;
     private double _time;
 
     public event Action<string>? ToolPressed;
-    public event Action? RetreatPressed;
+    /// <summary>Die Aufstellung der letzten Nacht wiederholen.</summary>
+    public event Action? RepeatPressed;
+
+    /// <summary>Ein Einführungstext ist jetzt zu sehen.</summary>
+    public event Action<string>? NoteShown;
     public event Action? PausePressed;
     public event Action<string>? PlacePressed;
     public event Action? ContinuePressed;
@@ -54,6 +63,9 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>Der Knopf für den Rückzug wird gerade gedrückt gehalten.</summary>
+    public bool RetreatHeld => _retreat.IsPressed() && !_retreat.Disabled;
+
     public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.6f };
 
     public override void _Ready()
@@ -62,12 +74,12 @@ public partial class Hud : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
-        BuildEye(root);
+        BuildEye();
 
         // Lagerstand links oben, der Weg der Nacht in der Mitte.
         var caption = Style.Text("STORAGE", 15, Style.Faded);
         _plaque = Style.Panel("tafel_dunkel", 24, 12, Style.Row<HBoxContainer>(10, Style.Icon("symbol_gold", 72), Style.Row<VBoxContainer>(-6, caption, _storage)));
-        _storage.CustomMinimumSize = new Vector2(92, 0);
+        _storage.CustomMinimumSize = new Vector2(124, 0);
         root.AddChild(_plaque);
         _plaque.Position = new Vector2(16, 12);
         root.AddChild(_night);
@@ -78,6 +90,14 @@ public partial class Hud : CanvasLayer
         Pin(_pause, Control.LayoutPreset.TopRight, -72, 14);
 
         BuildBar(root);
+
+        _repeat = Style.Button("", "gold", () => RepeatPressed?.Invoke());
+        (_repeat.FocusMode, _repeat.CustomMinimumSize, _repeat.Visible) = (Control.FocusModeEnum.None, new Vector2(330, 64), false);
+        var repeatLabel = Style.Text("REPEAT_NIGHT", 24, Style.Ink);
+        repeatLabel.AddThemeFontOverride("font", Style.Display);
+        Fill(_repeat, Style.Row<HBoxContainer>(12, repeatLabel, new KeyCap("T", "L3")));
+        root.AddChild(_repeat);
+        Pin(_repeat, Control.LayoutPreset.CenterBottom, -165, -190);
 
         _zoneTag = Style.Panel("tafel_dunkel", 24, 10, _zone);
         root.AddChild(_zoneTag);
@@ -92,6 +112,7 @@ public partial class Hud : CanvasLayer
         (_left.OffsetLeft, _right.OffsetLeft, _right.OffsetRight, _right.GrowHorizontal) = (10, -10, -10, Control.GrowDirection.Begin);
 
         root.AddChild(_result);
+        root.AddChild(BuildNotice());
         _result.ContinuePressed += () => ContinuePressed?.Invoke();
 
         var ring = new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.12f), BorderColor = new Color(1, 0.85f, 0.4f), AntiAliasing = true };
@@ -110,6 +131,7 @@ public partial class Hud : CanvasLayer
         _storage.Text = ((int)_shownGold).ToString();
         _storage.PivotOffset = new Vector2(0, _storage.Size.Y / 2);
         _storage.Scale = (int)_shownGold > before ? Vector2.One * 1.12f : _storage.Scale.Lerp(Vector2.One, 1 - Mathf.Exp(-8 * (float)delta));
+        RunNotes(delta);
         var pulse = 1 + 0.25f * (0.5f + 0.5f * (float)Math.Sin(_time * 7));
         foreach (var (place, button) in _edges)
         {
@@ -117,11 +139,51 @@ public partial class Hud : CanvasLayer
         }
     }
 
+    /// <summary>Reiht einen Einführungstext ein. Jeder bleibt lange genug stehen, auch wenn der nächste schon wartet.</summary>
+    public void Note(string key) => _notes.Enqueue(key);
+
+    /// <summary>Die Nacht ist vorbei, kein Text mehr.</summary>
+    public void ClearNotes()
+    {
+        _notes.Clear();
+        _shownNote = null;
+    }
+
+    /// <summary>Wie weit der Rückzug schon gehalten ist, 0 bis 1.</summary>
+    public void ShowHeld(float share) => _held.AnchorRight = share;
+
+    private void RunNotes(double delta)
+    {
+        _noteTime += delta;
+        if (_shownNote is not null && _noteTime > (_notes.Count > 0 ? 5 : 9))
+        {
+            _shownNote = null;
+        }
+
+        if (_shownNote is null && _notes.TryDequeue(out var next))
+        {
+            (_shownNote, _noteTime) = (next, 0);
+            _note.Text = Tr($"NOTE_{next.ToUpperInvariant()}");
+            NoteShown?.Invoke(next);
+        }
+
+        _notePanel.Visible = _shownNote is not null;
+        _notePanel.Modulate = new Color(1, 1, 1, Mathf.Clamp((float)_noteTime * 3, 0, 1));
+    }
+
     public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected)
     {
         var night = engine.Data.Balance.RunSeconds;
         var left = Math.Max(0, night - GiantCore.SimTime.ToSeconds(state.Tick));
-        _night.Set(1 - (float)(left / night), string.Format(Tr("RUN_TIMER"), TimeSpan.FromSeconds(Math.Ceiling(left)).ToString(@"m\:ss")));
+        var (passed, timer) = (1 - (float)(left / night), "RUN_TIMER");
+        if (state.Evacuation is { } leaving)
+        {
+            // Beim Abzug zählt die Leiste herunter, wie lange noch verladen werden kann.
+            left = Math.Max(0, GiantCore.SimTime.ToSeconds(leaving.EndTick - state.Tick));
+            (passed, timer) = (1 - (float)(left / GiantCore.SimTime.ToSeconds(leaving.EndTick - leaving.StartTick)), "EVACUATION_TIMER");
+        }
+
+        _night.Set(passed, string.Format(Tr(timer), TimeSpan.FromSeconds(Math.Ceiling(left)).ToString(@"m\:ss")));
         _gold = (int)state.Secured;
         foreach (var (key, slot) in _tools)
         {
@@ -134,10 +196,12 @@ public partial class Hud : CanvasLayer
 
         _retreat.Disabled = state.Evacuation is not null;
         var chosen = cartSelected ? "wagen" : selected;
-        _hint.Text = Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
+        var quiet = state.Evacuation is { Reason: EndReason.Retreat };
+        _hint.Text = (quiet ? string.Format(Tr("HINT_QUIET"), engine.Data.Balance.Retreat.Bonus * 100) : "") + Tr((state.Evacuation is not null ? "HINT_EVACUATE" : chosen switch { "wagen" => "HINT_CART", null => "HINT_DIG", _ => "HINT_PLACE" })
             + (Pad.Active ? "_PAD" : ""));
         // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
+        _repeat.Visible = Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
         _bar.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
 
         // Name und Wirkung über der Leiste, für das Fach unter dem Zeiger oder das gewählte.
@@ -150,7 +214,8 @@ public partial class Hud : CanvasLayer
         }
 
         // Ist sein Gesicht im Bild, braucht es das zweite Fenster nicht.
-        _eyeFrame.Visible = state.Evacuation is not null && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
+        // Beim Text über seine Augen zeigt es sie, falls sie nicht im Bild sind.
+        _eyeFrame.Visible = (state.Evacuation is not null || _shownNote == "traum") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
     }
 
     /// <summary>
@@ -222,7 +287,8 @@ public partial class Hud : CanvasLayer
         }
     }
 
-    public void SetResult(RunResult result, int best, bool record) => _result.Fill(result, best, record);
+    /// <param name="lesson">Beim ersten Erwachen steht dabei, woran man es hätte merken können.</param>
+    public void SetResult(RunResult result, int best, bool record, bool lesson) => _result.Fill(result, best, record, lesson);
 
     private void BuildBar(Control root)
     {
@@ -237,9 +303,12 @@ public partial class Hud : CanvasLayer
         }
 
         var shelf = Style.Panel("tafel_dunkel", 24, 10, slots);
-        (_retreat, var retreatContent) = (Style.Button("", "rot", () => RetreatPressed?.Invoke()),
-            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap("KEY_SPACE", "Y"))));
-        (_retreat.FocusMode, _retreat.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(204, 78));
+        (_retreat, var retreatContent) = (Style.Button("", "rot", () => { }),
+            Style.Row<HBoxContainer>(8, Style.Icon("symbol_rueckzug", 54), Style.Row<VBoxContainer>(0, Style.Title("RETREAT", 24, Style.Paper), new KeyCap("KEY_HOLD_SPACE", "KEY_HOLD_Y"))));
+        (_retreat.FocusMode, _retreat.CustomMinimumSize) = (Control.FocusModeEnum.None, new Vector2(226, 78));
+        _retreat.AddChild(_held);
+        _held.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        (_held.AnchorRight, _held.OffsetTop, _held.OffsetBottom) = (0, 6, -12);
         Fill(_retreat, retreatContent);
 
         // Kein Kasten so breit wie das Bild: Daneben bleibt der Boden mit den Wagen zu sehen.
@@ -266,16 +335,29 @@ public partial class Hud : CanvasLayer
         _toolTag.GrowVertical = Control.GrowDirection.Begin;
     }
 
+    /// <summary>Zettel für die Einführungstexte, oben in der Mitte unter dem Auge.</summary>
+    private Control BuildNotice()
+    {
+        (_note.AutowrapMode, _note.CustomMinimumSize, _note.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(600, 0), HorizontalAlignment.Center);
+        _notePanel = Style.Panel("pergament", 16, 11, _note);
+        _notePanel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        _notePanel.Visible = false;
+        var column = Style.Row<VBoxContainer>(8, _eyeFrame, _notePanel);
+        column.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        column.GrowHorizontal = Control.GrowDirection.Both;
+        (column.OffsetTop, column.OffsetBottom) = (56, 56);
+        return column;
+    }
+
     /// <summary>Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.</summary>
-    private void BuildEye(Control root)
+    private void BuildEye()
     {
         var viewport = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible };
         viewport.AddChild(EyeCamera);
         _eye.AddChild(viewport);
         (_eye.CustomMinimumSize, _eye.MouseFilter) = (new Vector2(320, 176), Control.MouseFilterEnum.Ignore);
         _eyeFrame = Style.Panel("tafel", 24, 11, _eye);
-        root.AddChild(_eyeFrame);
-        Pin(_eyeFrame, Control.LayoutPreset.CenterTop, -171, 56);
+        _eyeFrame.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
     }
 
     /// <summary>Hängt etwas mit festem Abstand an eine Kante oder Ecke. Die Größe folgt dem Inhalt.</summary>

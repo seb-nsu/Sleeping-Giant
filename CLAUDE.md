@@ -11,6 +11,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 ## Vor jeder Arbeit lesen
 
 - `docs/konzept.md`: Regeln, Startwerte, Phasen. Die Code-Regeln stehen in Abschnitt 6 („Verbindliche Regeln für den Code“).
+- `docs/konzept.md`, Abschnitt 7, „Offene Punkte aus der Gesamtprüfung“: was wann dran ist. Vor jedem neuen Block prüfen.
 - `docs/entscheidungen.md`: was seitdem entschieden oder ergänzt wurde. Weicht es vom Konzept ab, gilt es.
 - `docs/berichte/`: Bericht je Phase, der neueste nennt die offenen Punkte.
 
@@ -19,7 +20,8 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - `giant-core/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
 - `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
 - `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
-  `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen.
+  `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen
+  (300 Nächte je Strategie dauern mehrere Minuten, zum Ausprobieren reicht `--laeufe=40` in unter einer Minute).
 - `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
 - `tools/ton/musik.py`: macht aus ACE-Step-Rohlingen die Schleifen in `game/assets/musik/`; Herkunft in `docs/ki-protokoll.csv`.
 - `tools/ton/geraeusche.py`: wählt aus Stable-Audio-Rohlingen die Geräusche in `game/assets/geraeusche/`. Herz, Atem und die übrigen Vorzeichen berechnet `SynthAudio.cs`.

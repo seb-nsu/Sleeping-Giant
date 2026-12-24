@@ -2,8 +2,8 @@
   "machines": [
     { "id": 1, "key": "hacke", "noise": 0.3, "zoneNoise": 1, "yield": 1, "haul": 0, "cost": 30, "switchable": false },
     { "id": 2, "key": "bohrer", "noise": 1.2, "zoneNoise": 1, "yield": 4, "haul": 0, "cost": 50, "switchable": true },
-    { "id": 4, "key": "daempfer", "noise": 0, "zoneNoise": 0.6, "yield": 0, "haul": 0, "cost": 400, "switchable": false },
-    { "id": 5, "key": "seilbahn", "noise": 0.1, "zoneNoise": 1, "yield": 0, "haul": 3, "cost": 1500, "switchable": false }
+    { "id": 4, "key": "daempfer", "noise": 0, "zoneNoise": 0.6, "yield": 0, "haul": 0, "cost": 1000, "switchable": false },
+    { "id": 5, "key": "seilbahn", "noise": 0.1, "zoneNoise": 1, "yield": 0, "haul": 3, "cost": 3800, "switchable": false }
   ],
   "cart": { "id": 3, "key": "wagen", "noise": 0.3, "capacity": 24, "cost": 40 }
 }

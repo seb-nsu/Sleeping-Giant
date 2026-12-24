@@ -52,6 +52,8 @@ public partial class MineView : Node3D
     private readonly Dictionary<string, Vector3> _masts = [];
     private readonly Dictionary<string, (Vector3 Pile, Vector3[] Slots, Vector3[] Veins)> _places = [];
     private readonly Dictionary<string, Node3D> _piles = [];
+    private readonly Dictionary<string, Node3D> _crystals = [];
+    private readonly Dictionary<int, Node3D> _cartCrystals = [];
     private readonly Dictionary<int, Node3D> _machines = [];
     private readonly Dictionary<int, int> _slots = [];
     private readonly Dictionary<int, Node3D> _carts = [];
@@ -81,6 +83,7 @@ public partial class MineView : Node3D
             _places[zone] = (Stand(Layout[zone].Pile), Layout[zone].Slots.Select(Stand).ToArray(), Layout[zone].Veins.Select(Stand).ToArray());
             _masts[zone] = Stand(Masts[zone]);
             _piles[zone] = Load("haufen");
+            AddChild(_crystals[zone] = Look.Crystals());
         }
 
         AddChild(_works);
@@ -90,7 +93,10 @@ public partial class MineView : Node3D
         _works.Setup(giant, _places.ToDictionary(p => p.Key, p => p.Value.Pile + new Vector3(0, 0, 0.12f)), Storage.X + 0.3f);
         foreach (var cart in state.Carts)
         {
-            _carts[cart.Id] = Load("wagen");
+            var node = _carts[cart.Id] = Load("wagen");
+            var crystals = _cartCrystals[cart.Id] = Look.Crystals();
+            node.AddChild(crystals);
+            (crystals.Position, crystals.Scale) = (new Vector3(0, 0.42f, 0), Vector3.One * 0.62f);
         }
     }
 
@@ -143,7 +149,7 @@ public partial class MineView : Node3D
             Spill(zone, gold);
         }
 
-        foreach (var node in _piles.Values.Concat(_veins.Values))
+        foreach (var node in _piles.Values.Concat(_crystals.Values).Concat(_veins.Values))
         {
             node.Visible = false;
         }
@@ -209,7 +215,7 @@ public partial class MineView : Node3D
             if (machine.Key == "seilbahn")
             {
                 node.Position = _giant.Follow(machine.ZoneKey, _masts[machine.ZoneKey]);
-                _ropes.Show(machine.Id, node, state.Unsecured[machine.ZoneKey] > 0 && state.Giant.Hand.ClosedZone != machine.ZoneKey, delta);
+                _ropes.Show(machine.Id, node, state.Unsecured[machine.ZoneKey] + state.Crystals[machine.ZoneKey] > 0 && state.Giant.Hand.ClosedZone != machine.ZoneKey, delta);
                 continue;
             }
 
@@ -241,6 +247,13 @@ public partial class MineView : Node3D
             pile.Visible = size > 0.15f;
             pile.Scale = Vector3.One * Small * Mathf.Clamp(size, 0.15f, 3.2f);
             pile.Position = _giant.Follow(zone, _places[zone].Pile);
+
+            // Kristalle ragen vorn aus dem Haufen, auch sie nur als Menge und nicht als Zahl.
+            var crystals = _crystals[zone];
+            var much = Mathf.Pow((float)state.Crystals[zone] / 12, 1 / 3f);
+            crystals.Visible = much > 0.25f;
+            crystals.Scale = Vector3.One * Small * Mathf.Clamp(much, 0.25f, 2.4f);
+            crystals.Position = pile.Position + new Vector3(0, 0, 0.35f * pile.Scale.Z * (pile.Visible ? 1 : 0));
         }
 
         foreach (var cart in state.Carts)
@@ -258,6 +271,7 @@ public partial class MineView : Node3D
             }
 
             ((Node3D)node.FindChild("Ladung", true, false)).Visible = cart.Load > 0;
+            _cartCrystals[cart.Id].Visible = cart.Crystals >= 0.5;
         }
     }
 

@@ -49,7 +49,7 @@ public class WorkshopTests
     {
         Assert.DoesNotContain("hand", Shop.Prepare(Rich).Start(1, false).Unsecured.Keys);
         var profile = Shop.Buy(Rich, "hand");
-        Assert.Equal((99400, Offer.Owned), (profile.Gold, Shop.Check(profile, "hand")));
+        Assert.Equal((98500, Offer.Owned), (profile.Gold, Shop.Check(profile, "hand")));
         Assert.Equal(["brustkorb", "schulter", "hand"], Shop.Prepare(profile).Start(1, false).Unsecured.Keys);
     }
 
@@ -64,6 +64,27 @@ public class WorkshopTests
         Assert.Equal((Profile.CurrentVersion, 321.5, 4, 900, 2), (profile.Version, profile.Gold, profile.Runs, profile.Best, profile.Carts));
         Assert.Equal((3, "glocke", "bohrkopf"), (profile.Machines["hacke"], profile.Tools[0], profile.Upgrades[0]));
         Assert.Empty(profile.Zones);
+        Assert.Empty(profile.Hints);
+        Assert.Null(profile.LastNight);
+    }
+
+    [Fact]
+    public void LastNight_IsSavedAndRepeatedWithEverythingRunning()
+    {
+        var engine = Shop.Prepare(Rich with { Machines = new Dictionary<string, int> { ["bohrer"] = 2, ["hacke"] = 1 }, Carts = 2 });
+        var night = engine.Step(engine.Start(1, false),
+        [
+            new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "bohrer", "schulter"), new SetDrill(0, 2, false), new SendCart(0, 1, "schulter"),
+        ]).State;
+        var loaded = Profile.Load((Rich with { LastNight = Layout.From(night), Hints = ["start"] }).Save());
+        Assert.Equal(["start"], loaded.Hints);
+
+        var next = engine.Start(2, false);
+        var step = engine.Step(next, loaded.LastNight!.Repeat(next).ToArray());
+        Assert.DoesNotContain(step.Events, e => e is CommandRejected);
+        Assert.Equal([("bohrer", "brustkorb", true), ("bohrer", "schulter", true)], step.State.Machines.Select(m => (m.Key, m.ZoneKey, m.On)));
+        Assert.Equal(["schulter", null], step.State.Carts.Select(c => c.ZoneKey));
+        Assert.Null(Layout.From(next));
     }
 
     [Fact]
@@ -106,7 +127,7 @@ public class WorkshopTests
 
     [Fact]
     public void Profile_FromNewerVersion_Throws() =>
-        Assert.Throws<InvalidDataException>(() => Profile.Load((Rich with { Version = 3 }).Save()));
+        Assert.Throws<InvalidDataException>(() => Profile.Load((Rich with { Version = Profile.CurrentVersion + 1 }).Save()));
 
     [Theory]
     [InlineData("yield.bohrer", "yield.laser")]

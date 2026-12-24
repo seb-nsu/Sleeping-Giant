@@ -73,6 +73,7 @@ public static class Look
             "schwarz" or "ferne" => (Vector3.One, 0f, 0f, 0f),
             "gold" => (new Vector3(16, 16, 16), 0.3f, 0.1f, 0.22f),
             "glut" => (new Vector3(16, 16, 16), 0.2f, 0f, 0.8f),
+            "kristall" => (new Vector3(9, 9, 9), 0.35f, 0.1f, 0.22f),
             _ => (new Vector3(16, 16, 16), 0.22f, 0.15f, 0f),
         };
         var material = new ShaderMaterial { Shader = Surface };
@@ -82,6 +83,29 @@ public static class Look
         material.SetShaderParameter("patches", patches);
         material.SetShaderParameter("glow", glow);
         return Cache[name] = material;
+    }
+
+    /// <summary>Büschel aus Kristallen, einen Meter breit. Steckt in Haufen und Wagen.</summary>
+    public static Node3D Crystals()
+    {
+        var cluster = new Node3D();
+        foreach (var (x, z, height, lean, turn) in new[]
+                 {
+                     (0f, 0f, 0.85f, 0.05f, 0f), (0.26f, 0.12f, 0.6f, 0.45f, 0.4f), (-0.27f, 0.10f, 0.65f, 0.5f, 2.8f),
+                     (0.06f, 0.28f, 0.6f, 0.55f, -1.4f), (-0.10f, -0.26f, 0.7f, 0.45f, 1.7f),
+                 })
+        {
+            // Gekippt in die Richtung, in der er vom Büschel weg steht.
+            var axis = new Vector3(Mathf.Sin(-turn), 0, -Mathf.Cos(turn)).Normalized();
+            cluster.AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.2f, Height = height, RadialSegments = 5, Rings = 0 },
+                MaterialOverride = Material("kristall", new Color(0.30f, 0.80f, 0.95f)),
+                Transform = new Transform3D(new Basis(axis, lean), new Vector3(x, height * 0.4f, z)),
+            });
+        }
+
+        return cluster;
     }
 
     /// <summary>Ebene mit groben Bildpunkten. Liegt unter der Oberfläche, damit Schrift scharf bleibt.</summary>

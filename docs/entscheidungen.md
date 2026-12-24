@@ -138,3 +138,22 @@ Aufstehen von Brom als Bewegung, Gamepad.
 | Preis | 1500, die zweite 3600 Gold \[Startwert\], höchstens zwei, eine je Zone | Die Preise im Konzept (200) stammen aus der Zeit vor den langen Läufen. |
 | Lärm | 0,1 und nur, solange sie Gold trägt | Leise ist ihr Vorteil gegenüber dem Wagen (0,3). |
 | Evakuierung | läuft weiter, hält nur vor der geschlossenen Hand | Sie braucht keinen Befehl, dafür kann man sie nicht umlenken. |
+
+## 24.12.2026, Risiko lohnend machen
+
+Grundlage sind die Gesamtprüfung und die Lösungsvorschläge vom 24.12.2026. Sebastian: „du sollst nun mit den nächsten umsetzungen weiter machen“.
+Wo es vom Konzept abweicht, gilt dieser Abschnitt.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Kristalle | schon in der Demo und in jeder Zone: Im Traum und an der Schwelle ist ein Viertel des Abbaus Kristall mit Wert 5 \[Startwert\]. Wagen und Seilbahn laden sie zuerst | Bisher deckelte der Transport den Ertrag, Lesen lohnte sich kaum. |
+| Tiefere Mine | der Kristallanteil wächst in 6 Minuten von null auf den vollen Wert \[Startwert\] | Sonst wären kurze, laute Nächte am besten. |
+| Leichter Morgenschlaf | ab Minute 8 steigt der Ruhewert bis zum Morgen um 40 \[Startwert\] | Die Nacht spitzt sich zu. |
+| Leiser Rückzug | 30 statt 12 Sekunden und 20 % Bonus auf das Lager \[Startwert\]. Wacht Brom dabei auf oder kommt der Morgen, entfällt der Bonus, und es dauert höchstens noch 12 Sekunden. Keine Zeitlupe | Gehen war nie besser als Bleiben. |
+| Preise | alles ab 400 Gold kostet das 2,5-Fache \[Startwert\], Hacke, Bohrer und Wagen bleiben günstig | Das Einkommen ist höher. Der Anfang soll schnell wachsen. |
+| Ziele im Simulator | neu: Nichtstun höchstens 70 %, Gehen vor dem Morgen bringt mindestens 5 % mehr als Bleiben | Beides prüfte bisher niemand. |
+| Uhr beim Abzug | die Mondleiste zählt die 12 oder 30 Sekunden herunter | Ausnahme von „nur der Timer bis zum Morgen“. Unruhe und Phase bleiben verborgen. |
+| Einführung | vier Sätze von Sebastian, jeder einmal je Spielstand. Beim Traumsatz zeigt das kleine Fenster sein Gesicht | Niemand erklärte die Grundregel. |
+| Bedienung | R (Gamepad: rechter Stick gedrückt) schaltet alle Bohrer. T (linker Stick gedrückt) stellt auf wie letzte Nacht. Rückzug: eine halbe Sekunde halten | Weniger Klicks, kein Rückzug aus Versehen. |
+| Abrechnung | zeigt Kristalle und Bonus. Verlorenes klein, und nur, was am Ende auf Brom lag | Der Verlust stand im Vordergrund. |
+| Spielstand | Fassung 3 merkt sich Aufstellung und gezeigte Sätze, ältere Stände werden übernommen | |
