@@ -17,6 +17,20 @@ public partial class GiantView : Node3D
 
     private readonly Dictionary<string, MeshInstance3D> _bulges = [];
 
+    /// <summary>Teile, die auf dem Bauch anders aussehen, für vorn und hinten. Leer bei Riesen, die sich nie umdrehen.</summary>
+    private readonly Dictionary<string, Node3D[]> _sides = [];
+
+    /// <summary>Wie weit jedes Teil gerade aus der Ruhelage verschoben ist. Damit fährt mit, was darauf steht.</summary>
+    private readonly Dictionary<string, Vector3> _shift = [];
+
+    // Um diese Achse rollt der Körper, längs durch ihn hindurch.
+    private static readonly Vector3 Axis = new(0, 1.2f, -0.05f);
+    private const float RollSeconds = 1.7f;
+
+    private readonly CpuParticles3D _dust = GiantRig.Crumbs(new Vector3(0.6f, 1.2f, 0.4f));
+    private bool _turned;
+    private float _roll = 1, _brace, _braced;
+
     private GiantRig? _rig;
     private float _time;
     private float _open;
@@ -58,6 +72,12 @@ public partial class GiantView : Node3D
     /// <summary>Die Augen rollen unter dem Lid: Er träumt.</summary>
     public bool EyesRoll { get; private set; }
 
+    /// <summary>Er dreht sich gerade um.</summary>
+    public bool Rolling => _roll < 1;
+
+    /// <summary>So lange dauert das Umdrehen, falls er mit dem Rücken nach oben liegt und aufstehen soll, sonst 0.</summary>
+    public float TurnsBack => _turned ? RollSeconds : 0;
+
     public Vector3 EyePosition => (Part("Auge").Node.GlobalPosition + Part("Auge2").Node.GlobalPosition) / 2;
 
     /// <summary>Welcher Riese daliegt. Alle haben denselben Körperbau, damit Wege, Zonen und Aufstehen für alle gelten.</summary>
@@ -74,21 +94,68 @@ public partial class GiantView : Node3D
             _parts[name] = (node, node.Scale, node.Position, node.Rotation);
         }
 
+        if (ResourceLoader.Exists($"res://assets/modelle/{Kind}_ruecken.glb"))
+        {
+            var back = Look.Load($"{Kind}_ruecken");
+            AddChild(back);
+            AddChild(_dust);
+            foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb" })
+            {
+                _sides[name] = [Part(name).Node, (Node3D)back.FindChild(name, true, false)];
+                _sides[name][1].Visible = false;
+            }
+        }
+
         // Die Pupille wölbt das geschlossene Lid und wandert mit dem Auge, so sieht man es rollen.
         foreach (var side in new[] { "", "2" })
         {
             _bulges[side] = new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.27f, Height = 0.54f, RadialSegments = 14, Rings = 7 }, Position = new Vector3(0, -0.04f, 0.235f),
-                MaterialOverride = Kind == "ilse" ? Look.Material("lid_ilse", new Color(0.60f, 0.43f, 0.35f)) : Look.Material("lid", new Color(0.43f, 0.48f, 0.41f)), Visible = false,
+                MaterialOverride = Kind switch
+                {
+                    "ilse" => Look.Material("lid_ilse", new Color(0.60f, 0.43f, 0.35f)),
+                    "orm" => Look.Material("lid_orm", new Color(0.36f, 0.44f, 0.50f)),
+                    _ => Look.Material("lid", new Color(0.43f, 0.48f, 0.41f)),
+                },
+                Visible = false,
             };
             Part("Auge" + side).Node.AddChild(_bulges[side]);
         }
     }
 
-    /// <summary>Aufstehen, <paramref name="seconds"/> nach dem Beginn. Beim ersten Mal wechselt der Körper auf Knochen.</summary>
+    /// <summary>Er spannt den ganzen Körper an und schaukelt, bevor er sich umdreht.</summary>
+    public void Brace(float seconds) => (_brace, _braced) = (seconds, seconds);
+
+    /// <summary>Er dreht sich um. <paramref name="turned"/>: Danach liegt er auf dem Bauch.</summary>
+    public void Turn(bool turned)
+    {
+        if (_turned != turned && _sides.Count > 0)
+        {
+            (_turned, _roll, _brace) = (turned, 0, 0);
+        }
+    }
+
+    /// <summary>Aufstehen, <paramref name="seconds"/> nach dem Beginn. Beim ersten Mal wechselt der Körper auf Knochen. Davor dreht er sich, wenn nötig, zurück auf den Rücken.</summary>
     public void StandUp(float seconds)
     {
+        if (seconds < 0)
+        {
+            Turn(false);
+            return;
+        }
+
+        if (_rig is null && _sides.Count > 0)
+        {
+            (_turned, _roll) = (false, 1);
+            foreach (var name in _sides.Keys)
+            {
+                Set(name, Vector3.One, Vector3.Zero);
+            }
+
+            ShowSide(false, 0);
+        }
+
         if (_rig is null)
         {
             _rig = new GiantRig();
@@ -124,7 +191,7 @@ public partial class GiantView : Node3D
     private Vector3 Reach(string zone, Vector3 start, Vector3 way)
     {
         var name = PartOf(zone);
-        var node = (MeshInstance3D)Part(name == "Kopf" ? "Gesicht" : name).Node;
+        var node = (MeshInstance3D)(zone == "ruecken" ? _sides[name][1] : Part(name == "Kopf" ? "Gesicht" : name).Node);
         var faces = node.Mesh.GetFaces();
         var from = node.GlobalTransform.AffineInverse() * start;
         var direction = node.GlobalTransform.Basis.Inverse() * way;
@@ -166,7 +233,7 @@ public partial class GiantView : Node3D
     public Vector3 Follow(string zone, Vector3 rest)
     {
         var part = Part(PartOf(zone));
-        return part.Node.Position + (rest - part.Position) * (part.Node.Scale / part.Scale);
+        return part.Position + _shift.GetValueOrDefault(PartOf(zone)) + (rest - part.Position) * (part.Node.Scale / part.Scale);
     }
 
     /// <param name="breath">Stelle im Atemzug aus dem Kern, 0 bis 1. Davon hängt auch das Tempo der Wagen ab.</param>
@@ -180,15 +247,23 @@ public partial class GiantView : Node3D
         // Je unruhiger, desto stärker hebt sich die Brust. Im tiefen Schlaf geht der Atem flach und langsam.
         var depth = Mathf.Lerp(0.045f, 0.13f, u);
 
-        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta) + Shake("herz", delta));
-        Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f);
-        Set("Beine", Vector3.One, Shake("bein", delta));
-        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("zopf", delta) + Shake("ohr", delta) + Shake("augen", delta));
+        // Beim Umdrehen hebt sich alles kurz und kommt wieder auf.
+        _roll = Mathf.Min(1, _roll + delta / RollSeconds);
+        var hop = Vector3.Up * 0.75f * Mathf.Sin(_roll * Mathf.Pi);
+        var tight = _braced > 0 && _brace > 0 ? 1 - _brace / _braced : 0; // Vorher holt er tief Luft.
+        (lungs, depth) = (Mathf.Lerp(lungs, 1, tight), depth + 0.12f * tight);
+        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta) + Shake("herz", delta) + Shake("ruecken", delta) + hop);
+        Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f + hop * 0.6f);
+        Set("Beine", Vector3.One, Shake("bein", delta) + hop * 0.5f);
+        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("zopf", delta) + Shake("ohr", delta) + Shake("augen", delta) + hop * 0.35f);
+
+        Set("Rumpf", Vector3.One, Vector3.Zero);
+        RollOver(delta);
 
         // Finger zucken ab „unruhig“.
         var twitch = unrest >= Session.Threshold("unruhig") && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
         _curl = Mathf.MoveToward(_curl, CurlTarget, delta * (CurlTarget > 0.5f ? 4 : 0.35f));
-        var shake = Shake("hand", delta);
+        var shake = Shake("hand", delta) + hop * 0.6f;
         Set("Hand", Vector3.One, shake);
         Set("Finger", Vector3.One, shake);
         var finger = Part("Finger");
@@ -213,9 +288,40 @@ public partial class GiantView : Node3D
         }
     }
 
+    /// <summary>Vor dem Umdrehen schaukeln, dann einmal herum. In der Mitte wechselt das Modell die Seite, der Staub verdeckt es.</summary>
+    private void RollOver(float delta)
+    {
+        if (_sides.Count == 0)
+        {
+            return;
+        }
+
+        _brace = Mathf.Max(0, _brace - delta);
+        var tight = _brace > 0 ? 1 - _brace / _braced : 0;
+        _dust.Emitting = _roll is > 0.3f and < 0.8f;
+        var angle = Mathf.Pi * Mathf.SmoothStep(0, 1, _roll);
+        var before = _roll < 1 && angle < Mathf.Pi / 2;
+        ShowSide(_turned != before, _roll < 1 ? before ? angle : angle - Mathf.Pi : Mathf.Sin(_time * 5) * 0.09f * tight);
+    }
+
+    private void ShowSide(bool back, float angle)
+    {
+        foreach (var (name, nodes) in _sides)
+        {
+            nodes[back ? 0 : 1].Visible = false;
+            var part = _parts[name] with { Node = nodes[back ? 1 : 0] };
+            var offset = _parts[name].Node.Position - part.Position;
+            var scale = _parts[name].Node.Scale;
+            _parts[name] = part;
+            part.Node.Visible = _rig is null;
+            var turn = new Basis(Vector3.Right, angle);
+            part.Node.Transform = new Transform3D(turn.ScaledLocal(scale), Axis + offset + turn * (part.Position - Axis));
+        }
+    }
+
     private static string PartOf(string zone) => zone switch
     {
-        "brustkorb" or "herz" => "Brustkorb",
+        "brustkorb" or "herz" or "ruecken" => "Brustkorb",
         "bart" or "zopf" or "ohr" or "augen" => "Kopf",
         "schulter" => "Schulter",
         "hand" => "Hand",
@@ -230,6 +336,7 @@ public partial class GiantView : Node3D
         var part = Part(name);
         part.Node.Scale = part.Scale * scale;
         part.Node.Position = part.Position + offset;
+        _shift[name] = offset;
     }
 
     private Vector3 Shake(string zone, float delta)

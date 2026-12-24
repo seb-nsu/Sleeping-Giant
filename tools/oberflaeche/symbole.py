@@ -341,6 +341,21 @@ def traumfaenger():
     return f + [g for x, y, farbe in ((-0.32, -0.38, "flicken"), (0, -0.52, "wolle"), (0.32, -0.38, "rot")) for g in versetzt(feder(farbe), 0.45, (x, y, 0.05), (0, 0, 180)) + [zylinder((x, y + 0.30, 0), (x, -0.10 if x else -0.18, 0), 0.02, einfach("wolle", 0.8), 5)]]
 
 
+def kissen():
+    """Dickes Kissen mit Zipfeln, quer darüber zwei Streifen."""
+    stoff, streifen = einfach("wolle", 0.68), einfach("rot", 0.55)
+    f = [ball((0, 0, 0), (0.72, 0.34, 0.52), stoff, 9, 16)]
+    f += [brom.zapfen((0.42 * x, 0.02, 0.28 * z), (0.80 * x, 0.10, 0.56 * z), 0.17, stoff, 7, (0, 0, 0), 30, 0.8) for x in (-1, 1) for z in (-1, 1)]
+    return f + [ball((x, 0.015, 0), (0.07, 0.345, 0.515), streifen, 9, 10) for x in (-0.26, 0.26)]
+
+
+def wachposten():
+    """Pfahl mit Glocke und Laterne: Von hier aus sieht man, wenn er Schwung holt."""
+    holz = einfach("holz", 0.55, 0.3)
+    return [zylinder((-0.42, -0.85, 0), (-0.42, 0.80, 0), 0.09, holz, 7), zylinder((-0.52, 0.62, 0), (0.50, 0.62, 0), 0.07, holz, 7), zylinder((-0.42, 0.20, 0), (0.05, 0.60, 0), 0.05, holz, 6)] \
+        + versetzt(glocke(), 0.62, (0.28, 0.08, 0)) + [ball((-0.42, -0.10, 0.16), (0.13, 0.17, 0.10), einfach("gold", 0.92), 6, 10)]
+
+
 def zone_bart():
     """Strähnen wie am Kiefer, in der Mitte die längsten."""
     return [brom.zapfen((0.17 * i, 0.42 - 0.03 * i * i, 0.03 * (i % 2)), (0.21 * i, -0.62 + 0.09 * i * i, 0.05), 0.17, einfach("bart", 0.55, 0.4), 6, (0.04 * i, 0, 0), 30, 0.8) for i in (-3, 3, -2, 2, -1, 1, 0)]
@@ -387,7 +402,7 @@ SYMBOLE = {
     "taktgeber": (taktgeber, (8, -22, 0)), "aderlampe": (aderlampe, (10, -28, 0)), "tiefe_adern": (lambda: aus(m.ader()), (50, 0, 0)), "diamantkopf": (diamantkopf, (10, 0, -38)), "tiefe_kaesten": (tiefe_kaesten, (22, -30, 0)),
     "atemtakt_raeder": (atemtakt_raeder, (4, -20, 0)), "doppelseil": (doppelseil, (6, -26, 0)), "sammelkorb": (sammelkorb, (24, -14, 0)), "fangtuch": (fangtuch, (24, -16, 0)), "hebewerk": (hebewerk, (4, -18, 0)),
     "herzsteinsuche": (herzsteinsuche, (0, -8, 0)), "daunen": (daunen, (10, -14, -8)), "starker_sud": (starker_sud, (20, 0, 0)), "federbuendel": (federbuendel, (0, -8, 0)), "laternen": (laternen, (6, 0, 4)),
-    "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
+    "kissen": (kissen, (28, -24, 0)), "wachposten": (wachposten, (4, -16, 0)), "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }
 KLEIN = {"muenze": (muenze, (0, -18, 0)), "herzstein": (lambda: herz((0, 0, 0), 1.0, 0.3, einfach("herz", 0.62)), (0, -12, 0)), "kristall": (kristall, (8, -12, 0)), "schloss": (schloss, (4, -10, 0)), "haken": (haken, (0, 0, 0))}
@@ -423,6 +438,17 @@ def ilse_symbol():
     Image.fromarray(bild).resize((72, 72), Image.NEAREST).save(ZIEL / "symbol_ilse.png", optimize=True)
 
 
+def orm_symbole():
+    """Orms Kopf und sein Rücken, ebenfalls mit eigenen Farbreihen. brom.py beginnt dafür noch einmal von vorn."""
+    import importlib
+    importlib.reload(brom)
+    import orm
+    REIHEN.update(brom.REIHEN)
+    hinten = {t[0]: t[3] for t in orm.von_hinten()}
+    for name, form, blick in (("orm", orm.kopf(), (0, 0, 60)), ("zone_ruecken", hinten["Brustkorb"], (14, 0, 0))):
+        Image.fromarray(rendern(form, blick, 36)).resize((72, 72), Image.NEAREST).save(ZIEL / f"symbol_{name}.png", optimize=True)
+
+
 def main():
     wahl = sys.argv[1:]
     ZIEL.mkdir(parents=True, exist_ok=True)
@@ -437,6 +463,8 @@ def main():
             Image.fromarray(bild).resize((groesse * 2,) * 2, Image.NEAREST).save(ZIEL / f"symbol_{name}.png", optimize=True)
     if not wahl or "ilse" in wahl:
         ilse_symbol()
+    if not wahl or "orm" in wahl:
+        orm_symbole()
 
 
 if __name__ == "__main__":

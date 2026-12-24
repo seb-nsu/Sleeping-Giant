@@ -29,6 +29,9 @@ public sealed record WedgeBroke(long Tick, int MachineId) : RunEvent(Tick);
 /// <summary>Beim Zucken heruntergefallen, als Wert in Gold. Ein Teil bleibt im fertigen Spiel unten liegen.</summary>
 public sealed record GoldDropped(long Tick, string ZoneKey, double Amount) : RunEvent(Tick);
 
+/// <summary>Er hat sich umgedreht. <see cref="Slid"/> sind die Maschinen, die dabei heruntergerutscht und wieder zu haben sind (auf dem Kissen bleiben sie oben), <see cref="OnTop"/> ist die Zone, die jetzt oben liegt.</summary>
+public sealed record Rolled(long Tick, bool Turned, string OnTop, IReadOnlyList<Machine> Slid) : RunEvent(Tick);
+
 public sealed record ToolUsed(long Tick, string ToolKey) : RunEvent(Tick);
 
 public sealed record EvacuationStarted(long Tick, EndReason Reason, long EndTick) : RunEvent(Tick);

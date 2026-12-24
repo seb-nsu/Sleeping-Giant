@@ -28,6 +28,13 @@ public partial class MineView : Node3D
             new(2.1f, 0.4f), new(-0.6f, 0.4f), new(1.1f, -0.2f), new(0.4f, -0.2f), new(1.8f, -0.2f),
         ],
         [new(0.1f, 1.55f), new(1.95f, 1.5f), new(-0.4f, 1.25f)]),
+        // Vor den Wirbeln, dort bleibt Platz für die Maschinen. Haufen und Gleis liegen wie am Brustkorb.
+        ["ruecken"] = (new(1.0f, 1.45f),
+        [
+            new(0.4f, 0.9f), new(1.1f, 0.8f), new(1.8f, 0.9f), new(-0.3f, 0.9f), new(0.75f, 0.3f), new(1.45f, 0.3f), new(0.05f, 0.4f),
+            new(2.1f, 0.4f), new(-0.6f, 0.4f), new(1.1f, -0.1f), new(0.4f, -0.1f), new(1.8f, -0.1f),
+        ],
+        [new(0.1f, 1.55f), new(1.95f, 1.5f), new(-0.4f, 1.25f)]),
         ["schulter"] = (new(3.35f, 1.65f),
         [
             new(3.1f, 1.2f), new(3.6f, 1.2f), new(3.35f, 0.8f), new(3.9f, 0.9f), new(2.85f, 0.9f), new(3.7f, 0.5f),
@@ -71,7 +78,7 @@ public partial class MineView : Node3D
     // Hier steht der Mast der Seilbahn, neben dem Haufen und frei von Adern.
     private static readonly Dictionary<string, Vector2> Masts = new()
     {
-        ["brustkorb"] = new(0.5f, 1.2f), ["schulter"] = new(3.0f, 1.45f), ["hand"] = new(-0.7f, 2.3f), ["bein"] = new(-4.15f, 0.6f),
+        ["brustkorb"] = new(0.5f, 1.2f), ["ruecken"] = new(0.5f, 1.2f), ["schulter"] = new(3.0f, 1.45f), ["hand"] = new(-0.7f, 2.3f), ["bein"] = new(-4.15f, 0.6f),
         ["herz"] = new(1.02f, 0), ["bart"] = new(5.2f, 0), ["zopf"] = new(6.95f, 2.25f), ["augen"] = new(7.8f, 0), ["ohr"] = new(6.3f, 0.6f),
     };
 
@@ -92,6 +99,7 @@ public partial class MineView : Node3D
     private readonly RopeView _ropes = new();
     private int _nuggets;
     private bool _cleared;
+    private Node3D? _pillow;
     private GiantView _giant = null!;
     private float _time;
 
@@ -190,6 +198,50 @@ public partial class MineView : Node3D
         }
     }
 
+    /// <summary>Er dreht sich um: Was auf der alten Seite stand, rutscht hinunter ins Lager.</summary>
+    public void Slide(IEnumerable<Core.Mining.Machine> slid)
+    {
+        _slots.Clear(); // Wer oben bleibt, sucht sich auf der neuen Seite einen Platz.
+        foreach (var machine in slid)
+        {
+            if (_machines.Remove(machine.Id, out var node))
+            {
+                _ropes.Remove(machine.Id);
+                Fly(node, node.Position, Storage + new Vector3(0, 0.3f, 0.3f), 1.6f, machine.Id % 8 * 0.06f, 1.1f);
+            }
+        }
+    }
+
+    /// <summary>Kissen vor seinem Bauch. Hat er sich darauf gedreht, liegt es platt unter ihm.</summary>
+    private void ShowPillow(RunState state)
+    {
+        if (!state.Giant.Turn.Forced && _pillow is null)
+        {
+            return;
+        }
+
+        if (_pillow is null)
+        {
+            _pillow = new Node3D();
+            AddChild(_pillow);
+            foreach (var (x, color) in new[] { (-0.75f, "wolle"), (0.75f, "wolle"), (0f, "kissen") })
+            {
+                _pillow.AddChild(new MeshInstance3D
+                {
+                    Mesh = new SphereMesh { Radius = 0.8f, Height = 0.62f, RadialSegments = 12, Rings = 6 }, Position = new Vector3(x, 0.24f, 0),
+                    MaterialOverride = Look.Material(color, color == "kissen" ? new Color(0.62f, 0.26f, 0.24f) : new Color(0.86f, 0.80f, 0.68f)),
+                });
+            }
+        }
+
+        var under = !state.Giant.Turn.Forced;
+        _pillow.Position = _pillow.Position.Lerp(new Vector3(1.0f, 0, under ? 1.5f : 2.35f), under ? 0.08f : 1);
+        _pillow.Scale = _pillow.Scale.Lerp(new Vector3(1, under ? 0.6f : 1, under ? 1.2f : 0.7f), under ? 0.08f : 1);
+    }
+
+    /// <summary>Ob man die Zone gerade sieht. Während er sich dreht, ist seine Mitte leer.</summary>
+    private bool Shows(RunState state, string zone) => state.IsOpen(zone) && !(zone is "brustkorb" or "ruecken" or "herz" && _giant.Rolling);
+
     /// <summary>Brom steht auf: Maschinen springen heil ins Lager, was noch oben liegt, fällt herunter.</summary>
     public void Clear(RunState state)
     {
@@ -270,7 +322,8 @@ public partial class MineView : Node3D
         }
 
         ShowVeins(state);
-        _works.Animate(delta, zone => state.Machines.Any(m => m.ZoneKey == zone && m.On), state.Evacuation is not null);
+        ShowPillow(state);
+        _works.Animate(delta, zone => state.Machines.Any(m => m.ZoneKey == zone && m.On), state.Evacuation is not null, state.IsOpen);
         foreach (var machine in state.Machines)
         {
             if (!_machines.TryGetValue(machine.Id, out var node))
@@ -278,6 +331,7 @@ public partial class MineView : Node3D
                 node = _machines[machine.Id] = Load(machine.Key);
             }
 
+            node.Visible = machine.Key == "sammler" || Shows(state, machine.ZoneKey);
             if (machine.Key == "seilbahn")
             {
                 node.Position = _giant.Follow(machine.ZoneKey, _masts[machine.ZoneKey]);
@@ -330,14 +384,14 @@ public partial class MineView : Node3D
         {
             // Größe zeigt die Menge, eine Zahl gibt es mit Absicht nicht. Rauminhalt wächst mit dem Gold.
             var size = Mathf.Pow((float)state.Unsecured[zone] / 25, 1 / 3f);
-            pile.Visible = size > 0.15f;
+            pile.Visible = size > 0.15f && Shows(state, zone);
             pile.Scale = Vector3.One * Small * Mathf.Clamp(size, 0.15f, 3.2f);
             pile.Position = _giant.Follow(zone, _places[zone].Pile);
 
             // Kristalle ragen vorn aus dem Haufen, auch sie nur als Menge und nicht als Zahl.
             var crystals = _crystals[zone];
             var much = Mathf.Pow((float)state.Crystals[zone] / 12, 1 / 3f);
-            crystals.Visible = much > 0.25f;
+            crystals.Visible = much > 0.25f && Shows(state, zone);
             crystals.Scale = Vector3.One * Small * Mathf.Clamp(much, 0.25f, 2.4f);
             crystals.Position = pile.Position + new Vector3(0, 0, 0.35f * pile.Scale.Z * (pile.Visible ? 1 : 0));
         }
@@ -353,7 +407,7 @@ public partial class MineView : Node3D
             // Im Halbkreis vor dem Haufen, im Takt des Herzens.
             for (var i = 0; i < hearts.Length; i++)
             {
-                hearts[i].Visible = i < state.Hearts[zone];
+                hearts[i].Visible = i < state.Hearts[zone] && Shows(state, zone);
                 hearts[i].Position = _giant.Follow(zone, _places[zone].Pile) + new Vector3(0.24f * (i % 2 == 0 ? i / 2 : -(i + 1) / 2), 0.04f, 0.30f - 0.03f * i);
                 hearts[i].Scale = Vector3.One * Small * (1.25f + 0.25f * Mathf.Exp(-beat * 5));
             }
@@ -409,6 +463,7 @@ public partial class MineView : Node3D
             var size = 2.2f * Small * Mathf.Clamp(left / 3, 0.05f, 1) * (1 + 0.07f * Mathf.Sin(_time * 5));
             node.Scale = node.Scale.Lerp(Vector3.One * size, 0.2f);
             node.Position = VeinPosition(vein.ZoneKey, vein.Id);
+            node.Visible = Shows(state, vein.ZoneKey);
         }
     }
 

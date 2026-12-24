@@ -52,7 +52,7 @@ public class FullGameTests
         Assert.Equal((5, 2, 10), (demo.Machines.Count + 1, demo.Tools.Count, demo.Upgrades.Count));
         Assert.Null(demo.Balance.Heartstones);
         Assert.Equal((0, 0), (demo.Balance.Salvage, demo.Balance.Finale.Hearts));
-        Assert.Equal((8, 4, 30), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
+        Assert.Equal((8, 5, 31), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
         Assert.NotEqual(GameData.Hash(RunEngineTests.Read, false), GameData.Hash(RunEngineTests.Read, true));
     }
 
@@ -240,7 +240,7 @@ public class FullGameTests
     public void Demo_HasOnlyBrom()
     {
         Assert.Equal(["brom"], GameData.LoadAll(RunEngineTests.Read, false).Keys);
-        Assert.Equal(["brom", "ilse"], Giants.Keys);
+        Assert.Equal(["brom", "ilse", "orm"], Giants.Keys);
     }
 
     [Fact]
@@ -275,6 +275,90 @@ public class FullGameTests
         var state = engine.Start(1, false);
         var next = engine.Step(state, [.. night.Repeat(state)]).State;
         Assert.Equal(["schulter"], next.Machines.Select(m => m.ZoneKey));
+    }
+
+    /// <summary>Orm mit allen Maschinen, kurz vor dem Traum. Zucken und Ereignisse der Nacht sind aus.</summary>
+    private static (RunEngine Engine, RunState State) Orm(double chance = 1)
+    {
+        var data = Giants["orm"].WithZones(["brustkorb", "schulter", "ruecken", "herz"]);
+        var engine = new RunEngine(data with
+        {
+            Balance = data.Balance with { Night = data.Balance.Night with { FromSeconds = 1e6 } },
+            Giant = data.Giant with
+            {
+                Cycle = new Cycle(120, 70, 70), Dream = data.Giant.Dream with { ChancePerSecond = 0 }, TwitchAt = [], TurnOver = data.Giant.TurnOver! with { Chance = chance },
+            },
+        }, new Loadout(data.Machines.Keys.ToDictionary(k => k, _ => 2), 3, [.. data.Tools.Keys]));
+        var start = engine.Start(1, false);
+        return (engine, start with { Giant = start.Giant with { Unrest = 64, PhaseKey = "unruhig" } });
+    }
+
+    private static IEnumerable<Command> SetUp(RunState s) => s.Tick == 0
+        ? [new PlaceMachine(0, "bohrer", "brustkorb"), new PlaceMachine(0, "sammler", "brustkorb"), new PlaceMachine(0, "hacke", "schulter"), new SendCart(0, 1, "brustkorb"), new PlaceMachine(0, "hacke", "ruecken")] : [];
+
+    [Fact]
+    public void Orm_RollsOver_AndEverythingSlidesOffTheOldSide()
+    {
+        var (engine, start) = Orm();
+        Assert.Equal(["ruecken"], start.Hidden);
+        var (state, events) = Play(engine, start, 400, SetUp);
+
+        Assert.Single(events.OfType<CommandRejected>()); // Auf dem Rücken liegt er noch.
+        var rolled = Assert.Single(events.OfType<Rolled>());
+        Assert.Equal((true, "ruecken"), (rolled.Turned, rolled.OnTop));
+        Assert.Equal(["bohrer"], rolled.Slid.Select(m => m.Key));
+        Assert.Equal(["brustkorb", "herz"], state.Hidden);
+        Assert.Equal([("sammler", "ruecken"), ("hacke", "schulter")], state.Machines.Select(m => (m.Key, m.ZoneKey)));
+        Assert.Equal(2, engine.Remaining(state, "bohrer"));
+        Assert.Equal((0, "ruecken"), (state.Unsecured["brustkorb"], state.Carts[0].ZoneKey));
+        Assert.Contains(events.OfType<GoldDropped>(), d => d.ZoneKey == "brustkorb");
+        Assert.Contains(events.OfType<VeinRevealed>(), v => v.Vein is { ZoneKey: "ruecken", IsCrystal: true });
+        Assert.True(state.IsOpen("ruecken") && !state.IsOpen("herz"));
+    }
+
+    [Fact]
+    public void Pillow_TurnsHimForSure_KeepsEverythingOnTop_AndCalmsHim()
+    {
+        var (engine, start) = Orm(chance: 0);
+        Assert.Empty(Play(engine, start, 400, SetUp).Events.OfType<Rolled>());
+        var (state, events) = Play(engine, start, 400, s => s.Tick is 1 or 2 ? [new UseTool(s.Tick, "kissen")] : SetUp(s));
+
+        Assert.Single(events.OfType<ToolUsed>()); // Zweimal geht nicht.
+        var rolled = Assert.Single(events.OfType<Rolled>());
+        Assert.DoesNotContain(events.OfType<GoldDropped>(), _ => true);
+        Assert.Empty(rolled.Slid);
+        Assert.Contains(state.Machines, m => m is { Key: "bohrer", ZoneKey: "ruecken" });
+        Assert.True(state.Unsecured["ruecken"] > 0);
+        double After(IEnumerable<Command> extra) => Play(engine, start, rolled.Tick + 60, s => s.Tick == 1 ? extra : SetUp(s)).State.Giant.Unrest;
+        Assert.True(After([new UseTool(1, "kissen")]) < After([]) - 10);
+    }
+
+    [Fact]
+    public void Pillow_IsUselessForGiantsWhoDoNotTurn()
+    {
+        var engine = Calm();
+        var state = engine.Start(1, false);
+        Assert.Equal(0, engine.UsesLeft(state, "kissen"));
+        Assert.Contains(engine.Step(state, [new UseTool(0, "kissen")]).Events, e => e is CommandRejected);
+    }
+
+    [Fact]
+    public void Orm_AlwaysHasHisBack_AndLastNightSkipsWhatHeLiesOn()
+    {
+        var profile = Both.NewProfile() with { Machines = new Dictionary<string, int> { ["bohrer"] = 2 }, Giants = ["orm"], Giant = "orm" };
+        var engine = Both.Prepare(profile);
+        Assert.Equal(["brustkorb", "ruecken", "schulter"], engine.Data.Giant.Zones.Select(z => z.Key).Order());
+        var night = new Layout([new Placement("bohrer", "ruecken"), new Placement("bohrer", "schulter")], ["ruecken"]);
+        var state = engine.Start(1, false);
+        Assert.Equal(["schulter"], engine.Step(state, [.. night.Repeat(state)]).State.Machines.Select(m => m.ZoneKey));
+    }
+
+    [Fact]
+    public void Lookout_AnnouncesTheTurnEarlier()
+    {
+        var bought = Both.NewProfile() with { Giants = ["orm"], Giant = "orm", Upgrades = ["wachposten"] };
+        Assert.Equal(Giants["orm"].Giant.TurnOver!.OmenSeconds + 3, Both.Prepare(bought).Data.Giant.TurnOver!.OmenSeconds);
+        Assert.Null(Both.Prepare(bought with { Giant = "brom" }).Data.Giant.TurnOver);
     }
 
     [Fact]

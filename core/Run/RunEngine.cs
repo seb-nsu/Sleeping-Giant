@@ -39,18 +39,21 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         0,
         data.Giant.Zones.ToDictionary(z => z.Key, _ => 0.0),
         null,
+        Hidden(false),
         null,
         null,
         0,
         null,
         null);
 
+    private string[] Hidden(bool turned) => [.. data.Giant.Zones.Where(z => z.IsHidden(turned)).Select(z => z.Key)];
+
     /// <summary>Wie viele Maschinen dieser Art noch gesetzt werden können.</summary>
     public int Remaining(RunState state, string machineKey) =>
         loadout.Machines.GetValueOrDefault(machineKey) - state.Machines.Count(m => m.Key == machineKey);
 
     /// <summary>Wie oft ein Werkzeug in diesem Lauf noch benutzt werden kann.</summary>
-    public int UsesLeft(RunState state, string toolKey) => loadout.Tools.Contains(toolKey)
+    public int UsesLeft(RunState state, string toolKey) => loadout.Tools.Contains(toolKey) && !(data.Tools[toolKey].Turns && data.Giant.TurnOver is null)
         ? data.Tools[toolKey].PerRun - state.ToolsUsed.GetValueOrDefault(toolKey) : 0;
 
     public RunStep Step(RunState state, IReadOnlyList<Command> commands)
@@ -107,6 +110,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private RunResult? _result;
         private string? _digZone;
 
+        private bool IsOpen(string zone) => _unsecured.ContainsKey(zone) && !_data.Giant.Zones.Any(z => z.Key == zone && z.IsHidden(_giant.Turn.Turned));
+
         public void Apply(Command command)
         {
             var ok = command switch
@@ -129,7 +134,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private bool Place(PlaceMachine c)
         {
-            if (_evacuation is not null || !_unsecured.ContainsKey(c.ZoneKey)
+            if (_evacuation is not null || !IsOpen(c.ZoneKey)
                 || engine.Remaining(state with { Machines = _machines }, c.MachineKey) <= 0
                 || (_data.Machines[c.MachineKey].OnePerZone && _machines.Any(m => m.ZoneKey == c.ZoneKey && m.Key == c.MachineKey && m.On)))
             {
@@ -177,7 +182,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private bool StartDigging(Dig c)
         {
-            if (_evacuation is not null || !_unsecured.ContainsKey(c.ZoneKey))
+            if (_evacuation is not null || !IsOpen(c.ZoneKey))
             {
                 return false;
             }
@@ -189,7 +194,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private bool Send(SendCart c)
         {
             var index = Array.FindIndex(_carts, x => x.Id == c.CartId);
-            if (index < 0 || !_unsecured.ContainsKey(c.ZoneKey))
+            if (index < 0 || !IsOpen(c.ZoneKey))
             {
                 return false;
             }
@@ -221,7 +226,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             var tool = _data.Tools[c.ToolKey];
             if (tool.TwitchSeconds > 0)
             {
-                if (c.ZoneKey is not { } tickled || !_unsecured.ContainsKey(tickled))
+                if (c.ZoneKey is not { } tickled || !IsOpen(tickled))
                 {
                     return false;
                 }
@@ -231,18 +236,37 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 _events.Add(new GiantDid(_tick, new OmenStarted(_tick, omen)));
             }
 
-            var ticks = tool.Seconds > 0 ? SimTime.ToTicks(tool.Seconds) : 1;
+            if (tool.Turns)
+            {
+                if (_giant.Turn.Forced)
+                {
+                    return false;
+                }
+
+                _giant = _giant with { Turn = _giant.Turn with { Forced = true } };
+            }
+
             _toolsUsed[c.ToolKey] = _toolsUsed.GetValueOrDefault(c.ToolKey) + 1;
-            _effects.Add(new ToolEffect(c.ToolKey, tool.Unrest / ticks, ticks, tool.Rest));
             _dawnDelay += tool.DawnDelay > 0 ? SimTime.ToTicks(tool.DawnDelay) : 0;
-            if (tool.VeinSeconds > 0)
+            if (!tool.Turns)
+            {
+                TakeEffect(tool); // Das Kissen wirkt erst, wenn er sich darauf dreht.
+            }
+
+            if (tool.VeinSeconds > 0 && !tool.Turns)
             {
                 // Dort, wo gerade am meisten abgebaut wird, sonst in der ersten Zone.
-                Reveal(_unsecured.Keys.MaxBy(z => _machines.Where(m => m.On && m.ZoneKey == z).Sum(m => _data.Machines[m.Key].Yield))!, tool.VeinSeconds, true);
+                Reveal(_unsecured.Keys.Where(IsOpen).MaxBy(z => _machines.Where(m => m.On && m.ZoneKey == z).Sum(m => _data.Machines[m.Key].Yield))!, tool.VeinSeconds, true);
             }
 
             _events.Add(new ToolUsed(_tick, c.ToolKey));
             return true;
+        }
+
+        private void TakeEffect(ToolDefinition tool)
+        {
+            var ticks = tool.Seconds > 0 ? SimTime.ToTicks(tool.Seconds) : 1;
+            _effects.Add(new ToolEffect(tool.Key, tool.Unrest / ticks, ticks, tool.Rest));
         }
 
         private bool TryShoo()
@@ -285,11 +309,11 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             if (_star is { } star && _tick >= star.DueTick)
             {
                 _star = null;
-                Reveal(star.ZoneKey, rule.Star.VeinSeconds, true);
+                Reveal(IsOpen(star.ZoneKey) ? star.ZoneKey : _data.Giant.OnTop(_giant.Turn.Turned), rule.Star.VeinSeconds, true);
             }
 
-            var zones = _data.Giant.Zones;
-            var zone = zones[(int)(StableHash.Unit(state.Seed, _tick, "night.zone") * zones.Count)].Key;
+            var zones = _data.Giant.Reachable(_giant.Turn.Turned).ToArray();
+            var zone = zones[(int)(StableHash.Unit(state.Seed, _tick, "night.zone") * zones.Length)].Key;
             switch (state.IsFirstRun ? null : rule.StartsAt(state.Seed, _tick))
             {
                 case NightEventKind.Owl:
@@ -518,6 +542,10 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 {
                     Shake(twitch.ZoneKey);
                 }
+                else if (e is TurnedOver turned)
+                {
+                    Roll(turned.Turned, turned.Soft);
+                }
                 else if (e is HandClosed grip && !IsClosed(grip.ZoneKey))
                 {
                     // Der Keil spreizt die Finger, und dazwischen liegen Kristalle.
@@ -531,6 +559,61 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 {
                     Disturb(EndReason.Woke, wake.StandUpTick);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Er dreht sich um: Maschinen auf der alten Seite rutschen herunter und sind wieder zu haben, loses Gold fällt. Am Boden ändert sich nichts,
+        /// Sammler, Wagen und heruntergefallenes Gold gehören danach zur neuen Seite. Dort liegt eine frische Kristallader.
+        /// </summary>
+        private void Roll(bool turned, bool soft)
+        {
+            var top = _data.Giant.OnTop(turned);
+            var hidden = _unsecured.Keys.Where(z => !IsOpen(z)).ToArray();
+            foreach (var zone in hidden)
+            {
+                if (soft)
+                {
+                    (_unsecured[top], _unsecured[zone]) = (_unsecured[top] + _unsecured[zone], 0);
+                    (_crystals[top], _crystals[zone]) = (_crystals[top] + _crystals[zone], 0);
+                }
+
+                Drop(zone, 1);
+                (_fallen[top], _fallen[zone]) = (_fallen[top] + _fallen[zone], 0);
+                (_hearts[top], _hearts[zone]) = (_hearts[top] + _hearts[zone], 0);
+            }
+
+            // Auf dem Kissen landet alles weich und bleibt oben. Was es nur einmal je Zone gibt, hat dort keinen zweiten Platz.
+            var slid = _machines.Where(m => hidden.Contains(m.ZoneKey) && _data.Machines[m.Key].Gather == 0
+                && (!soft || (_data.Machines[m.Key].OnePerZone && _machines.Any(o => o.Key == m.Key && o.Id < m.Id && hidden.Contains(o.ZoneKey))))).ToArray();
+            _machines.RemoveAll(slid.Contains);
+            for (var i = 0; i < _machines.Count; i++)
+            {
+                _machines[i] = hidden.Contains(_machines[i].ZoneKey) ? _machines[i] with { ZoneKey = top } : _machines[i];
+            }
+
+            for (var i = 0; i < _carts.Length; i++)
+            {
+                _carts[i] = _carts[i].ZoneKey is { } to && hidden.Contains(to) ? _carts[i] with { ZoneKey = top } : _carts[i];
+            }
+
+            _veins.RemoveAll(v => hidden.Contains(v.ZoneKey));
+            if (_owl is { } owl && hidden.Contains(owl.ZoneKey))
+            {
+                TryShoo();
+            }
+
+            var pillow = soft ? _data.Tools.Values.First(t => t.Turns) : null;
+            if (pillow is not null)
+            {
+                TakeEffect(pillow);
+            }
+
+            _events.Add(new Rolled(_tick, turned, top, slid));
+            if (_evacuation is null)
+            {
+                // Hat er auf dem Kissen Platz, bleibt die Ader länger offen.
+                Reveal(top, Math.Max(_data.Balance.Vein.Seconds, pillow?.VeinSeconds ?? 0), true);
             }
         }
 
@@ -552,9 +635,18 @@ public sealed class RunEngine(GameData data, Loadout loadout)
 
         private void Shake(string zone)
         {
+            Drop(zone, _data.Balance.TwitchLoss);
+            if (_evacuation is null)
+            {
+                Reveal(zone, _data.Balance.Vein.Seconds, false);
+            }
+        }
+
+        /// <summary>Dieser Anteil des losen Golds fällt herunter.</summary>
+        private void Drop(string zone, double loss)
+        {
             if (Loose(zone) > 0)
             {
-                var loss = _data.Balance.TwitchLoss;
                 var amount = (_unsecured[zone] + _crystals[zone] * _data.Balance.Crystals.Value) * loss;
                 _unsecured[zone] *= 1 - loss;
                 _crystals[zone] *= 1 - loss;
@@ -562,11 +654,6 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 _fallen[zone] += saved;
                 _dropped += amount - saved;
                 _events.Add(new GoldDropped(_tick, zone, amount));
-            }
-
-            if (_evacuation is null)
-            {
-                Reveal(zone, _data.Balance.Vein.Seconds, false);
             }
         }
 
@@ -630,6 +717,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 SecuredHearts = _securedHearts,
                 Fallen = _fallen,
                 ClosedZone = _giant.Hand.ClosedZone is { } shut && IsClosed(shut) ? shut : null,
+                Hidden = engine.Hidden(_giant.Turn.Turned),
                 Owl = _owl,
                 Star = _star,
                 DawnDelay = _dawnDelay,

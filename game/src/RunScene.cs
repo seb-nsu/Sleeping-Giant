@@ -52,6 +52,7 @@ public partial class RunScene : Node3D
     private Vector2 _mouse;
     private string? _tool;
     private int? _cart;
+    private IReadOnlyList<Placement> _slid = [];
     private float _held;
 
     public override void _Ready()
@@ -135,7 +136,7 @@ public partial class RunScene : Node3D
             _state.Evacuation is null ? Running("bohrer") : 0, _state.Evacuation is null ? Running("taktbohrer") : 0, _state.Result is not null);
         _scenery.Flicker(_audio.Pulse, unrest);
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
-        _hud.Show(_engine, _state, _tool, _cart is not null);
+        _hud.Show(_engine, _state, _tool, _cart is not null, Slid().Any());
         var zone = _state.Result is null ? ZoneAt(_mouse) : null;
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
         _hud.FaceAway = SideOf("kopf") != 0;
@@ -167,17 +168,37 @@ public partial class RunScene : Node3D
     }
 
     /// <summary>Einführungstext, jeder nur einmal je Spielstand.</summary>
-    private void Explain(string key)
+    private void Explain(string key, bool urgent = false)
     {
-        if (!Session.Profile.Hints.Contains(key))
+        if (Session.Profile.Hints.Contains(key))
+        {
+            return;
+        }
+
+        if (urgent)
+        {
+            _hud.Urgent(key);
+        }
+        else
         {
             _hud.Note(key);
         }
     }
 
-    /// <summary>Stellt alles auf wie in der letzten Nacht. Danach kann man es noch ändern.</summary>
+    /// <summary>Was beim Umdrehen heruntergerutscht ist und noch im Lager steht.</summary>
+    private IEnumerable<Placement> Slid() => _state.Evacuation is not null ? [] :
+        _slid.GroupBy(p => p.Machine).SelectMany(g => g.Take(_engine.Remaining(_state, g.Key)));
+
+    /// <summary>Stellt alles auf wie in der letzten Nacht, nach dem Umdrehen das Heruntergerutschte auf die neue Seite. Danach kann man es noch ändern.</summary>
     private void Repeat()
     {
+        if (Slid().ToArray() is { Length: > 0 } slid)
+        {
+            _commands.AddRange(slid.Select(p => new PlaceMachine(_state.Tick, p.Machine, p.Zone)));
+            (_slid, _tool, _cart) = ([], null, null);
+            return;
+        }
+
         if (Session.Profile.LastNight is { } night && _state is { Machines.Count: 0, Evacuation: null, Result: null })
         {
             _commands.AddRange(night.Repeat(_state));
@@ -200,6 +221,14 @@ public partial class RunScene : Node3D
     {
         if (_standing is not { } before)
         {
+            return;
+        }
+
+        if (before < 0)
+        {
+            // Vom Bauch dreht er sich erst zurück, dann steht er auf.
+            _standing = _hud.ResultVisible ? 0 : Math.Min(0, before + delta);
+            _giant.StandUp((float)before);
             return;
         }
 
@@ -260,7 +289,7 @@ public partial class RunScene : Node3D
     {
         string[] atHead = ["bart", "zopf", "ohr", "augen"];
         var places = _state.Unsecured.Keys.Append("kopf").Select(place => (Place: place, Alert: Alert(place),
-            Side: _state.Result is not null || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
+            Side: _state.Result is not null || (place != "kopf" && !_state.IsOpen(place)) || (place == "kopf" && _state.Unsecured.Keys.Any(atHead.Contains)) ? 0 : SideOf(place))).ToArray();
         var shown = places.Where(p => p.Side != 0).GroupBy(p => p.Side)
             .SelectMany(side => side.OrderByDescending(p => p.Alert).ThenBy(p => Mathf.Abs(PlaceCenter(p.Place).X - _camera.Position.X)).Take(3)).Select(p => p.Place).ToHashSet();
         return places.Select(p => (p.Place, shown.Contains(p.Place) ? p.Side : 0, p.Alert));
@@ -356,6 +385,29 @@ public partial class RunScene : Node3D
             case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.HandClose } }:
                 _audio.Knuckles();
                 break;
+            case GiantDid { Event: OmenStarted { Omen: { Kind: OmenKind.TurnOver } roll } announced }:
+                _audio.Sigh();
+                _audio.Rumble();
+                _giant.Brace((float)SimTime.ToSeconds(roll.DueTick - announced.Tick));
+                Explain("umdrehen", true);
+                break;
+            case Rolled rolled:
+                _giant.Turn(rolled.Turned);
+                _mine.Slide(rolled.Slid);
+                _audio.Crash();
+                _shake = 1.1f;
+                _slid = [.. rolled.Slid.Select(m => new Placement(m.Key, rolled.OnTop))];
+                if (_slid.Count > 0)
+                {
+                    Explain("umgedreht", true);
+                }
+
+                if (_test?.PlaysAlone == true)
+                {
+                    Repeat();
+                }
+
+                break;
             case GiantDid { Event: HandClosed }:
                 _audio.Grip();
                 break;
@@ -425,7 +477,7 @@ public partial class RunScene : Node3D
             return;
         }
 
-        (_standing, _shake) = (0, 1);
+        (_standing, _shake) = (-_giant.TurnsBack, 1);
         _lying = (_camera.Position - _camera.Basis.Z * Distance, _camera.Size);
         _mine.Clear(_state);
         _audio.Rumble();
@@ -647,7 +699,7 @@ public partial class RunScene : Node3D
             "ohr" => new Vector2(0.75f, 0.6f),
             _ => new Vector2(1.9f, 1.1f),
         } * pixels;
-        return _state.Unsecured.Keys
+        return _state.OpenZones
             .Select(z => (Zone: z, Distance: ((at - _camera.UnprojectPosition(_mine.ZoneCenter(z))) / Size(z)).Length()))
             .Where(z => z.Distance < 1)
             .OrderBy(z => z.Distance)

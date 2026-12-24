@@ -20,8 +20,8 @@ public sealed record Layout(IReadOnlyList<Placement> Machines, IReadOnlyList<str
     /// <summary>Befehle, die diese Aufstellung wiederholen. Alle Bohrer laufen, auch wenn sie zuletzt aus waren.</summary>
     public IEnumerable<Command> Repeat(RunState state) =>
     [
-        // Auf einem anderen Riesen gibt es manche Zone nicht.
-        .. Machines.Where(m => state.Unsecured.ContainsKey(m.Zone)).Select(m => new PlaceMachine(state.Tick, m.Machine, m.Zone)),
-        .. state.Carts.Zip(Carts.Where(state.Unsecured.ContainsKey), (cart, zone) => new SendCart(state.Tick, cart.Id, zone)),
+        // Auf einem anderen Riesen gibt es manche Zone nicht, und auf mancher liegt er am Anfang.
+        .. Machines.Where(m => state.IsOpen(m.Zone)).Select(m => new PlaceMachine(state.Tick, m.Machine, m.Zone)),
+        .. state.Carts.Zip(Carts.Where(state.IsOpen), (cart, zone) => new SendCart(state.Tick, cart.Id, zone)),
     ];
 }

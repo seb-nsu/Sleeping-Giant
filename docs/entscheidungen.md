@@ -291,3 +291,17 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Weg zu ihr | 14.000 Gold, danach vor jeder Nacht frei wählbar | Im Simulator nach 7 (mutig) bis 9 Nächten (vorsichtig). |
 | Spielzeit | 3,1 bis 4,8 Stunden, bis alles gekauft ist | Liegt noch im Ziel. Mit Orm müssen die späten Preise steigen, weil der mutige Spieler schon an der unteren Grenze liegt. |
 | Texte | eigene Fassungen mit „sie“, Schlüssel mit `_ILSE` am Ende | Fehlt eine Fassung, gilt der Text von Brom. |
+
+## 24.12.2026, Orm, der dritte Riese
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Umdrehen | würfelt einmal je Traum (70 %), 5 Sekunden vorher holt er tief Luft und schaukelt | Angekündigt wie jede Bewegung. Neu gewürfelt wird erst, wenn der Traum vorbei war. |
+| Was dabei passiert | Maschinen auf der alten Seite rutschen heil ins Lager, loses Gold fällt, auf der neuen Seite öffnet sich eine Kristallader | Verlust und Gelegenheit zugleich. Eine Taste stellt alles wieder auf. |
+| Seiten | Brustkorb und Herz vorn, Rücken hinten; Schulter, Hand, Bein und Ohr bleiben erreichbar | So geht die Nacht immer weiter. |
+| Kissen | 9.000 Gold, einmal je Nacht: Beim nächsten Traum dreht er sich sicher, alles bleibt oben, er wird ruhiger | Früh 2 bis 3 % mehr Gold. Spät bringt es im Simulator kein Gold mehr, es spart dann nur Arbeit und Risiko. |
+| Wachposten | Verbesserung: Das Vorzeichen kommt 3 Sekunden früher | Zeit, um das Gold noch wegzubringen. |
+| Schlaf | Zyklus 120 Sekunden statt 90 wie im Konzept | Bei 90 kam er zu selten zur Ruhe, und Nichtstun lohnte sich fast so sehr wie Zuhören. |
+| Ertrag | im Simulator 40 bis 110 % mehr als Brom | Der letzte Riese darf der reichste sein. |
+| Preis | 125.000 Gold | Kommt nach 14 bis 20 Nächten. |
+| Modell | Broms Körper, dazu ein zweites Modell für die Rückseite; der Kopf dreht sich nicht mit | An seinem Gesicht liest man den Schlaf, es muss immer zu sehen sein. |

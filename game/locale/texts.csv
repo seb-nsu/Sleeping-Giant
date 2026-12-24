@@ -266,3 +266,18 @@ INFO_BART_ILSE,"Den gibt es nur bei Brom. Die Haare schlucken den Lärm, aber Wa
 INFO_KLETTERSEIL_ILSE,"Damit kommst du bei Brom hinauf zu den Augen, wo die meisten Kristalle wachsen.","On Brom it takes you up to the eyes, where most of the crystals grow."
 HINT_DIG_ILSE,"Auf der Riesin Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\n{0} schaltet alle Bohrer. Mit {1} und {2} fährst du an ihr entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\n{0} toggles all drills. {1} and {2} move along her, the mouse wheel zooms. Only gold in storage counts."
 HINT_DIG_PAD_ILSE,"Auf der Riesin A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihr entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along her. Only gold in storage counts."
+PLACE_AGAIN,Wieder aufstellen,Set up again
+ZONE_RUECKEN,Rücken,Back
+ITEM_ORM,Orm,Orm
+INFO_ORM,"Der reichste von allen. Aber er wälzt sich im Traum herum, dann rutscht alles von ihm herunter.","The richest of them all. But he rolls over in his dreams, and everything slides off him."
+ITEM_KISSEN,Kissen,Pillow
+INFO_KISSEN,"Nur für Orm. Im nächsten Traum rollt er sich darauf, und alles bleibt oben. Einmal je Nacht.","Only for Orm. In his next dream he rolls onto it, and everything stays on top. Once per night."
+ITEM_WACHPOSTEN,Wachposten,Lookout
+INFO_WACHPOSTEN,"Du merkst drei Sekunden früher, dass Orm sich umdrehen will.","You notice three seconds sooner that Orm is about to roll over."
+NOTE_ORM,"Das ist Orm. Wenn er träumt, dreht er sich manchmal um. Dann liegt sein Rücken oben.","This is Orm. When he dreams, he sometimes rolls over. Then his back is on top."
+NOTE_UMDREHEN,"Er holt tief Luft und schaukelt, gleich dreht er sich um. Bring das Gold noch weg!","He takes a deep breath and rocks. He is about to roll over, so get the gold away!"
+NOTE_UMGEDREHT,"Deine Maschinen sind heil im Lager. Stell sie auf der neuen Seite wieder auf, dort ist eine Kristallader offen.","Your machines are safe in storage. Set them up on the new side, where a crystal vein is open."
+NOTE_LAUNE_SATT_ORM,Orm hat zu viel gegessen. Er schläft lange und tief.,Orm ate too much. He sleeps long and deep.
+NOTE_LAUNE_ERKAELTET_ORM,"Orm ist erkältet. Sein Atem stockt, achte auf sein Herz.","Orm has a cold. His breath falters, so listen to his heart."
+INFO_BART_ORM,"Den gibt es nur bei Brom. Die Haare schlucken den Lärm, aber Wagen brauchen lange.","Only Brom has one. The hair swallows the noise, but carts take long."
+INFO_KLETTERSEIL_ORM,"Damit kommst du bei Brom hinauf zu den Augen, wo die meisten Kristalle wachsen.","On Brom it takes you up to the eyes, where most of the crystals grow."

@@ -95,7 +95,7 @@ public partial class SynthAudio : Node
 
     public void Roar() => _roar.Play();
 
-    public void PlayTool(string key) => (key switch { "glocke" => _bell, "schlafmittel" => _gulp, "feder" => _swish, _ => _box }).Play();
+    public void PlayTool(string key) => (key switch { "glocke" => _bell, "schlafmittel" => _gulp, "feder" or "kissen" => _swish, _ => _box }).Play();
 
     /// <summary>Kleine Schlafmelodie, zehn Sekunden wie die Wirkung der Spieluhr.</summary>
     private static double MusicBox(double t)

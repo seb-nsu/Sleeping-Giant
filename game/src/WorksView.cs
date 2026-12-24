@@ -22,7 +22,7 @@ public partial class WorksView : Node3D
     // Fuß des Turms je Zone (x, z). Der Turm an der Schulter lässt das Zeichen auf dem Arm frei. Die Hand liegt tief, dort reicht eine Rampe.
     private static readonly Dictionary<string, Vector2> Feet = new()
     {
-        ["brustkorb"] = new(0.45f, 2.95f), ["schulter"] = new(2.35f, 2.6f), ["bein"] = new(-4.45f, 1.75f), ["hand"] = new(-0.35f, 3.2f),
+        ["brustkorb"] = new(0.45f, 2.95f), ["ruecken"] = new(0.45f, 2.95f), ["schulter"] = new(2.35f, 2.6f), ["bein"] = new(-4.45f, 1.75f), ["hand"] = new(-0.35f, 3.2f),
         ["ohr"] = new(4.75f, 2.75f), ["bart"] = new(5.7f, 3.2f), ["zopf"] = new(5.7f, 3.2f), ["herz"] = new(1.45f, 3.2f), ["augen"] = new(7.9f, 3.1f),
     };
 
@@ -34,6 +34,7 @@ public partial class WorksView : Node3D
     [
         ("schulter", new(1.55f, 2.85f), null, new(1.55f, 2.3f)),
         ("brustkorb", new(1.75f, 1.95f), "schulter", new(1.75f, 1.45f)),
+        ("ruecken", new(1.75f, 1.95f), "schulter", new(1.75f, 1.45f)),
         ("schulter", new(4.2f, 2.0f), null, new(4.1f, 1.25f)),
         ("bein", new(-5.35f, 1.6f), null, new(-5.35f, 0.95f)),
     ];
@@ -44,6 +45,7 @@ public partial class WorksView : Node3D
     private readonly List<Node3D> _wheels = [];
     private readonly Dictionary<int, Node3D> _stages = [];
     private GiantView _giant = null!;
+    private Func<string, bool> _open = _ => true;
     private float _time;
 
     private sealed record Route(Vector3 Foot, float Height, Vector3 Top, Node3D? Tower, Node3D Bridge);
@@ -58,7 +60,7 @@ public partial class WorksView : Node3D
             var foot = new Vector3(Feet[zone].X, 0, Feet[zone].Y);
             var height = Ramps.Contains(zone) || Lines.Contains(zone) ? 0 : top.Y;
             _routes[zone] = new Route(foot, height, top, height > 0 ? Tower(foot, height) : null, Lines.Contains(zone) ? Line() : Chain("steg", foot.DistanceTo(top with { Y = foot.Y + top.Y - height })));
-            foreach (var side in new[] { -Shaft, Shaft })
+            foreach (var side in zone == "ruecken" ? [] : new[] { -Shaft, Shaft }) // Dort liegt schon das Gleis zum Brustkorb.
             {
                 Track(new Vector3(foot.X + side, 0, foot.Z), new Vector3(foot.X + side, 0, side < 0 ? OutTrack : BackTrack));
             }
@@ -70,7 +72,7 @@ public partial class WorksView : Node3D
             Track(new Vector3(left, 0, z), new Vector3(right, 0, z));
         }
 
-        foreach (var (zone, foot, on, tip) in Ladders.Where(l => tops.ContainsKey(l.Zone) && (l.On is null || tops.ContainsKey(l.On)) && !(l.On is not null && tops.ContainsKey("herz")))) // Dort hängt sonst das Brett.
+        foreach (var (zone, foot, on, tip) in Ladders.Where(l => tops.ContainsKey(l.Zone) && (l.On is null || tops.ContainsKey(l.On)) && !(l.On is not null && l.Zone == "brustkorb" && tops.ContainsKey("herz")))) // Dort hängt sonst das Brett.
         {
             var from = new Vector3(foot.X, on is null ? 0 : giant.HeightAt(on, foot.X, foot.Y), foot.Y);
             var to = new Vector3(tip.X, giant.HeightAt(zone, tip.X, tip.Y), tip.Y);
@@ -81,9 +83,11 @@ public partial class WorksView : Node3D
     }
 
     /// <param name="busy">Zonen, in denen gearbeitet wird. Nur dort klettert jemand.</param>
-    public void Animate(float delta, Func<string, bool> busy, bool evacuating)
+    /// <param name="open">Zonen, auf denen er gerade nicht liegt. Zu den anderen führt kein Weg.</param>
+    public void Animate(float delta, Func<string, bool> busy, bool evacuating, Func<string, bool> open)
     {
         _time += delta;
+        _open = open;
         foreach (var wheel in _wheels)
         {
             wheel.RotateZ(-delta * 2.2f);
@@ -92,11 +96,17 @@ public partial class WorksView : Node3D
         foreach (var (zone, route) in _routes)
         {
             Stretch(route.Bridge, BridgeStart(route), _giant.Follow(zone, route.Top), Vector3.Up, true);
+            route.Bridge.Visible = open(zone);
+            if (route.Tower is { } tower)
+            {
+                tower.Visible = open(zone);
+            }
         }
 
         foreach (var (zone, from, to, node) in _shelves)
         {
             Stretch(node, _giant.Follow(zone, from), _giant.Follow(zone, to), Vector3.Up, true);
+            node.Visible = open(zone);
         }
 
         for (var i = 0; i < _ladders.Count; i++)
@@ -104,7 +114,8 @@ public partial class WorksView : Node3D
             var (zone, rest, on, tip, node, climber) = _ladders[i];
             var (from, to) = (on is null ? rest : _giant.Follow(on, rest), _giant.Follow(zone, tip));
             Stretch(node, from, to, Vector3.Back, false);
-            climber.Visible = busy(zone) && !evacuating;
+            node.Visible = open(zone);
+            climber.Visible = open(zone) && busy(zone) && !evacuating;
             // Hinauf, oben kurz stehen, hinunter, unten kurz stehen. Jeder zu seiner Zeit.
             var t = (_time / ClimbSeconds + i * 0.37f) % 2;
             var way = Mathf.Clamp(t < 1 ? t * 1.25f : (2 - t) * 1.25f, 0.02f, 0.95f);
@@ -121,6 +132,8 @@ public partial class WorksView : Node3D
     /// <param name="way">0 am Lager, 1 an der Ladestelle.</param>
     public void Drive(int id, Node3D cart, string zone, bool down, float way, Vector3 parked)
     {
+        // Wer noch zu einer Zone unterwegs ist, auf der er jetzt liegt, nimmt den Weg zur neuen Seite.
+        zone = _open(zone) ? zone : _routes.Keys.First(z => z is "brustkorb" or "ruecken" && _open(z));
         var route = _routes[zone];
         var side = route.Tower is null ? 0 : down ? Shaft : -Shaft;
         var track = down ? BackTrack : OutTrack;

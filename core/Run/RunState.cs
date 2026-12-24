@@ -30,6 +30,7 @@ public sealed record RunResult(EndReason Reason, double Seconds, double Secured,
 /// <see cref="Hearts"/> sind die losen Herzsteine, <see cref="HeartSeconds"/> der Fortschritt zum nächsten.
 /// <see cref="Fallen"/> ist das Gold, das nach einem Zucken unter der Zone liegt.
 /// <see cref="ClosedZone"/> ist die Zone, in der gerade nichts geht, weil sich die Hand geschlossen hat und kein Keil sie offen hält.
+/// <see cref="Hidden"/> sind die Zonen, auf denen der Riese gerade liegt.
 /// <see cref="DawnDelay"/> sind die Schritte, um die sich der leichte Morgenschlaf verschoben hat.
 /// </summary>
 public sealed record RunState(
@@ -54,10 +55,18 @@ public sealed record RunState(
     int SecuredHearts,
     IReadOnlyDictionary<string, double> Fallen,
     string? ClosedZone,
+    IReadOnlyList<string> Hidden,
     Owl? Owl,
     FallingStar? Star,
     long DawnDelay,
     Evacuation? Evacuation,
-    RunResult? Result);
+    RunResult? Result)
+{
+    /// <summary>Zone, in der man gerade etwas aufstellen kann.</summary>
+    public bool IsOpen(string zone) => Unsecured.ContainsKey(zone) && !Hidden.Contains(zone);
+
+    /// <summary>Alle Zonen, die gerade erreichbar sind.</summary>
+    public IEnumerable<string> OpenZones => Unsecured.Keys.Where(z => !Hidden.Contains(z));
+}
 
 public sealed record RunStep(RunState State, IReadOnlyList<RunEvent> Events);

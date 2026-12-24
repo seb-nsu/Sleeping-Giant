@@ -13,13 +13,14 @@ public partial class Hud : CanvasLayer
     private static readonly Dictionary<string, string> PadLabels = new()
     {
         ["hacke"] = "←", ["bohrer"] = "↑", ["wagen"] = "X", ["daempfer"] = "→", ["seilbahn"] = "↓", ["glocke"] = "LB", ["spieluhr"] = "RB",
-        ["sammler"] = "RT", ["taktbohrer"] = "RT", ["klemmkeil"] = "RT", ["schlafmittel"] = "RT", ["feder"] = "RT",
+        ["sammler"] = "RT", ["taktbohrer"] = "RT", ["klemmkeil"] = "RT", ["schlafmittel"] = "RT", ["feder"] = "RT", ["kissen"] = "RT",
     };
 
     private readonly Dictionary<string, ToolSlot> _tools = [];
     private readonly Panel _pointer = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(26, 26), Visible = false };
     private readonly NightTrack _night = new();
     private readonly Label _storage = Style.Title("0", 38), _hint = Style.Text("", 14), _zone = Style.Title("", 22, Style.Paper);
+    private readonly Label _repeatLabel = Style.Text("REPEAT_NIGHT", 24, Style.Ink);
     private readonly Label _note = Style.Text("", 20, Style.Ink);
     private readonly Queue<string> _notes = [];
     private readonly ColorRect _held = new() { Color = new Color(1, 0.9f, 0.6f, 0.38f), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -98,9 +99,8 @@ public partial class Hud : CanvasLayer
 
         _repeat = Style.Button("", "gold", () => RepeatPressed?.Invoke());
         (_repeat.FocusMode, _repeat.CustomMinimumSize, _repeat.Visible) = (Control.FocusModeEnum.None, new Vector2(330, 64), false);
-        var repeatLabel = Style.Text("REPEAT_NIGHT", 24, Style.Ink);
-        repeatLabel.AddThemeFontOverride("font", Style.Display);
-        Fill(_repeat, Style.Row<HBoxContainer>(12, repeatLabel, new KeyCap(() => Keys.Label(Keys.Repeat), "L3")));
+        _repeatLabel.AddThemeFontOverride("font", Style.Display);
+        Fill(_repeat, Style.Row<HBoxContainer>(12, _repeatLabel, new KeyCap(() => Keys.Label(Keys.Repeat), "L3")));
         root.AddChild(_repeat);
         Pin(_repeat, Control.LayoutPreset.CenterBottom, -165, -190);
 
@@ -153,6 +153,17 @@ public partial class Hud : CanvasLayer
     /// <summary>Reiht einen Einführungstext ein. Jeder bleibt lange genug stehen, auch wenn der nächste schon wartet.</summary>
     public void Note(string key) => _notes.Enqueue(key);
 
+    /// <summary>Was sofort zählt, verdrängt den Zettel, der gerade hängt.</summary>
+    public void Urgent(string key)
+    {
+        var waiting = _notes.ToArray();
+        ClearNotes();
+        foreach (var note in waiting.Prepend(key))
+        {
+            _notes.Enqueue(note);
+        }
+    }
+
     /// <summary>Die Nacht ist vorbei, kein Text mehr.</summary>
     public void ClearNotes()
     {
@@ -199,7 +210,8 @@ public partial class Hud : CanvasLayer
         _eyeFrame.GrowHorizontal = left ? Control.GrowDirection.End : Control.GrowDirection.Begin;
     }
 
-    public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected)
+    /// <param name="slid">Nach dem Umdrehen warten Maschinen darauf, wieder hinaufzukommen.</param>
+    public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected, bool slid)
     {
         var night = engine.Data.Balance.RunSeconds;
         var left = Math.Max(0, night - GiantCore.SimTime.ToSeconds(state.Tick));
@@ -217,7 +229,7 @@ public partial class Hud : CanvasLayer
         {
             var isTool = engine.Data.Tools.ContainsKey(key);
             var remaining = key == "wagen" ? state.Carts.Count : isTool ? engine.UsesLeft(state, key) : engine.Remaining(state, key);
-            slot.Visible = key == "wagen" || (isTool ? engine.Loadout.Tools.Contains(key) : engine.Loadout.Machines.GetValueOrDefault(key) > 0);
+            slot.Visible = key == "wagen" || (isTool ? engine.Loadout.Tools.Contains(key) && (engine.Data.Giant.TurnOver is not null || !engine.Data.Tools[key].Turns) : engine.Loadout.Machines.GetValueOrDefault(key) > 0);
             slot.Set(remaining, selected == key || (key == "wagen" && cartSelected),
                 state.Result is not null || (key != "wagen" && (remaining == 0 || state.Evacuation is not null)));
         }
@@ -229,7 +241,8 @@ public partial class Hud : CanvasLayer
             + (Pad.Active ? "_PAD" : "")));
         // Wer schon ein paar Läufe hinter sich hat, kennt die Grundlagen. In der Pause stehen sie weiter.
         _hint.SelfModulate = chosen is null && state.Evacuation is null && Session.Profile.Runs >= 3 ? Colors.Transparent : Colors.White;
-        _repeat.Visible = Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
+        _repeatLabel.Text = slid ? "PLACE_AGAIN" : "REPEAT_NIGHT";
+        _repeat.Visible = slid || Session.Profile.LastNight is not null && state is { Machines.Count: 0, Evacuation: null } && state.Carts.All(c => c.ZoneKey is null);
         _bar.Visible = _hint.Visible = _night.Visible = _pause.Visible = _plaque.Visible = state.Result is null;
 
         // Name und Wirkung über der Leiste, für das Fach unter dem Zeiger oder das gewählte.
@@ -321,10 +334,12 @@ public partial class Hud : CanvasLayer
     {
         var slots = Style.Row<HBoxContainer>(Session.Full ? 2 : 6);
         var data = Session.Data;
+        // Mit dem Kissen sind es dreizehn Fächer, die passen nur etwas schmaler nebeneinander.
+        var side = data.Tools.Values.Any(t => t.Turns) && Session.Workshop.Tonight(Session.Profile).Giant.TurnOver is not null ? 71 : 78;
         // Erst die Maschinen, dann die Werkzeuge.
         foreach (var (key, label) in PadLabels.Where(p => p.Key == data.Cart.Key || data.Machines.ContainsKey(p.Key) || data.Tools.ContainsKey(p.Key)).OrderBy(p => data.Tools.ContainsKey(p.Key)))
         {
-            var slot = _tools[key] = new ToolSlot(key, label);
+            var slot = _tools[key] = new ToolSlot(key, label, side);
             slot.Pressed += () => ToolPressed?.Invoke(key);
             slot.MouseEntered += () => _hovered = key;
             slot.MouseExited += () => _hovered = _hovered == key ? null : _hovered;

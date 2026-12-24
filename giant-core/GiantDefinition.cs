@@ -23,8 +23,15 @@ public sealed record GiantDefinition(
     WakeRule Wake,
     BreathRule Breath,
     HandCloseRule? HandClose,
-    IReadOnlyList<Zone> Zones)
+    IReadOnlyList<Zone> Zones,
+    TurnRule? TurnOver = null)
 {
+    /// <summary>Zonen, die man erreicht, wenn der Riese so liegt.</summary>
+    public IEnumerable<Zone> Reachable(bool turned) => Zones.Where(z => !z.IsHidden(turned));
+
+    /// <summary>Die Zone, die nach dem Umdrehen oben liegt.</summary>
+    public string OnTop(bool turned) => (Reachable(turned).FirstOrDefault(z => z.Side is not null) ?? Reachable(turned).First()).Key;
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -60,6 +67,9 @@ public sealed record GiantDefinition(
             "breath: Sekunden > 0, holdChance von 0 bis 1 und holdFactor >= 0 erwartet");
         Check(HandClose is null || (Zones.Any(z => z.Key == HandClose.ZoneKey) && HandClose.From < Wake.At && HandClose.RearmBelow > 0
             && HandClose.OmenSeconds > 0 && HandClose.ClosedSeconds > 0), "handClose: bekannte Zone, from unter wake.at und Zeiten > 0 erwartet");
+        Check(TurnOver is null or { Chance: >= 0 and <= 1, RearmBelow: > 0, OmenSeconds: > 0 } && (TurnOver is null || Phases.Any(p => p.Key == TurnOver.PhaseKey)), "turnOver: bekannte Phase, chance von 0 bis 1, rearmBelow und omenSeconds > 0 erwartet");
+        Check(Zones.All(z => z.Side is null or Zone.Front or Zone.Back) && (TurnOver is not null || Zones.All(z => z.Side is null))
+            && new[] { false, true }.All(t => Reachable(t).Any(z => z.TwitchWeight > 0)), "zones: side ist vorn, hinten oder fehlt, und nur wer sich umdreht, hat Seiten");
         Check(Zones.Count > 0 && Zones.Select(z => z.Key).Distinct().Count() == Zones.Count, "zones: mindestens eine, keine doppelt");
         Check(Zones.All(z => z.Noise > 0 && z.TwitchWeight >= 0) && Zones.Any(z => z.TwitchWeight > 0),
             "zones: noise > 0, twitchWeight >= 0 und mindestens eines > 0 erwartet");

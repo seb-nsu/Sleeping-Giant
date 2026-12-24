@@ -44,6 +44,7 @@ public static class Giant
         var omens = state.Omens.Where(o => o.DueTick > tick).ToList();
         var dreamReady = state.DreamReadyTick;
         var hand = state.Hand;
+        var turn = state.Turn;
         if (hand.ClosedZone is { } closed && tick >= hand.OpenTick)
         {
             OpenHand(closed);
@@ -69,7 +70,15 @@ public static class Giant
                 hand = hand with { ClosedZone = due.ZoneKey, OpenTick = tick + SimTime.ToTicks(def.HandClose!.ClosedSeconds) };
                 events.Add(new HandClosed(tick, due.ZoneKey!, hand.OpenTick));
             }
-            else
+            else if (due.Kind == OmenKind.TurnOver)
+            {
+                var soft = turn.Forced;
+                turn = turn with { Turned = !turn.Turned, Forced = false };
+                // Was sich auf der anderen Seite angekündigt hat, fällt aus.
+                omens.RemoveAll(o => o.ZoneKey is { } key && def.Zones.Any(z => z.Key == key && z.IsHidden(turn.Turned)));
+                events.Add(new TurnedOver(tick, turn.Turned, soft));
+            }
+            else if (!def.Zones.Any(z => z.Key == due.ZoneKey && z.IsHidden(turn.Turned)))
             {
                 events.Add(new Twitch(tick, due.ZoneKey!));
             }
@@ -97,13 +106,13 @@ public static class Giant
             }
 
             return new GiantStep(
-                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false), hand, state.Breath), events);
+                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false), hand, state.Breath, turn), events);
         }
 
         foreach (var threshold in spent.Except(state.SpentTwitches))
         {
             Announce(new Omen(OmenKind.Twitch, tick + SimTime.ToTicks(def.Twitch.OmenSeconds),
-                TwitchRule.PickZone(def, seed, tick, threshold)));
+                TwitchRule.PickZone(def, seed, tick, threshold, turn.Turned)));
         }
 
         if (def.HandClose is { } rule)
@@ -116,12 +125,24 @@ public static class Giant
             hand = hand with { Spent = unrest >= rule.From || (hand.Spent && unrest >= rule.From - rule.RearmBelow) };
         }
 
+        if (def.TurnOver is { } roll)
+        {
+            var from = def.Phases.First(p => p.Key == roll.PhaseKey).From;
+            var enters = !turn.Spent && unrest >= from;
+            if (unrest >= from && omens.All(o => o.Kind != OmenKind.TurnOver) && (turn.Forced || (enters && roll.Starts(seed, tick))))
+            {
+                Announce(new Omen(OmenKind.TurnOver, tick + SimTime.ToTicks(roll.OmenSeconds), null));
+            }
+
+            turn = turn with { Spent = unrest >= from || (turn.Spent && unrest >= from - roll.RearmBelow) };
+        }
+
         if (tick >= dreamReady && omens.All(o => o.Kind != OmenKind.Dream) && def.Dream.Starts(seed, tick))
         {
             Announce(new Omen(OmenKind.Dream, tick + SimTime.ToTicks(def.Dream.OmenSeconds), null));
         }
 
-        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null, hand, state.Breath), events);
+        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null, hand, state.Breath, turn), events);
 
         void OpenHand(string zone)
         {

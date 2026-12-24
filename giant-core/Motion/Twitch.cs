@@ -8,9 +8,9 @@ namespace GiantCore.Motion;
 /// </summary>
 public sealed record TwitchRule(double OmenSeconds, double RearmBelow)
 {
-    internal static string PickZone(GiantDefinition def, ulong seed, long tick, double threshold)
+    internal static string PickZone(GiantDefinition def, ulong seed, long tick, double threshold, bool turned)
     {
-        var zones = def.Zones.Where(z => z.TwitchWeight > 0).ToArray();
+        var zones = def.Reachable(turned).Where(z => z.TwitchWeight > 0).ToArray();
         // Schwelle im Zweck: Zwei Schwellen im selben Schritt sollen unabhängig voneinander wählen.
         var index = def.TwitchAt.ToList().IndexOf(threshold);
         var roll = StableHash.Unit(seed, tick, $"twitch.zone.{index}") * zones.Sum(z => z.TwitchWeight);

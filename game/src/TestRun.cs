@@ -16,7 +16,7 @@ namespace SleepingGiant;
 /// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --demo (Demo statt fertigem Spiel), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|evakuierung|aufstehen|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|evakuierung|aufstehen|umdrehen|umgedreht|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
 /// --bild-atem=0.5 (wartet auf diese Stelle im Atemzug)
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
@@ -45,7 +45,7 @@ public sealed class TestRun
     private float _viewBefore;
     private bool _paused;
     private int _wait = 3;
-    private int _step;
+    private int _step, _since;
     private long _nextStep, _repeatTick, _shooTick;
     private bool _owlWait;
 
@@ -96,6 +96,9 @@ public sealed class TestRun
 
     public bool WritesLog { get; }
 
+    /// <summary>Niemand klickt, der Prüflauf spielt selbst.</summary>
+    public bool PlaysAlone => !_clicks;
+
     /// <summary>Prüfläufe laufen auch im Hintergrund weiter, nur der Klick-Test prüft einmal die Pause.</summary>
     public bool IgnoresFocus { get; private set; } = true;
 
@@ -125,11 +128,11 @@ public sealed class TestRun
 
     public IEnumerable<Command> Play(RunState s) => _retreatAt >= 0 && s.Tick == GiantCore.SimTime.ToTicks(_retreatAt) ? [new Retreat(s.Tick)] : s.Tick != 0 || _clicks || _lastNight ? [] :
     [
-        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key] is var kind && kind.Wedge ? "hand" : kind.OnePerZone ? s.Unsecured.Keys.ElementAt(i) : ZoneFor(s, i)))),
+        .. Session.Profile.Machines.SelectMany(m => Enumerable.Range(0, m.Value).Select(i => new PlaceMachine(0, m.Key, Session.Data.Machines[m.Key] is var kind && kind.Wedge ? "hand" : kind.OnePerZone ? s.OpenZones.ElementAt(i % s.OpenZones.Count()) : ZoneFor(s, i)))),
         .. s.Carts.Select((c, i) => new SendCart(0, c.Id, ZoneFor(s, i))),
     ];
 
-    private static string ZoneFor(RunState s, int i) => s.Unsecured.Count > 4 ? s.Unsecured.Keys.ElementAt(i % s.Unsecured.Count) :
+    private static string ZoneFor(RunState s, int i) => s.OpenZones.Count() is > 4 and var open ? s.OpenZones.ElementAt(i % open) :
         i % 5 == 4 && s.Unsecured.ContainsKey("bein") ? "bein" : i % 4 == 3 && s.Unsecured.ContainsKey("hand") ? "hand" : i % 4 == 2 ? "schulter" : "brustkorb";
 
     /// <summary>Titelmenü im Klick-Test: Einstellungen auf und zu, Sprache umschalten, dann neues Spiel. Mit --bild nur ein Foto.</summary>
@@ -510,6 +513,8 @@ public sealed class TestRun
             "evakuierung" => state.Evacuation is { } e && state.Tick > e.EndTick - 40,
             "aufstehen" => standing >= _pictureAfter,
             "ende" => finished,
+            "umdrehen" => state.Giant.Omens.Any(o => o.Kind == GiantCore.Motion.OmenKind.TurnOver && o.DueTick - state.Tick < 8) || state.Giant.Turn.Turned,
+            "umgedreht" => state.Giant.Turn.Turned && ++_since > _pictureAfter * 60,
             "tief" => state.Giant.Unrest < 40 && state.Tick > 30 && Inhales(state),
             "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state),
             "schwelle" => state.Giant.Unrest >= 85 && Inhales(state),

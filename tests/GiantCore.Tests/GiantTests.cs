@@ -230,4 +230,30 @@ public class GiantTests
         Assert.Equal(new WakeSequence(stood.Tick, true), steps[^1].State.Wake);
         Assert.Empty(steps[^1].State.Omens);
     }
+
+    /// <summary>Er dreht sich höchstens einmal je Traum um, immer mit Vorzeichen. Danach liegt die andere Seite oben.</summary>
+    [Fact]
+    public void TurnOver_ComesAfterItsOmen_OncePerDream()
+    {
+        var orm = Giants.Load("orm");
+        var def = orm with { Dream = orm.Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, 70, 70), TwitchAt = [], TurnOver = orm.TurnOver! with { Chance = 1 } };
+        var start = SleepState.Initial(def) with { Unrest = 60, PhaseKey = "unruhig" };
+        var steps = Giants.Run(def, _ => 0, 1, 3000, start);
+
+        var events = steps.SelectMany(s => s.Events).ToArray();
+        var omen = Assert.Single(events.OfType<OmenStarted>(), o => o.Omen.Kind == OmenKind.TurnOver);
+        var turned = Assert.Single(events.OfType<TurnedOver>());
+        Assert.Equal((omen.Tick + SimTime.ToTicks(orm.TurnOver!.OmenSeconds), true, false), (turned.Tick, turned.Turned, turned.Soft));
+        Assert.True(steps[^1].State.Turn.Turned);
+    }
+
+    [Fact]
+    public void TurnOver_WhenForced_ComesForSureAndLandsSoftly()
+    {
+        var orm = Giants.Load("orm");
+        var def = orm with { Dream = orm.Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, 70, 70), TwitchAt = [], TurnOver = orm.TurnOver! with { Chance = 0 } };
+        var start = SleepState.Initial(def) with { Unrest = 60, PhaseKey = "unruhig", Turn = TurnState.Start with { Forced = true } };
+        var turned = Assert.Single(Giants.Run(def, _ => 0, 1, 3000, start).SelectMany(s => s.Events).OfType<TurnedOver>());
+        Assert.True(turned.Soft);
+    }
 }

@@ -17,7 +17,7 @@ public static class Keys
     private static readonly (string Action, string Text, Key Fallback)[] Added =
     [
         ("sammler", "ITEM_SAMMLER", Key.Key6), ("taktbohrer", "ITEM_TAKTBOHRER", Key.Key7), ("klemmkeil", "ITEM_KLEMMKEIL", Key.Key8),
-        ("schlafmittel", "ITEM_SCHLAFMITTEL", Key.F), ("feder", "ITEM_FEDER", Key.G),
+        ("schlafmittel", "ITEM_SCHLAFMITTEL", Key.F), ("feder", "ITEM_FEDER", Key.G), ("kissen", "ITEM_KISSEN", Key.H),
     ];
 
     private static readonly Key[] Spare = [Key.Key9, Key.Key0, Key.H, Key.J, Key.K, Key.L, Key.U, Key.I, Key.O, Key.P, Key.Z, Key.X, Key.C, Key.V, Key.B, Key.N, Key.M];

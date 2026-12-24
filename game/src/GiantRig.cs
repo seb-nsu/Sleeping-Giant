@@ -47,7 +47,7 @@ public partial class GiantRig : Node3D
     private readonly Skeleton3D _skeleton = new();
     private readonly Node3D _head = new();
     private readonly MeshInstance3D _mouth = new() { Mesh = new SphereMesh { Radius = 1, Height = 2, RadialSegments = 14, Rings = 8 }, MaterialOverride = SleepingGiant.Look.Material("schwarz", new Color(0.09f, 0.02f, 0.03f)) };
-    private readonly CpuParticles3D _crumbs = Crumbs();
+    private readonly CpuParticles3D _crumbs = Crumbs(Vector3.Zero);
 
     /// <summary>Übernimmt die Teile. Danach zeigt nur noch dieses Skelett den Körper, der Kopf bleibt mit Augen und Lidern, wie er ist.</summary>
     public void Build(IEnumerable<(string Name, MeshInstance3D Node)> parts, Node3D head)
@@ -255,9 +255,9 @@ public partial class GiantRig : Node3D
     }
 
     /// <summary>Erde und Moos, die von ihm herabrieseln.</summary>
-    private static CpuParticles3D Crumbs() => new()
+    internal static CpuParticles3D Crumbs(Vector3 place) => new()
     {
-        Emitting = false, Amount = 70, Lifetime = 1.7, EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(2.2f, 1.6f, 1.4f),
+        Position = place, Emitting = false, Amount = 70, Lifetime = 1.7, EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(2.2f, 1.6f, 1.4f),
         Direction = Vector3.Up, Spread = 60, Gravity = new Vector3(0, -7, 0), InitialVelocityMin = 0.2f, InitialVelocityMax = 1, ScaleAmountMin = 0.5f, ScaleAmountMax = 1.6f,
         Mesh = new BoxMesh { Size = Vector3.One * 0.1f, Material = SleepingGiant.Look.Material("moos", new Color(0.24f, 0.33f, 0.13f)) },
     };

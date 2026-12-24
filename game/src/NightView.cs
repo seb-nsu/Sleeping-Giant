@@ -12,7 +12,7 @@ public partial class NightView : Node3D
     // Sitzplatz der Eule je Zone, frei von Maschinen, Haufen und Adern: x und z auf dem Körper.
     private static readonly Dictionary<string, Vector2> Perches = new()
     {
-        ["brustkorb"] = new(1.5f, 1.55f), ["schulter"] = new(4.05f, 1.3f), ["hand"] = new(-1.65f, 2.15f), ["bein"] = new(-5.95f, 0.6f),
+        ["brustkorb"] = new(1.5f, 1.55f), ["ruecken"] = new(1.5f, 1.55f), ["schulter"] = new(4.05f, 1.3f), ["hand"] = new(-1.65f, 2.15f), ["bein"] = new(-5.95f, 0.6f),
         ["herz"] = new(2.02f, 0.05f), ["bart"] = new(6.32f, 0.05f), ["zopf"] = new(7.05f, 2.15f), ["augen"] = new(6.95f, 0.05f), ["ohr"] = new(6.45f, 0.3f),
     };
 

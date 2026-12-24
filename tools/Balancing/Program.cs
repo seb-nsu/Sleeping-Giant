@@ -299,12 +299,23 @@ void MeasureGiants()
             var greedy = Measure($"{stage}, blinde Gier", engine, loadout.Carts, key, new Plan(double.PositiveInfinity)).Gold / gold;
             before = key == GameData.FirstGiant ? gold : before;
             Console.WriteLine($"| {key} | {stage} | {gold:0} | {100 * gold / before:0} % | {best.Plan.Limit} | {best.Plan.LeaveAt:0} s | {best.Result.Woke:0} % | {100 * idle:0} % | {100 * careful:0} % | {100 * greedy:0} % |");
+            if (data.Giant.TurnOver is not null)
+            {
+                var bedded = new RunEngine(engine.Data, loadout with { Tools = [.. loadout.Tools, "kissen"] });
+                var (pillow, from) = new[] { 60, 180, 300, 420 }.Select(at => (Measure($"{stage}, Kissen ab {at}", bedded, loadout.Carts, key, best.Plan with { Pillow = at }).Gold / gold, at)).Max();
+                var rolls = Enumerable.Range(0, runs).AsParallel().Average(i => Rolls(engine, (ulong)i, best.Plan));
+                Console.WriteLine($"{key}, {stage}: dreht sich {rolls:0.0} Mal je Nacht um, mit Kissen ab {from} s {100 * pillow:0.0} % Gold");
+                Goal(pillow >= (stage == "früh" ? 1.01 : 0.98) && pillow <= 1.3, $"{key}, {stage}: Das Kissen bringt {100 * pillow:0.0} % (Ziel früh 101, spät 98 bis 130 %)");
+                Goal(rolls is >= 0.5 and <= 3.5, $"{key}, {stage}: dreht sich {rolls:0.0} Mal um (Ziel 0,5 bis 3,5)");
+            }
+
             if (key == GameData.FirstGiant)
             {
                 continue;
             }
 
-            Goal(gold / before is >= 1.15 and <= 1.6, $"{key} bringt {stage} {100 * gold / before:0} % von Brom (Ziel 115 bis 160 %)");
+            var (least, most) = key == "ilse" ? (1.15, 1.6) : (1.3, 2.15);
+            Goal(gold / before >= least && gold / before <= most, $"{key} bringt {stage} {100 * gold / before:0} % von Brom (Ziel {100 * least:0} bis {100 * most:0} %)");
             Goal(best.Plan.Limit <= 85 && idle <= 0.7 && careful <= 0.7 && greedy <= 0.8, $"{key}, {stage}: Zuhören lohnt sich zu wenig");
         }
     }
@@ -326,21 +337,22 @@ void MeasureWay()
     // Der ganze Weg: nach jeder Nacht das Billigste, zuletzt das Kletterseil. Workshop-Zeit wie im Rechenmodell.
     var full = new Workshop(data, giants);
     var goods = data.Machines.Keys.Append(data.Cart.Key).Concat(data.Tools.Keys).Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Concat(data.Upgrades.Keys).Concat(data.Balance.Giants.Select(g => g.Key)).Append(data.Balance.Finale.Key).ToArray();
-    Console.WriteLine("\n| Spieler | Ilse ab Nacht | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|---:|");
+    Console.WriteLine("\n| Spieler | Ilse ab Nacht | Orm ab Nacht | Nächte bis zum Seil | Stunden | gekaufte Verbesserungen beim Seil | Nächte bis alles gekauft ist | Stunden |\n|---|---:|---:|---:|---:|---:|---:|---:|");
     foreach (var (name, plan) in new[] { ("mutig", new Plan(65, true, true, 600, Potion: 480, Feather: 250, Hunt: 3)), ("vorsichtig", new Plan(50, true, true, 600, Potion: 480, Feather: 250, Hunt: 2)) })
     {
         var ways = Enumerable.Range(0, 24).AsParallel().Select(seed => Way(plan, (ulong)seed * 1000, seed == 0 && name == "mutig")).ToArray();
         var (hours, all) = (ways.Average(w => w.Hours), ways.Average(w => w.AllHours));
-        Console.WriteLine($"| {name} | {ways.Average(w => w.Second):0.0} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} | {all:0.0} |");
+        Console.WriteLine($"| {name} | {ways.Average(w => w.Second):0.0} | {ways.Average(w => w.Third):0.0} | {ways.Average(w => w.Nights):0.0} | {hours:0.0} | {ways.Average(w => w.Upgrades):0} | {ways.Average(w => w.All):0.0} | {all:0.0} |");
         Goal(ways.Average(w => w.Second) is >= 6 and <= 10, $"{name}: Der Weg zur zweiten Riesin ist nach {ways.Average(w => w.Second):0.0} Nächten offen (Ziel 6 bis 10)");
+        Goal(ways.Average(w => w.Third) is >= 13 and <= 21, $"{name}: Der Weg zu Orm ist nach {ways.Average(w => w.Third):0.0} Nächten offen (Ziel 13 bis 21)");
         Goal(all is >= 3 and <= 5, $"{name}: {all:0.0} Stunden, bis alles gekauft ist (Ziel 3 bis 5)");
         Goal(hours <= 0.85 * all, $"{name}: Das Kletterseil kommt erst nach {100 * hours / all:0} % des Wegs (höchstens 85 %), vom Augenbereich hat man dann wenig");
     }
 
-    (double Nights, double Hours, double Upgrades, double All, double AllHours, double Second) Way(Plan plan, ulong seed, bool tell)
+    (double Nights, double Hours, double Upgrades, double All, double AllHours, double Second, double Third) Way(Plan plan, ulong seed, bool tell)
     {
         var p = full.NewProfile();
-        double minutes = 0, nights = 0, hours = 0, upgrades = 0, second = 0;
+        double minutes = 0, nights = 0, hours = 0, upgrades = 0, second = 0, third = 0;
         while (p.Runs < 80 && goods.Any(w => full.Check(p, w) != Offer.Owned))
         {
             // Herzsteine sucht er erst, wenn der nächste Kauf welche braucht.
@@ -354,6 +366,7 @@ void MeasureWay()
                 p = full.Buy(p, ware);
                 bought.Add(ware);
                 second = second == 0 && p.Giants is not null ? p.Runs : second;
+                third = ware == "orm" ? p.Runs : third;
                 if (ware == data.Balance.Finale.Key)
                 {
                     (nights, hours, upgrades) = (p.Runs, minutes / 60, p.Upgrades.Count);
@@ -366,7 +379,7 @@ void MeasureWay()
             }
         }
 
-        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60, second) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60, second);
+        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60, second, third) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60, second, third);
     }
 
     void Goal(bool ok, string message)
@@ -390,12 +403,21 @@ void MeasureWay()
     return (gold, woke);
 }
 
-static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = false)
+static double Rolls(RunEngine engine, ulong seed, Plan plan)
+{
+    var count = 0;
+    Play(engine, seed, plan, false, () => count++);
+    return count;
+}
+
+static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = false, Action? rolled = null)
 {
     var zones = engine.Data.Giant.Zones.Select(z => z.Key).ToArray();
     var state = engine.Start(seed, first);
     var commands = new List<Command>();
     var drilling = true;
+    // Nach dem Umdrehen stellt er alles, was heruntergerutscht ist, nach ein paar Sekunden auf die neue Seite.
+    var (slid, again, top) = (Array.Empty<string>(), 0L, "");
     while (state.Result is null)
     {
         commands.Clear();
@@ -414,6 +436,12 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
             }
 
             commands.AddRange(state.Carts.Select((c, i) => new SendCart(0, c.Id, own.Count == 0 ? ZoneFor(i) : i < own["wagen"] ? zones[^1] : zones[0])));
+        }
+
+        if (slid.Length > 0 && state.Tick >= again)
+        {
+            commands.AddRange(slid.Select(key => new PlaceMachine(state.Tick, key, top)));
+            (slid, drilling) = ([], true);
         }
 
         if (plan.LeaveAt > 0 && state.Evacuation is null && SimTime.ToSeconds(state.Tick) >= plan.LeaveAt)
@@ -448,6 +476,11 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
                 commands.Add(new PlaceMachine(state.Tick, "klemmkeil", "hand"));
             }
 
+            if (plan.Pillow > 0 && SimTime.ToSeconds(state.Tick) > plan.Pillow && engine.UsesLeft(state, "kissen") > 0)
+            {
+                commands.Add(new UseTool(state.Tick, "kissen"));
+            }
+
             if (plan.Bell && heard is > 20 and < 45 && engine.UsesLeft(state, "glocke") > 0 && state.Effects.Count == 0)
             {
                 commands.Add(new UseTool(state.Tick, "glocke"));
@@ -467,7 +500,13 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
             }
         }
 
-        state = engine.Step(state, commands).State;
+        var step = engine.Step(state, commands);
+        state = step.State;
+        if (step.Events.OfType<Rolled>().FirstOrDefault() is { } roll)
+        {
+            rolled?.Invoke();
+            (slid, again, top) = ([.. roll.Slid.Select(m => m.Key)], state.Tick + SimTime.ToTicks(4), roll.OnTop);
+        }
     }
 
     return state.Result;
@@ -482,6 +521,7 @@ static RunResult Play(RunEngine engine, ulong seed, Plan plan, bool first = fals
 /// <param name="Potion">Ab dieser Sekunde nimmt er das Schlafmittel, sobald seine Grenze erreicht ist. 0 heißt nie.</param>
 /// <param name="Feather">Benutzt die Feder, sobald auf dem Brustkorb so viel liegt, denn die Sammler holen einen Teil davon ohne Wagen. 0 heißt nie.</param>
 /// <param name="Own">So viele Maschinen und Wagen gehören in die zuletzt geöffnete Zone („hacke:2 wagen:1“), alle anderen auf den Brustkorb. Leer heißt, von allem ein Drittel.</param>
+/// <param name="Pillow">Legt ab dieser Sekunde das Kissen hin. 0 heißt nie.</param>
 /// <param name="Hunt">So viele Herzsteine sucht er in der Schwelle.</param>
 internal sealed record Plan(double Limit, bool Bell = false, bool Box = false, double LeaveAt = 0, int Drills = int.MaxValue,
-    double Potion = 0, double Feather = 0, int Hunt = 0, string? Own = null);
+    double Potion = 0, double Feather = 0, int Hunt = 0, string? Own = null, double Pillow = 0);

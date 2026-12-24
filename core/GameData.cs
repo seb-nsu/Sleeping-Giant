@@ -192,6 +192,7 @@ public sealed record GameData(
             ["cart", "seconds"] => this with { CartSeconds = CartSeconds.ToDictionary(z => z.Key, z => Change(z.Value)) },
             ["twitch", "loss"] => this with { Balance = Balance with { TwitchLoss = Change(Balance.TwitchLoss) } },
             ["twitch", "omen"] => this with { Giant = Giant with { Twitch = Giant.Twitch with { OmenSeconds = Change(Giant.Twitch.OmenSeconds) } } },
+            ["turn", "omen"] => this with { Giant = Giant with { TurnOver = Giant.TurnOver is { } t ? t with { OmenSeconds = Change(t.OmenSeconds) } : null } },
             ["dream", "omen"] => this with { Giant = Giant with { Dream = Giant.Dream with { OmenSeconds = Change(Giant.Dream.OmenSeconds) } } },
             ["uses", var key] when Tools.TryGetValue(key, out var t) => WithTool(t with { PerRun = (int)Change(t.PerRun) }),
             ["seconds", var key] when Tools.TryGetValue(key, out var t) => WithTool(t with { Seconds = Change(t.Seconds) }),
