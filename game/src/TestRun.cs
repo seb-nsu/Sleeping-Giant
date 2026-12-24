@@ -14,7 +14,8 @@ namespace SleepingGiant;
 /// Speichert nichts im Profil. Optionen nach <c>--</c>: --bot, --tempo=20, --startwert=1, --spaeter-lauf, --voll, --werkstatt,
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause|eule|stern|kristallader
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=evakuierung|aufstehen|ende|pause|eule|stern|kristallader|tief|traum|schwelle,
+/// --bild-atem=0.5 (wartet auf diese Stelle im Atemzug)
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
 public sealed class TestRun
@@ -33,6 +34,7 @@ public sealed class TestRun
     private readonly bool _lastNight;
     private readonly double _retreatAt;
     private readonly string? _mood;
+    private readonly double _breath;
     private const int StepCount = 21;
     private int _workshopFrame;
     private Vector2 _pointerBefore;
@@ -55,6 +57,7 @@ public sealed class TestRun
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
         _lastNight = args.Contains("--letzte-nacht");
+        _breath = Number("bild-atem", -1);
         _mood = Value("laune");
         _retreatAt = Number("rueckzug", -1);
         HidesHud = args.Contains("--ohne-leiste");
@@ -287,6 +290,8 @@ public sealed class TestRun
         void Key(Key key) => Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
     }
 
+    private bool Inhales(RunState state) => _breath < 0 || Math.Abs(state.Giant.Breath - _breath) < 0.07;
+
     /// <param name="standing">Sekunden seit dem Aufstehen, null solange er liegt.</param>
     /// <param name="finished">Die Abrechnung ist zu sehen.</param>
     public void AfterFrame(Node scene, RunState state, double? standing, bool finished)
@@ -296,6 +301,9 @@ public sealed class TestRun
             "evakuierung" => state.Evacuation is { } e && state.Tick > e.EndTick - 40,
             "aufstehen" => standing >= _pictureAfter,
             "ende" => finished,
+            "tief" => state.Giant.Unrest < 40 && state.Tick > 30 && Inhales(state),
+            "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state),
+            "schwelle" => state.Giant.Unrest >= 85 && Inhales(state),
             "eule" => state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots,
             "stern" => state.Star is { } s && state.Tick > s.DueTick - 14,
             "kristallader" => state.Veins.Any(v => v.IsCrystal && v.EndTick - state.Tick < 270),

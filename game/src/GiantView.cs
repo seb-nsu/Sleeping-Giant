@@ -15,6 +15,8 @@ public partial class GiantView : Node3D
     private readonly Dictionary<string, float> _tension = [];
     private readonly Dictionary<string, float> _jerk = [];
 
+    private readonly Dictionary<string, MeshInstance3D> _bulges = [];
+
     private GiantRig? _rig;
     private float _time;
     private float _open;
@@ -47,6 +49,9 @@ public partial class GiantView : Node3D
     /// <summary>Wie weit die Finger gekrümmt sind, 0 offen, 1 geschlossen.</summary>
     public float CurlTarget { get; set; }
 
+    /// <summary>Die Augen rollen unter dem Lid: Er träumt.</summary>
+    public bool EyesRoll { get; private set; }
+
     public Vector3 EyePosition => (Part("Auge").Node.GlobalPosition + Part("Auge2").Node.GlobalPosition) / 2;
 
     public override void _Ready()
@@ -58,6 +63,17 @@ public partial class GiantView : Node3D
         {
             var node = (Node3D)model.FindChild(name, true, false);
             _parts[name] = (node, node.Scale, node.Position, node.Rotation);
+        }
+
+        // Die Pupille wölbt das geschlossene Lid und wandert mit dem Auge, so sieht man es rollen.
+        foreach (var side in new[] { "", "2" })
+        {
+            _bulges[side] = new MeshInstance3D
+            {
+                Mesh = new SphereMesh { Radius = 0.27f, Height = 0.54f, RadialSegments = 14, Rings = 7 }, Position = new Vector3(0, -0.04f, 0.235f),
+                MaterialOverride = Look.Material("lid", new Color(0.43f, 0.48f, 0.41f)), Visible = false,
+            };
+            Part("Auge" + side).Node.AddChild(_bulges[side]);
         }
     }
 
@@ -120,7 +136,8 @@ public partial class GiantView : Node3D
         var lungs = (1 - Mathf.Cos(breath * Mathf.Tau)) / 2;
         AirFlow = Mathf.Sin(breath * Mathf.Tau);
         _puff.Emitting = breath is > 0.5f and < 0.85f && !awake;
-        var depth = Mathf.Lerp(0.085f, 0.03f, u);
+        // Je unruhiger, desto stärker hebt sich die Brust. Im tiefen Schlaf geht der Atem flach und langsam.
+        var depth = Mathf.Lerp(0.045f, 0.13f, u);
 
         Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta));
         Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f);
@@ -139,8 +156,9 @@ public partial class GiantView : Node3D
         // Augen rollen unter dem Lid ab dem Traum, das Lid flattert an der Schwelle.
         _open = Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);
         var flutter = unrest >= 85 && !awake ? Mathf.Max(0, Mathf.Sin(_time * 31)) * 0.22f * Wobble("lid", 4) : 0;
-        var roll = unrest >= 65 && !awake ? Mathf.Sin(_time * 5) * 0.09f : 0;
-        var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 3;
+        EyesRoll = unrest >= 65 && !awake;
+        var roll = EyesRoll ? Mathf.Sin(_time * 5) * 0.09f : 0;
+        var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 7;
         foreach (var side in new[] { "", "2" })
         {
             // Der Kopf liegt schräg: Lid und Auge drehen um die Achsen des Gesichts, nicht um die der Welt.
@@ -148,6 +166,7 @@ public partial class GiantView : Node3D
             lid.Node.Basis = (Basis.FromEuler(lid.Rotation) * new Basis(Vector3.Right, -1.75f * Mathf.Max(_open, flutter)) * new Basis(Vector3.Back, roll))
                 .ScaledLocal(lid.Scale * new Vector3(1 + Mathf.Abs(roll) * 0.8f, 1, 1));
             var eye = Part("Auge" + side);
+            _bulges[side].Visible = EyesRoll && _open <= 0;
             eye.Node.Basis = (Basis.FromEuler(eye.Rotation) * new Basis(Vector3.Up, look)).ScaledLocal(eye.Scale);
         }
     }

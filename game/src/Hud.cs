@@ -31,8 +31,10 @@ public partial class Hud : CanvasLayer
     private readonly HashSet<string> _alerts = [];
     private Control _bar = null!, _zoneTag = null!, _toolTag = null!, _eyeFrame = null!, _plaque = null!, _notePanel = null!;
     private Button _retreat = null!, _pause = null!, _repeat = null!;
+    private const float FaceTop = 112;
     private string? _shownNote;
     private double _noteTime;
+    private float _faceTime;
     private int _gold;
     private float _shownGold;
     private string? _hovered;
@@ -66,7 +68,7 @@ public partial class Hud : CanvasLayer
     /// <summary>Der Knopf für den Rückzug wird gerade gedrückt gehalten.</summary>
     public bool RetreatHeld => _retreat.IsPressed() && !_retreat.Disabled;
 
-    public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.6f };
+    public Camera3D EyeCamera { get; } = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 2.05f };
 
     public override void _Ready()
     {
@@ -110,6 +112,12 @@ public partial class Hud : CanvasLayer
         }
 
         (_left.OffsetLeft, _right.OffsetLeft, _right.OffsetRight, _right.GrowHorizontal) = (10, -10, -10, Control.GrowDirection.Begin);
+
+        // Oben an der Seite ist Platz für das Fenster mit dem Gesicht, die Wegweiser beginnen darunter.
+        _left.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _right.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        (_left.OffsetTop, _left.GrowVertical) = (_right.OffsetTop, _right.GrowVertical) = (FaceTop + 256, Control.GrowDirection.End);
+        root.AddChild(_eyeFrame);
 
         root.AddChild(_result);
         root.AddChild(BuildNotice());
@@ -171,6 +179,15 @@ public partial class Hud : CanvasLayer
         _notePanel.Modulate = new Color(1, 1, 1, Mathf.Clamp((float)_noteTime * 3, 0, 1));
     }
 
+    /// <summary>Das Fenster bleibt nach dem Traum noch kurz offen, damit es an der Grenze nicht flackert.</summary>
+    /// <param name="left">Links statt rechts, damit es die Schulter nicht verdeckt.</param>
+    public void ShowFace(bool restless, bool left, float delta)
+    {
+        _faceTime = restless ? 2 : _faceTime - delta;
+        Pin(_eyeFrame, left ? Control.LayoutPreset.TopLeft : Control.LayoutPreset.TopRight, left ? 16 : -10, FaceTop);
+        _eyeFrame.GrowHorizontal = left ? Control.GrowDirection.End : Control.GrowDirection.Begin;
+    }
+
     public void Show(RunEngine engine, RunState state, string? selected, bool cartSelected)
     {
         var night = engine.Data.Balance.RunSeconds;
@@ -213,9 +230,8 @@ public partial class Hud : CanvasLayer
             _toolInfo.Text = Tr($"INFO_{shown.ToUpperInvariant()}");
         }
 
-        // Ist sein Gesicht im Bild, braucht es das zweite Fenster nicht.
-        // Beim Text über seine Augen zeigt es sie, falls sie nicht im Bild sind.
-        _eyeFrame.Visible = (state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
+        // Das Fenster geht auf, sobald seine Augen rollen. Ist sein Gesicht im Bild, braucht es das nicht.
+        _eyeFrame.Visible = (_faceTime > 0 || state.Evacuation is not null || _shownNote is "traum" or "rede_ruhig" or "rede_unruhig") && state.Result is null && _edges.TryGetValue("kopf", out var face) && face.Visible;
     }
 
     /// <summary>
@@ -335,29 +351,29 @@ public partial class Hud : CanvasLayer
         _toolTag.GrowVertical = Control.GrowDirection.Begin;
     }
 
-    /// <summary>Zettel für die Einführungstexte, oben in der Mitte unter dem Auge.</summary>
+    /// <summary>Zettel für die Einführungstexte, oben in der Mitte.</summary>
     private Control BuildNotice()
     {
         (_note.AutowrapMode, _note.CustomMinimumSize, _note.HorizontalAlignment) = (TextServer.AutowrapMode.WordSmart, new Vector2(600, 0), HorizontalAlignment.Center);
         _notePanel = Style.Panel("pergament", 16, 11, _note);
         _notePanel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         _notePanel.Visible = false;
-        var column = Style.Row<VBoxContainer>(8, _eyeFrame, _notePanel);
+        var column = Style.Row<VBoxContainer>(8, _notePanel);
         column.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
         column.GrowHorizontal = Control.GrowDirection.Both;
         (column.OffsetTop, column.OffsetBottom) = (56, 56);
         return column;
     }
 
-    /// <summary>Das Auge im Vordergrund, sobald evakuiert wird. Zeigt dieselbe Welt mit einer zweiten Kamera.</summary>
+    /// <summary>Fenster mit seinem Gesicht, oben an der Seite. Zeigt dieselbe Welt mit einer zweiten Kamera.</summary>
     private void BuildEye()
     {
         var viewport = new SubViewport { RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible };
         viewport.AddChild(EyeCamera);
         _eye.AddChild(viewport);
-        (_eye.CustomMinimumSize, _eye.MouseFilter) = (new Vector2(320, 176), Control.MouseFilterEnum.Ignore);
+        (_eye.CustomMinimumSize, _eye.MouseFilter) = (new Vector2(380, 212), Control.MouseFilterEnum.Ignore);
         _eyeFrame = Style.Panel("tafel", 24, 11, _eye);
-        _eyeFrame.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        _eyeFrame.MouseFilter = Control.MouseFilterEnum.Ignore;
     }
 
     /// <summary>Hängt etwas mit festem Abstand an eine Kante oder Ecke. Die Größe folgt dem Inhalt.</summary>

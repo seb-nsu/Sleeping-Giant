@@ -395,7 +395,7 @@ Die Zahlen sind Vorschläge \[Startwert\].
 | Wann | Punkt |
 | --- | --- |
 | Zuerst | Sebastian spielt drei Nächte mit Ton und urteilt, ob sich die Gier richtig anfühlt |
-| Vor dem Spieltest | Zeichen deutlicher: größeres Fenster mit dem Gesicht, sobald die Augen rollen; Atem hebt die Brust bei Unruhe stärker; Lampen flackern im Takt des Herzens |
+| Vor dem Spieltest (eingebaut am 24.12.2026) | Zeichen deutlicher: größeres Fenster mit dem Gesicht, sobald die Augen rollen; Atem hebt die Brust bei Unruhe stärker; Lampen flackern im Takt des Herzens |
 | Vor dem Spieltest | Protokoll, das Tester zurückschicken können |
 | Spieltest | erst 3 bis 5 Bekannte, dann 8 Fremde. Fällt das Spiel durch, sind wieder die Regeln dran |
 | Demo, Regeln (eingebaut am 24.12.2026) | eine Laune je Nacht ab der dritten Nacht; Hand und Bein mit 1,5-fachen Kristallen; Glocke öffnet eine Kristallader und bringt mindestens 5 % (Ziel im Simulator); Aufgabe für die Spieluhr |

@@ -31,6 +31,7 @@ public partial class RunScene : Node3D
     private readonly NightView _night = new();
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
+    private readonly Scenery _scenery = new();
     private readonly CanvasLayer _pixels = Look.Pixels();
     private Options _options = null!;
     private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = NormalSize };
@@ -125,6 +126,8 @@ public partial class RunScene : Node3D
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? _state.Machines.Count(m => m is { Key: "bohrer", On: true }) : 0, _state.Result is not null);
+        _scenery.Flicker(_audio.Pulse, unrest);
+        _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null);
         var zone = _state.Result is null ? ZoneAt(_mouse) : null;
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
@@ -643,7 +646,7 @@ public partial class RunScene : Node3D
         (_shownX, _camera.Size) = (_viewX, _viewSize);
         MoveCamera(0);
         AddChild(_camera);
-        AddChild(new Scenery());
+        AddChild(_scenery);
         AddChild(_pixels);
         _pixels.Visible = Options.CoarsePixels;
         _options = new Options(() => _pixels.Visible = Options.CoarsePixels);

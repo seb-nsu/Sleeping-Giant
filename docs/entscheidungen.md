@@ -174,3 +174,14 @@ Sebastian zu Launen und Ereignissen: „ja nehme es mit auf und baue dann weiter
 | Spieluhr | beruhigt wie bisher und schiebt den leichten Morgenschlaf um 45 Sekunden hinaus | Sie ist die Rettung. Mehr Ertrag bringt sie dem Bot kaum, siehe Bericht. |
 | Hand und Bein | 1,5-fache Kristalle | Der weite Weg und die schließende Hand sollen sich lohnen. |
 | Spielstand | Fassung 4 merkt sich die Laune der nächsten Nacht, ältere Stände werden übernommen | |
+
+## 24.12.2026, Zeichen deutlicher
+
+Sebastian: „Du kannst weiter bauen“. Nur Anzeige, keine Regel und keine Zahl unter `game/data/` ist geändert.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Fenster mit dem Gesicht | geht in jedem Traum auf, nicht mehr nur beim ersten und beim Abzug. Größer und näher an den Augen. Es hängt oben links und wechselt nach rechts, wenn man zum Bein fährt | In der Mitte verdeckte es Adern, rechts die Schulter. |
+| Augen | die Pupille wölbt das geschlossene Lid und wandert sichtbar | Bisher bewegte sich nur das Lid ein wenig. |
+| Atem | je unruhiger, desto stärker hebt sich die Brust. Bisher war es umgekehrt | Schneller und flacher Atem war kaum zu sehen. |
+| Lampen | leuchten im Takt des Herzschlags auf, im tiefen Schlaf gar nicht, zum Erwachen hin deutlich. Höchstens 2,3-mal je Sekunde | Das Herz war nur zu hören. Schnelleres Blitzen wäre für lichtempfindliche Menschen riskant. |

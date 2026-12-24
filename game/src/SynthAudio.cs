@@ -19,6 +19,7 @@ public partial class SynthAudio : Node
     private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [];
     private int _turn;
     private double _untilBeat;
+    private double _sinceBeat = 9;
     private double _untilCreak;
 
     public override void _Ready()
@@ -54,6 +55,9 @@ public partial class SynthAudio : Node
         _exhale.Play();
         _drill.Play();
     }
+
+    /// <summary>Schein des Herzschlags, 1 beim Schlag, danach schnell gegen 0. Danach richten sich die Lampen.</summary>
+    public float Pulse => (float)(Math.Min(1, _sinceBeat * 20) * Math.Exp(-_sinceBeat * 6));
 
     public void Sigh() => _sigh.Play();
 
@@ -108,12 +112,14 @@ public partial class SynthAudio : Node
         _drill.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, 0.05f * drills * quiet));
 
         _untilBeat -= delta;
+        _sinceBeat += delta;
         if (_untilBeat <= 0 && !ended)
         {
             // 40 bis 140 Schläge pro Minute (Konzept Abschnitt 5).
             _untilBeat = 60.0 / (40 + unrest);
             _heart.VolumeDb = Mathf.Lerp(-7, 2, unrest / 100);
             _heart.Play();
+            _sinceBeat = 0;
         }
 
         _untilCreak -= delta;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using GiantCore.Random;
 
@@ -7,6 +8,8 @@ namespace SleepingGiant;
 /// <summary>Kulisse um Brom: Himmel, Berge, Wald, Wiese, Licht und Glühwürmchen. Hat keine Wirkung im Spiel.</summary>
 public partial class Scenery : Node3D
 {
+    private const float LampEnergy = 0.9f, LampRange = 1.5f;
+
     // Hintere Kante der Wiese. Dahinter stehen Berge und Himmel.
     private const float Edge = -9;
 
@@ -17,6 +20,7 @@ public partial class Scenery : Node3D
 
     // Grubenlampen am Gleis und am Lager (x, z).
     private static readonly Vector2[] Lanterns = [new(-3.55f, 3.75f), new(-1.35f, 3.78f), new(1.3f, 3.78f), new(2.95f, 3.2f)];
+    private readonly List<OmniLight3D> _lamps = [];
     private int _roll;
 
     public override void _Ready()
@@ -80,8 +84,23 @@ public partial class Scenery : Node3D
     {
         var post = Look.Load("laterne");
         (post.Position, post.Scale) = (new Vector3(at.X, 0, at.Y), Vector3.One * 0.42f);
-        post.AddChild(new OmniLight3D { Position = new Vector3(0.22f, 0.72f, 0.12f), LightColor = new Color(1, 0.66f, 0.30f), LightEnergy = 0.9f, OmniRange = 1.5f });
+        var lamp = new OmniLight3D { Position = new Vector3(0.22f, 0.72f, 0.12f), LightColor = new Color(1, 0.66f, 0.30f), LightEnergy = LampEnergy, OmniRange = LampRange };
+        post.AddChild(lamp);
+        _lamps.Add(lamp);
         AddChild(post);
+    }
+
+    /// <summary>Die Lampen zucken im Takt seines Herzens, im tiefen Schlaf kaum, vor dem Erwachen deutlich.</summary>
+    /// <param name="pulse">Schein des Herzschlags, 0 bis 1.</param>
+    public void Flicker(float pulse, float unrest)
+    {
+        var strength = Mathf.Clamp((unrest - 20) / 65, 0, 1);
+        foreach (var lamp in _lamps)
+        {
+            // Zwischen den Schlägen etwas dunkler, beim Schlag hell und weit.
+            lamp.LightEnergy = LampEnergy * (1 - 0.35f * strength + 3.2f * strength * pulse);
+            lamp.OmniRange = LampRange * (1 + 0.6f * strength * pulse);
+        }
     }
 
     private void AddSky()
