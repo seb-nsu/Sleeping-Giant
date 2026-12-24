@@ -77,7 +77,7 @@ public class WorkshopTests
         for (var night = 1; night <= 30; night++)
         {
             seen.Add(profile.Mood);
-            profile = Shop.WithNextMood(profile.WithResult(new RunResult(EndReason.Morning, 100, 1, 0)), (ulong)night);
+            profile = Shop.AfterNight(profile, new RunResult(EndReason.Morning, 100, 1, 0), (ulong)night);
         }
 
         Assert.Equal([null, null], seen.Take(2));

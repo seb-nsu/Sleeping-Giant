@@ -154,6 +154,9 @@ public sealed class Workshop(GameData data)
             : paid with { Upgrades = [.. paid.Upgrades, key] };
     }
 
+    /// <summary>Spielstand nach einer Nacht: Gold gutgeschrieben und die Laune der nächsten Nacht gewürfelt.</summary>
+    public Profile AfterNight(Profile profile, RunResult result, ulong seed) => WithNextMood(profile.WithResult(result), seed);
+
     /// <summary>Würfelt die Laune der nächsten Nacht, nie zweimal dieselbe. Die ersten zwei Nächte haben keine, damit man den Riesen erst kennenlernt.</summary>
     public Profile WithNextMood(Profile profile, ulong seed)
     {

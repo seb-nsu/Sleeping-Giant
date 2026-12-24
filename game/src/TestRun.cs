@@ -403,8 +403,14 @@ public sealed class TestRun
             }
 
             Photograph(scene);
-            GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}");
-            Music.Quit(scene);
+            GD.Print($"Prüflauf: Schritt {state.Tick}, gesichert {(int)state.Secured}, Ende {state.Result?.Reason.ToString() ?? "offen"}, nächste Laune {Session.Profile.Mood ?? "keine"}");
+            var moodMissing = state.Result is not null && Session.Profile is { Runs: >= 2, Mood: null };
+            if (moodMissing)
+            {
+                GD.PrintErr("ERROR: Prüflauf: Nach der Nacht wurde keine Laune gewürfelt");
+            }
+
+            Music.Quit(scene, moodMissing ? 1 : 0);
         }
     }
 }

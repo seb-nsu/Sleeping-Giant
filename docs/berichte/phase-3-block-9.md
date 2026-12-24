@@ -10,6 +10,11 @@ Regeln und Gründe stehen in `docs/entscheidungen.md`.
 - **Klick-Test:** beginnt im Titelmenü und prüft zusätzlich die Pause ohne Fokus.
 - **Prüflauf:** neue Optionen `--titel` und `--protokoll`.
 
+## Behoben
+
+- **Launen:** Im Spiel wurde seit Block 7 nie eine Laune gewürfelt, nur im Simulator. Jetzt erledigt das `Workshop.AfterNight` am Ende
+  jeder Nacht. `--bot --spaeter-lauf` schlägt fehl, wenn danach keine Laune feststeht.
+
 ## Geprüft
 
 Alle Prüfungen aus der `CLAUDE.md` und die exportierte Windows-Fassung. Ein Prüflauf schrieb ein echtes Protokoll, das Werkzeug hat es

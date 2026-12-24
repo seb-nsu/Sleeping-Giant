@@ -379,7 +379,7 @@ public partial class RunScene : Node3D
     private void Finish(RunResult result)
     {
         var record = result.Secured > Session.Profile.Best;
-        Session.Update(Session.Profile.WithResult(result) with { LastNight = Layout.From(_state) ?? Session.Profile.LastNight });
+        Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed) with { LastNight = Layout.From(_state) ?? Session.Profile.LastNight });
         _hud.ClearNotes();
         var lesson = result.Reason == EndReason.Woke && !Session.Profile.Hints.Contains("erwacht");
         _hud.SetResult(result, (int)Session.Profile.Best, record, lesson);
