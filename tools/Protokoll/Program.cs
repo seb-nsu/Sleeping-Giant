@@ -3,6 +3,7 @@ using System.IO.Compression;
 using GiantCore;
 using GiantCore.Motion;
 using SleepingGiant.Core;
+using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Run;
 
 // Spielt Protokolle von Testern nach und zeigt je Nacht, was geschah.
@@ -63,7 +64,10 @@ static IEnumerable<(string Name, string Json)> Read(string source)
 
 void Report(string name, NightLog log)
 {
-    var data = log.Data == fullHash || log.Profile.Hearts > 0 ? new Workshop(voll[GameData.FirstGiant], voll).Tonight(log.Profile) : demo;
+    // Nach einer Änderung an den Spieldaten passt die Kennung nicht mehr. Dann verrät die Ausrüstung, dass es die Vollversion war.
+    var full = log.Data == fullHash || log.Challenge is not null || log.Profile.Hearts > 0
+        || log.Profile.Machines.Keys.Any(k => !demo.Machines.ContainsKey(k)) || log.Profile.Tools.Any(k => !demo.Tools.ContainsKey(k));
+    var data = full ? new Workshop(voll[GameData.FirstGiant], voll).Tonight(log.Profile) : demo;
     double peak = 0;
     long? dream = null;
     var events = new List<RunEvent>();

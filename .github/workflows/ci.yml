@@ -57,15 +57,34 @@ jobs:
           set -o pipefail
           dotnet run -c Release --no-build --project tools/Simulation -- --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Bot-Simulator (Balancing-Ziele)
-        run: |
-          set -o pipefail
-          dotnet run -c Release --no-build --project tools/Balancing -- --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
-
       - uses: actions/upload-artifact@v4
         with:
           name: simulation-${{ github.sha }}
           path: sim-out
+          retention-days: 14
+
+  balancing:
+    name: Bot-Simulator (${{ matrix.teil }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [demo, zonen, riesen, weg, finale, fest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Balancing-Ziele
+        run: |
+          set -o pipefail
+          dotnet run -c Release --project tools/Balancing -- --nur=${{ matrix.teil }} --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: balancing-${{ matrix.teil }}-${{ github.sha }}
+          path: sim-out
+          if-no-files-found: ignore
           retention-days: 14
 
   godot:
