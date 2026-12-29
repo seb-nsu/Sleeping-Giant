@@ -382,7 +382,7 @@ public partial class Options : CanvasLayer
         AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 1f));
-        var rate = Get("bildrate", 0);
+        var rate = Session.Test?.Measures == true ? -1 : Get("bildrate", 0); // Gemessen wird ohne Bremse.
         Engine.MaxFps = Math.Max(0, rate);
         var sync = rate < 0 ? DisplayServer.VSyncMode.Disabled : DisplayServer.VSyncMode.Enabled;
         if (DisplayServer.WindowGetVsyncMode() != sync)
