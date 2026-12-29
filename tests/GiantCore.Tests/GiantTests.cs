@@ -105,6 +105,7 @@ public class GiantTests
                     break;
                 case OmenStarted { Omen: { Kind: OmenKind.Dream } omen }:
                     Assert.True(e.Tick >= last + 50);
+                    Assert.Equal(15, omen.DueTick - e.Tick); // 1,5 Sekunden zum Reagieren
                     announced = omen.DueTick;
                     break;
                 case DreamPulse pulse:
