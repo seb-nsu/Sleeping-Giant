@@ -33,10 +33,7 @@ public static class GameTests
 
     private static List<Leistungsmessung.Effekt> Own(SceneTree tree)
     {
-        var effects = new[] { Atmosphere.Breath, Atmosphere.Crystals }
-            .Select(n => new Leistungsmessung.Effekt(n, () => Atmosphere.Has(n), () => Atmosphere.Set(tree, n, false), () => Atmosphere.Set(tree, n, true))).ToList();
-        effects.Add(new("bildpunkte", () => Pixels().Any(p => p.Visible), () => Show(false), () => Show(true)));
-        return effects;
+        return [new("bildpunkte", () => Pixels().Any(p => p.Visible), () => Show(false), () => Show(true))];
 
         IEnumerable<CanvasLayer> Pixels() => tree.GetNodesInGroup(Look.PixelGroup).OfType<CanvasLayer>();
         void Show(bool on)
@@ -50,13 +47,13 @@ public static class GameTests
 }
 
 /// <summary>
-/// Vergleichsbilder derselben Stelle: ohne alles, jede Probe allein und alle zusammen. <c>--spieltest=stimmung --fall=traum --ordner=pfad</c>.
+/// Vergleichsbilder derselben Stelle: ohne und mit Lichtschein. <c>--spieltest=stimmung --fall=traum --ordner=pfad</c>.
 /// Jedes Bild entsteht an derselben Stelle im Atemzug.
 /// </summary>
 public partial class AtmosphereShots : Spieltest
 {
     private const float At = 0.78f;
-    private readonly string[] _steps = ["aus", .. Atmosphere.Names, "alle"];
+    private readonly string[] _steps = ["aus", "schein"];
     private double _since;
     private float _before = 1;
     private int _step = -1;
@@ -108,10 +105,7 @@ public partial class AtmosphereShots : Spieltest
     private void Next()
     {
         (_since, _step) = (0, _step + 1);
-        foreach (var name in Atmosphere.Names)
-        {
-            Atmosphere.Set(GetTree(), name, _steps[_step] == name || _steps[_step] == "alle");
-        }
+        Atmosphere.SetGlow(_steps[_step] == "schein");
     }
 }
 
@@ -136,6 +130,7 @@ public partial class TextsFit : Spieltest
             _pages.Enqueue((language, "Werkstatt", Boot.WorkshopScene, _ => Session.Test!.ShowsUpgrades = false));
             _pages.Enqueue((language, "Verbesserungen", Boot.WorkshopScene, _ => Session.Test!.ShowsUpgrades = true));
             _pages.Enqueue((language, "Nacht", Boot.RunScene, _ => { }));
+            _pages.Enqueue((language, "Pause", Boot.RunScene, t => t.Settings().Toggle()));
         }
     }
 
@@ -161,6 +156,9 @@ public partial class TextsFit : Spieltest
             // Container ordnen sich erst nach ein paar Bildern, dann steht jede Größe fest.
             case 20:
                 _found.AddRange(TextFit.Check(GetTree().CurrentScene, GetTree().Root.GetVisibleRect()).Select(f => $"{page.Language} {page.Name}: {f}"));
+                // Auch die Tafel der Einstellungen selbst muss ins Bild passen, nicht nur ihre Texte.
+                _found.AddRange(GetTree().CurrentScene.GetChildren().OfType<Options>().SelectMany(o => o.FindChildren("*", nameof(PanelContainer), true, false)).OfType<Control>()
+                    .Where(p => p.IsVisibleInTree() && !GetTree().Root.GetVisibleRect().Encloses(p.GetGlobalRect())).Select(p => $"{page.Language} {page.Name}: Tafel ragt aus dem Bild, {p.GetGlobalRect()}"));
                 (_frame, _started) = (0, false);
                 _pages.Dequeue();
                 break;

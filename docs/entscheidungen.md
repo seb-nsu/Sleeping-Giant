@@ -342,3 +342,12 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Tests | drei Regeln mit 16 absichtlichen Fehlern geprüft, drei blieben unbemerkt, Tests ergänzt | `tools/mutanten.py` lässt sich jederzeit wiederholen. |
 | Startwert 12 ms | bei 1920×1080 auf der Grafik im Prozessor in der Nacht überschritten (14,5 ms, ohne Proben) | Steam Deck messen, bevor etwas daran geändert wird. |
 | Bewegungen des Riesen | nur geplant | `docs/riese-bewegungen.md`, wartet auf Sebastians Urteil. |
+
+## 29.12.2026, Stimmung entschieden
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Atem, Kristalle, Nebel | immer an | Sebastian: „ja mache das so“. Zusammen unter 1 ms auf der Grafik im Prozessor. |
+| Lichtschein (Glow) | Schalter in den Einstellungen, ohne Angabe aus | Kostet dort bei 1920×1080 rund 4 ms. |
+| Tonwertkurve | ausgebaut | Kaum Gewinn, der Mond wirkte stumpfer. |
+| Tafel der Pause | Zeilen etwas enger | Mit dem neuen Schalter war sie höher als das Bild. Die Textprüfung achtet jetzt auch darauf. |

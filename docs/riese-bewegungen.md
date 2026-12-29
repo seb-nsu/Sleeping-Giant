@@ -22,7 +22,7 @@ Die Vorzeichen selbst stehen in den Regeln (`giant-core`, `game/data/giants/`) u
 | --- | --- | --- | --- | --- | --- |
 | 1 | Zucken | Die Zone zieht sich zusammen (Maßstab bis 0,97), Steinchen rieseln, in den letzten 0,5 s ganz still | 0,06 s Anhalten der Anzeige, dann der Ruck; Staub an der Kante der Zone | Staub sinkt 1,5 s, die Zone schwingt zweimal nach | halber Tag |
 | 2 | Hand | Finger krümmen sich ruckweise im Takt des Knackens | Staubring unter der Hand, Bild wackelt (0,4) | Finger pressen einmal nach, eingeschlossene Wagen klappern | halber Tag |
-| 3 | Traumstoß | Brauen und Mund zucken, eine große Atemwolke mit dem Seufzer | Augen rollen einmal deutlich | Atem geht für zwei Züge schneller | halber Tag, nutzt die Probe Atem |
+| 3 | Traumstoß | Brauen und Mund zucken, eine große Atemwolke mit dem Seufzer | Augen rollen einmal deutlich | Atem geht für zwei Züge schneller | halber Tag, nutzt die neue Atemwolke |
 | 4 | Erwachen | wie heute | 0,1 s Anhalten, das Lid springt auf statt aufzugleiten, das Fenster mit dem Gesicht wird kurz größer | Vögel fliegen aus dem Wald auf, Lampen schwingen | ein Tag |
 
 ## Regeln dafür

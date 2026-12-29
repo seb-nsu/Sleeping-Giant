@@ -113,6 +113,7 @@ TITLE_NEW_YES,Von vorn beginnen,Start over
 TITLE_NEW_NO,Doch nicht,Never mind
 OPTION_FULLSCREEN,Vollbild,Fullscreen
 OPTION_PIXELS,Grobe Bildpunkte,Coarse pixels
+OPTION_GLOW,Lichtschein (kostet Bildrate),Glow (lowers frame rate)
 OPTIONS_BACK,Weiter,Continue
 OPTIONS_QUIT,Spiel beenden,Quit game
 ZONE_BEIN,Bein,Leg

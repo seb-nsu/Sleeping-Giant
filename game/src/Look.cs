@@ -12,9 +12,9 @@ public static class Look
     /// <summary>Gruppe aller Ebenen mit groben Bildpunkten.</summary>
     public const string PixelGroup = "bildpunkte";
 
-    // Ab hier ist es eine Lampe. Gold und Augen leuchten schwächer.
-    private const float LampGlow = 0.7f;
-    private static readonly List<(ShaderMaterial Material, bool Crystal, float Glow)> Glowing = [];
+    // Lampen leuchten genau so stark. Kristalle sind heller, Gold und Augen schwächer, alle drei bekommen keinen Schein.
+    private const float LampGlow = 0.8f;
+    private static readonly List<(ShaderMaterial Material, float Glow)> Glowing = [];
     private static readonly Color StarColor = new(0.80f, 0.97f, 1);
 
     /// <summary>Kopf der Sternschnuppe.</summary>
@@ -46,31 +46,30 @@ public static class Look
     {
         _ when part.StartsWith("Auge") => 0.3f,
         _ when part.StartsWith("Gold") || part.StartsWith("Ladung") => 0.22f,
-        _ when part.StartsWith("Glut") || part.StartsWith("Licht") => 0.8f,
+        _ when part.StartsWith("Glut") || part.StartsWith("Licht") => LampGlow,
         _ => 0,
     };
 
-    /// <summary>Zieht das Leuchten nach, wenn sich in <see cref="Atmosphere"/> etwas ändert.</summary>
+    /// <summary>Zieht das Leuchten nach, wenn sich <see cref="Atmosphere.Glow"/> ändert.</summary>
     public static void Shine()
     {
-        foreach (var (material, crystal, glow) in Glowing)
+        foreach (var (material, glow) in Glowing)
         {
-            material.SetShaderParameter("glow", Shown(crystal, glow));
+            material.SetShaderParameter("glow", Shown(glow));
         }
 
-        Star.AlbedoColor = Atmosphere.Has(Atmosphere.Glow) ? StarColor * 2.5f : StarColor;
+        Star.AlbedoColor = Atmosphere.Glow ? StarColor * 2.5f : StarColor;
     }
 
-    /// <summary>Kristalle leuchten mit ihrer Probe stärker, Lampen werden mit Glow heller als Weiß, sonst bekämen sie keinen Schein.</summary>
-    private static float Shown(bool crystal, float glow) =>
-        crystal && Atmosphere.Has(Atmosphere.Crystals) ? 0.9f : glow >= LampGlow && Atmosphere.Has(Atmosphere.Glow) ? glow * 3 : glow;
+    /// <summary>Lampen werden mit Schein heller als Weiß, sonst bekämen sie keinen Schein.</summary>
+    private static float Shown(float glow) => Atmosphere.Glow && glow == LampGlow ? glow * 3 : glow;
 
-    private static void SetGlow(ShaderMaterial material, bool crystal, float glow)
+    private static void SetGlow(ShaderMaterial material, float glow)
     {
-        material.SetShaderParameter("glow", Shown(crystal, glow));
+        material.SetShaderParameter("glow", Shown(glow));
         if (glow > 0)
         {
-            Glowing.Add((material, crystal, glow));
+            Glowing.Add((material, glow));
         }
     }
 
@@ -87,7 +86,7 @@ public static class Look
         material.SetShaderParameter("painted", texture);
         material.SetShaderParameter("grain", 0f);
         material.SetShaderParameter("patches", 0f);
-        SetGlow(material, false, glow);
+        SetGlow(material, glow);
         return Cache[key] = material;
     }
 
@@ -109,7 +108,7 @@ public static class Look
             "gold" => (new Vector3(16, 16, 16), 0.3f, 0.1f, 0.22f),
             "glut" => (new Vector3(16, 16, 16), 0.2f, 0f, 0.8f),
             "eulenauge" => (Vector3.One, 0f, 0f, 0.7f),
-            "kristall" => (new Vector3(9, 9, 9), 0.35f, 0.1f, 0.22f),
+            "kristall" => (new Vector3(9, 9, 9), 0.35f, 0.1f, 0.9f),
             _ => (new Vector3(16, 16, 16), 0.22f, 0.15f, 0f),
         };
         var material = new ShaderMaterial { Shader = Surface };
@@ -117,7 +116,7 @@ public static class Look
         material.SetShaderParameter("grain_scale", scale);
         material.SetShaderParameter("grain", grain);
         material.SetShaderParameter("patches", patches);
-        SetGlow(material, name == "kristall", glow);
+        SetGlow(material, glow);
         return Cache[name] = material;
     }
 
@@ -141,7 +140,7 @@ public static class Look
             });
         }
 
-        cluster.AddChild(Atmosphere.CrystalLight());
+        cluster.AddChild(new OmniLight3D { Position = new Vector3(0, 0.9f, 0.6f), LightColor = new Color(0.35f, 0.85f, 1), LightEnergy = 0.9f, OmniRange = 0.9f });
         return cluster;
     }
 
