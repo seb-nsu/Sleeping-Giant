@@ -5,13 +5,13 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SleepingGiant", "SleepingGiant.csproj", "{132B4993-49D8-4F58-AFE4-A9CF9D68FEF9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiantCore", "..\giant-core\GiantCore.csproj", "{7CBD8625-C2E2-4FCC-BD98-696C38142B42}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiantCore", "..\core\GiantCore\GiantCore.csproj", "{7CBD8625-C2E2-4FCC-BD98-696C38142B42}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GiantCore.Tests", "..\tests\GiantCore.Tests\GiantCore.Tests.csproj", "{2A6DC47C-84C9-4031-BB71-B3B738FC5685}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Simulation", "..\tools\Simulation\Simulation.csproj", "{013F957C-6E29-4171-AE1E-F059DBE1AAE0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SleepingGiant.Core", "..\core\SleepingGiant.Core.csproj", "{836F5814-D8E8-4C65-AFF6-7DE89F9E27B2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SleepingGiant.Core", "..\core\SleepingGiant.Core\SleepingGiant.Core.csproj", "{836F5814-D8E8-4C65-AFF6-7DE89F9E27B2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SleepingGiant.Core.Tests", "..\tests\SleepingGiant.Core.Tests\SleepingGiant.Core.Tests.csproj", "{0B097260-9F5D-4F5F-901F-2847F4E5AEC8}"
 EndProject

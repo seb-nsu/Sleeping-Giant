@@ -270,18 +270,19 @@ Aufbau und Regeln folgen `projekte/_vorlage-dotnet` der Spiele-Basis: Godot 4.7.
 
 ```
 sleeping-giant/
-├─ giant-core/            GiantCore, enginefrei, wiederverwendbar
-│  ├─ Sleep/              SleepState, Cycle, Phase, DreamPulse
-│  ├─ Noise/              NoiseSource, ZoneAmplifier
-│  ├─ Motion/             Twitch, TurnOver, HandClose, Omen
-│  ├─ Wake/               WakeSequence
-│  └─ Random/             StableHash
-├─ core/                  SleepingGiant.Core, enginefrei
-│  ├─ Mining/             Vein, Machine, Yield
-│  ├─ Transport/          Cart, Cableway, Route, Storage
-│  ├─ Tools/              Tool, ToolEffect
-│  ├─ Run/                RunState, RunEngine, Command, RunEvent, Evacuation
-│  └─ Meta/               Workshop, UpgradeTree, Profile, SaveGame
+├─ core/
+│  ├─ GiantCore/          enginefrei, wiederverwendbar
+│  │  ├─ Sleep/           SleepState, Cycle, Phase, DreamPulse
+│  │  ├─ Noise/           NoiseSource, ZoneAmplifier
+│  │  ├─ Motion/          Twitch, TurnOver, HandClose, Omen
+│  │  ├─ Wake/            WakeSequence
+│  │  └─ Random/          StableHash
+│  └─ SleepingGiant.Core/ enginefrei
+│     ├─ Mining/          Vein, Machine, Yield
+│     ├─ Transport/       Cart, Cableway, Route, Storage
+│     ├─ Tools/           Tool, ToolEffect
+│     ├─ Run/             RunState, RunEngine, Command, RunEvent, Evacuation
+│     └─ Meta/            Workshop, UpgradeTree, Profile, SaveGame
 ├─ game/
 │  ├─ data/               giants/*.json, machines.json, tools.json, upgrades.json, balance.json
 │  ├─ locale/texts.csv
@@ -440,7 +441,7 @@ Die Zahlen sind Vorschläge \[Startwert\].
 Lege im Repository sleeping-giant die Struktur aus Abschnitt 6 des Entwicklungskonzepts an
 (docs/konzept.md), nach dem Vorbild von projekte/_vorlage-dotnet der Spiele-Basis.
 
-1. giant-core/ als enginefreie Bibliothek GiantCore: SleepState, Cycle, Phase, DreamPulse,
+1. core/GiantCore/ als enginefreie Bibliothek GiantCore: SleepState, Cycle, Phase, DreamPulse,
    NoiseSource, Twitch mit Omen, WakeSequence, StableHash. Alle Zahlen aus game/data/giants/brom.json.
 2. tests/GiantCore.Tests mit den Pflichttests aus Abschnitt 6, soweit sie GiantCore betreffen.
 3. tools/Simulation: ein Kommandozeilenprogramm, das 300 Läufe von 480 s mit konstantem Lärm

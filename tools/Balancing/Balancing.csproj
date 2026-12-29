@@ -6,6 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../core/SleepingGiant.Core.csproj" />
+    <ProjectReference Include="../../core/SleepingGiant.Core/SleepingGiant.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -4,7 +4,7 @@
 //   laeufe.csv      eine Zeile je Lauf
 // Aufruf aus der Projekt-Wurzel:
 //   dotnet run -c Release --project tools/Simulation -- [--riese=game/data/giants/brom.json] [--laeufe=300]
-//                                                      [--sekunden=480] [--laerm=0,1,3,5] [--out=sim-out]
+//                                                      [--sekunden=480] [--laerm=0,1,3,5] [--out=build/sim-out]
 using GiantCore;
 using GiantCore.Motion;
 using GiantCore.Sleep;
@@ -23,7 +23,7 @@ var def = GiantDefinition.Parse(File.ReadAllText(Option("riese", "game/data/gian
 var runs = int.Parse(Option("laeufe", "300"));
 var ticks = SimTime.ToTicks(double.Parse(Option("sekunden", "480")));
 var noises = Option("laerm", "0,1,3,5").Split(',').Select(double.Parse).ToArray();
-var folder = Directory.CreateDirectory(Option("out", "sim-out")).FullName;
+var folder = Directory.CreateDirectory(Option("out", "build/sim-out")).FullName;
 
 using var trace = new StreamWriter(Path.Combine(folder, "verlauf.csv"));
 using var log = new StreamWriter(Path.Combine(folder, "ereignisse.csv"));

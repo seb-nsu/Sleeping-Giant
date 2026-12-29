@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
-ORDNER = ("core", "giant-core", "tests", "game/data")
+ORDNER = ("core", "tests", "game/data")
 
 
 def kopie(ziel: Path) -> None:

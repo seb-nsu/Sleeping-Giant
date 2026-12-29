@@ -6,6 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../giant-core/GiantCore.csproj" />
+    <ProjectReference Include="../../core/GiantCore/GiantCore.csproj" />
   </ItemGroup>
 </Project>

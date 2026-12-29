@@ -1,6 +1,6 @@
 // Bot-Simulator: spielt viele Läufe mit festen Strategien und prüft die Balancing-Ziele aus Konzept Abschnitt 3.
 // Rückgabe 1, wenn ein Ziel verletzt ist. Schreibt bots.csv.
-//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale|fest] [--riese=ilse|orm]
+//   dotnet run -c Release --project tools/Balancing -- [--laeufe=300] [--out=build/sim-out] [--daten=game/data] [--nur=demo|voll|zonen|riesen|weg|finale|fest] [--riese=ilse|orm]
 // „zonen“, „riesen“, „weg“, „finale“ und „fest“ (Herausforderungen) sind Teile von „voll“ und lassen sich gleichzeitig starten.
 using System.Globalization;
 using GiantCore;
@@ -20,8 +20,8 @@ var folder = Option("daten", "game/data");
 var only = Option("nur", "");
 var demo = only is "" or "demo";
 var failed = new List<string>();
-Directory.CreateDirectory(Option("out", "sim-out"));
-using var csv = new StreamWriter(Path.Combine(Option("out", "sim-out"), "bots.csv"));
+Directory.CreateDirectory(Option("out", "build/sim-out"));
+using var csv = new StreamWriter(Path.Combine(Option("out", "build/sim-out"), "bots.csv"));
 csv.WriteLine("riese;wagen;seilbahnen;zonen;strategie;gold_pro_minute;erwachen_prozent;sekunden");
 var allRuns = Enumerable.Range(0, runs).ToArray();
 
