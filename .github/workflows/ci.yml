@@ -162,7 +162,9 @@ jobs:
           spiel --finale-test
           spiel --horn-test --tempo=3 --spaeter-lauf
           spiel --fest-test --tempo=60
+          spiel --spieltest=texte
           grep -q "Prüflauf: .*Ende Woke" smoke.log
           grep -q "Klick-Test bestanden" smoke.log
+          grep -q "SPIELTEST texte OK" smoke.log
           # Meldungen der Engine über nicht freigegebenen Speicher beim Beenden zählen nicht.
           if grep "SCRIPT ERROR\|ERROR:" smoke.log | grep -v "leaked at exit\|still in use\|in PagedAllocator\|never freed"; then echo "Spieltest meldet Fehler"; exit 1; fi

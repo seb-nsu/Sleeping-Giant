@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, shadows_disabled, fog_disabled;
 
 // Nachthimmel als Kulisse hinter der Szene: Verlauf, Sterne und Mond. Ein echter Himmel wäre mit der
 // orthografischen Kamera einfarbig. UV läuft von links oben nach rechts unten. Forward+, geringer Aufwand.

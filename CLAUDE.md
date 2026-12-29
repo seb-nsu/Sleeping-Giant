@@ -36,7 +36,11 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - Vor jedem Commit:
   `python tools/alles_pruefen.py` (unter Windows `py -3`), `dotnet build game/SleepingGiant.sln -warnaserror`,
   `dotnet test` für beide Projekte unter `tests/`, dazu das Spiel headless: `godot --headless --path game -- --bot`
-  (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben), `-- --finale-test` und `-- --horn-test --tempo=3 --spaeter-lauf` (Kletterseil und Finale), `-- --fest-test --tempo=60` (Herausforderungen). Die Protokolle zusätzlich nach `ERROR` durchsuchen, ein Fehler je Bild beendet den Lauf nicht. Optionen für Bilder: `game/src/TestRun.cs`.
+  (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben), `-- --finale-test` und `-- --horn-test --tempo=3 --spaeter-lauf` (Kletterseil und Finale), `-- --fest-test --tempo=60` (Herausforderungen), `-- --spieltest=texte` (passt jeder Text in sein Feld). Die Protokolle zusätzlich nach `ERROR` durchsuchen, ein Fehler je Bild beendet den Lauf nicht. Optionen für Bilder: `game/src/TestRun.cs`.
+- Nach Änderungen an Regeln in `core/` oder `giant-core/`: `py -3 tools/mutanten.py` (rund 90 Sekunden) baut absichtliche Fehler ein und sieht nach, ob ein Test sie bemerkt. Neue Regeln
+  bekommen dort einen Eintrag in `tools/mutanten.json`.
+- Nach Änderungen am Bild: Zeit der Grafikkarte mit `tools/pruefen/leistung.py --projekt game --faelle nacht,traum,aufstehen --effekte alle` messen (`--gpu-index 1` nimmt die Grafik im Prozessor).
+  Proben für mehr Stimmung sind aus und hängen an `--stimmung`, siehe `docs/vergleich/stimmung.md`.
 - Zum Ausprobieren von Hand: `tools/testspiel.cmd` startet die Vollversion aus `build/windows-voll` mit `--testspiel` (alles offen, eigener Spielstand). Nicht mit ausliefern.
 - Erzeugte Dateien (z. B. `game/data/lizenzen.json`) neu erzeugen statt von Hand zu bearbeiten.
 - Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).

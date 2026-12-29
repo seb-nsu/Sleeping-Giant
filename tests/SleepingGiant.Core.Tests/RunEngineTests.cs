@@ -201,6 +201,19 @@ public class RunEngineTests
     }
 
     [Fact]
+    public void Retreat_ForbidsToolsAndTakingMachines()
+    {
+        var engine = Calm();
+        var start = engine.Start(1, false);
+        // Vorher geht beides, sonst würde die Ablehnung unten nichts beweisen.
+        Assert.Empty(Rejected(new UseTool(1, "glocke"), new TakeMachine(1, 1)));
+        Assert.Equal(2, Rejected(new Retreat(1), new UseTool(1, "glocke"), new TakeMachine(1, 1)).Count);
+
+        List<CommandRejected> Rejected(params Command[] second) =>
+            [.. Play(engine, start, 2, s => s.Tick == 0 ? [new PlaceMachine(0, "bohrer", "brustkorb")] : second).Events.OfType<CommandRejected>()];
+    }
+
+    [Fact]
     public void Retreat_WhileHeSleeps_AddsTheBonus()
     {
         var engine = Calm();

@@ -54,6 +54,32 @@ public partial class GiantView : Node3D
         },
     };
 
+    /// <summary>Probe <see cref="Atmosphere.Breath"/>: dichter, kalter Atem, der weiter zieht und langsam vergeht. Ersetzt die kleine Wolke.</summary>
+    private readonly CpuParticles3D _frost = new()
+    {
+        Position = new Vector3(5.45f, 1.4f, 1.8f), Amount = 34, Lifetime = 2.4, Emitting = false,
+        EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.16f,
+        Direction = new Vector3(-1, 0.45f, 0.7f), Spread = 16, Gravity = new Vector3(0, 0.22f, 0), InitialVelocityMin = 0.5f, InitialVelocityMax = 1.05f,
+        DampingMin = 0.15f, DampingMax = 0.3f, ScaleAmountMin = 0.7f, ScaleAmountMax = 1.9f, ScaleAmountCurve = Scenery.Swell(), ColorRamp = Fade(),
+        Mesh = new SphereMesh
+        {
+            Radius = 0.13f, Height = 0.22f, RadialSegments = 7, Rings = 3,
+            Material = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true,
+                AlbedoColor = new Color(0.80f, 0.88f, 1, 0.34f),
+            },
+        },
+    };
+
+    private static Gradient Fade()
+    {
+        var fade = new Gradient();
+        fade.SetColor(0, Colors.White);
+        fade.SetColor(1, new Color(1, 1, 1, 0));
+        return fade;
+    }
+
     /// <summary>Luftstrom: über 0 Einatmen, unter 0 Ausatmen, Betrag bis 1.</summary>
     public float AirFlow { get; private set; }
 
@@ -88,6 +114,7 @@ public partial class GiantView : Node3D
         var model = Look.Load(Kind);
         AddChild(model);
         AddChild(_puff);
+        AddChild(_frost);
         foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Gesicht", "Auge", "Lid", "Auge2", "Lid2" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
@@ -243,7 +270,9 @@ public partial class GiantView : Node3D
         var u = unrest / 100;
         var lungs = (1 - Mathf.Cos(breath * Mathf.Tau)) / 2;
         AirFlow = Mathf.Sin(breath * Mathf.Tau);
-        _puff.Emitting = breath is > 0.5f and < 0.85f && !awake;
+        var exhales = breath is > 0.5f and < 0.85f && !awake;
+        var cold = Atmosphere.Has(Atmosphere.Breath);
+        (_puff.Emitting, _frost.Emitting) = (exhales && !cold, exhales && cold);
         // Je unruhiger, desto stärker hebt sich die Brust. Im tiefen Schlaf geht der Atem flach und langsam.
         var depth = Mathf.Lerp(0.045f, 0.13f, u);
 

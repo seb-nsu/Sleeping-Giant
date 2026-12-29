@@ -332,3 +332,13 @@ Sebastian: „ich möchte erstmal weiterbauen. was gibt es noch?“ Reihenfolge:
 | Spätere Änderungen | Wer nach der Veröffentlichung Spieldaten ändert, macht alte Einträge unvergleichbar | Dann neue Schlüssel für die Herausforderungen vergeben. |
 | Testspiel | `tools\testspiel.cmd` öffnet Ilse, Orm, Horn und Herausforderungen sofort, mit eigenem Spielstand und eigener Bestenliste | Zum Prüfen, ohne vorher Stunden zu spielen. Im Spiel selbst weist nichts darauf hin, die Datei liegt nicht im Ordner der Fassung. |
 | Orm nachgestellt | Ertrag im Tiefschlaf 2,4 statt 2,9, Kristalle im Traum und an der Schwelle 0,31 statt 0,35 | Mit 300 Nächten je Strategie lag er spät bei 220 % von Brom (Ziel höchstens 215 %), und früh lohnte sich Nichtstun knapp zu sehr. Jetzt 212 %, alle Ziele erfüllt. Für Grenzfälle reichen 40 Nächte nicht. |
+
+## 29.12.2026, Stimmung, Messung und Prüfwerkzeuge
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Atem, Kristalle, Nebel, Glow, Tonwertkurve | als Proben eingebaut, einzeln schaltbar, ohne `--stimmung` aus | Was bleibt, entscheidet Sebastian. Bilder und Zeiten in `docs/vergleich/stimmung.md`. |
+| Werkzeuge der Spiele-Basis | Leistungsmessung, Spieltest und Textprüfung übernommen, der Rest bewertet | Tabelle in `docs/werkzeuge-bewertung.md`. |
+| Tests | drei Regeln mit 16 absichtlichen Fehlern geprüft, drei blieben unbemerkt, Tests ergänzt | `tools/mutanten.py` lässt sich jederzeit wiederholen. |
+| Startwert 12 ms | bei 1920×1080 auf der Grafik im Prozessor in der Nacht überschritten (14,5 ms, ohne Proben) | Steam Deck messen, bevor etwas daran geändert wird. |
+| Bewegungen des Riesen | nur geplant | `docs/riese-bewegungen.md`, wartet auf Sebastians Urteil. |

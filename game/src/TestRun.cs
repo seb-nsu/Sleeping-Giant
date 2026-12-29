@@ -55,10 +55,27 @@ public sealed class TestRun
     private long _nextStep, _repeatTick, _shooTick;
     private bool _owlWait;
 
+    /// <summary>Szene für die Läufe aus tools/pruefen, siehe <see cref="Testing.GameTests"/>. Sonst null.</summary>
+    private readonly string? _case;
+
+    /// <summary>Leistungsmessung: ohne VSync und ohne Bildgrenze.</summary>
+    public bool Measures { get; }
+
+    /// <summary>Die Szene steht an ihrer festen Stelle, die Nacht läuft nicht weiter.</summary>
+    public bool Held { get; private set; }
+
+    /// <summary>Textprüfung: Die Werkstatt zeigt die Seite mit den Verbesserungen.</summary>
+    public bool ShowsUpgrades { get; set; }
+
+    /// <summary>Stelle im Atemzug, solange die Nacht angehalten ist.</summary>
+    public float HeldBreath { get; private set; }
+
     private TestRun(string[] args)
     {
         string? Value(string name) => args.FirstOrDefault(a => a.StartsWith($"--{name}="))?[(name.Length + 3)..];
         double Number(string name, double fallback) => Value(name) is { } v ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
+        _case = args.Any(a => a.StartsWith("--spieltest=")) ? Value("fall") ?? "nacht" : null;
+        Measures = args.Contains("--spieltest=leistung");
         _speed = Number("tempo", 20);
         _clicks = args.Contains("--klick-test");
         Seed = (ulong)Number("startwert", 1);
@@ -90,7 +107,7 @@ public sealed class TestRun
     }
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
-    public double SpeedFor(RunState state) =>
+    public double SpeedFor(RunState state) => Held ? 0 :
         _clicks ? state.Evacuation is null && !(_owlWait && state.Owl is null) ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
 
     /// <summary>Bildmitte und Bildhöhe in Metern für Fotos, z. B. --ansicht=-5,5.2. Ohne Angabe null.</summary>
@@ -140,6 +157,14 @@ public sealed class TestRun
     public static TestRun? FromCommandLine()
     {
         var args = OS.GetCmdlineUserArgs();
+        if (args.Any(a => a.StartsWith("--spieltest=")))
+        {
+            // Unbekannte Szenen meldet der Lauf selbst, hier zählt nur: Prüfläufe schreiben nichts in den Spielstand.
+            var name = args.FirstOrDefault(a => a.StartsWith("--fall="))?["--fall=".Length..] ?? "nacht";
+            return Testing.GameTests.Cases.TryGetValue(name, out var options) ? new TestRun([.. args, .. options])
+                : throw new ArgumentException($"Szene '{name}' gibt es nicht, nur {string.Join(", ", Testing.GameTests.Cases.Keys)}.");
+        }
+
         return args.Contains("--bot") || args.Contains("--klick-test") || args.Contains("--finale-test") || args.Contains("--horn-test") || args.Contains("--fest-test") ? new TestRun(args) : null;
     }
 
@@ -198,6 +223,11 @@ public sealed class TestRun
     /// <param name="card">Mitte der Karte.</param>
     public void ChallengeFrame(Node scene, Func<string, Vector2> card, Vector2 start)
     {
+        if (_case is not null)
+        {
+            return;
+        }
+
         var key = _challenge ?? "nur_bohrer";
         var plays = _challengeTest || _challenge is not null;
         switch (++_challengeFrame)
@@ -243,6 +273,11 @@ public sealed class TestRun
     /// <summary>Abspann: im Horn-Test überspringen und weiter in die Werkstatt, sonst ein Foto nach --bild-nach Sekunden.</summary>
     public void CreditsFrame(Node scene, double seconds, bool ended)
     {
+        if (_case is not null)
+        {
+            return;
+        }
+
         _creditsFrame++;
         if (!_hornTest)
         {
@@ -274,6 +309,11 @@ public sealed class TestRun
     /// <param name="settings">Mitte des Knopfs für die Einstellungen.</param>
     public void TitleFrame(Node scene, Options options, Vector2 settings)
     {
+        if (_case is not null)
+        {
+            return;
+        }
+
         switch (++_titleFrame)
         {
             case 10 when _clicks || _pictureAt is "pause" or "tasten":
@@ -375,6 +415,11 @@ public sealed class TestRun
     /// <summary>Abschluss: mit --finale-test einmal überspringen und weiterspielen, sonst ein Foto nach --bild-nach Sekunden.</summary>
     public void FinaleFrame(Node scene, double seconds, bool ended)
     {
+        if (_case is not null)
+        {
+            return;
+        }
+
         _finaleFrame++;
         if (!_finaleTest)
         {
@@ -407,6 +452,16 @@ public sealed class TestRun
     /// <summary>Werkstatt im Klick-Test: kauft mit einem Klick, startet mit Eingabe. Mit --bild nur ein Foto.</summary>
     public void WorkshopFrame(Node scene, Func<string, Vector2> offer)
     {
+        if (_case is not null)
+        {
+            if (ShowsUpgrades)
+            {
+                offer("handschuhe"); // Schlägt die Seite auf.
+            }
+
+            return;
+        }
+
         if (_hornTest)
         {
             if (++_workshopFrame == 5)
@@ -646,6 +701,26 @@ public sealed class TestRun
         void Stick(float x) => Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = x });
 
         void Key(Key key) => Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
+    }
+
+    /// <summary>Hält die Nacht an, sobald die Szene ihre feste Stelle erreicht hat. Danach atmet er hier gleichmäßig weiter.</summary>
+    /// <returns>Stelle im Atemzug, null solange die Nacht läuft.</returns>
+    public double? Hold(RunState state, double? standing, double delta)
+    {
+        if (_case is null)
+        {
+            return null;
+        }
+
+        Held |= _case switch
+        {
+            "nacht" => state.Tick >= 900,
+            "traum" => state.Giant.Unrest >= 75 && state.Evacuation is null && state.Crystals.Values.Sum() > 1,
+            "stern" => state.Star is { } star && state.Tick > star.DueTick - 14,
+            _ => standing >= 7,
+        };
+        HeldBreath = (HeldBreath + (float)delta / 4) % 1;
+        return Held ? HeldBreath : null;
     }
 
     private bool Inhales(RunState state) => _breath < 0 || Math.Abs(state.Giant.Breath - _breath) < 0.07;

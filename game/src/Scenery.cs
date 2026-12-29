@@ -37,17 +37,16 @@ public partial class Scenery : Node3D
         {
             Position = new Vector3(-2.7f, 0.9f, 4.8f), LightColor = new Color(1, 0.62f, 0.28f), LightEnergy = 0.8f, OmniRange = 3.4f,
         });
-        AddChild(new WorldEnvironment
+        var world = new Godot.Environment
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color(0.02f, 0.03f, 0.08f),
-                AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color(0.50f, 0.55f, 0.75f),
-                AmbientLightEnergy = 0.55f,
-            },
-        });
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = new Color(0.02f, 0.03f, 0.08f),
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color(0.50f, 0.55f, 0.75f),
+            AmbientLightEnergy = 0.55f,
+        };
+        Atmosphere.Bind(world);
+        AddChild(new WorldEnvironment { Environment = world });
         // Unter dem gemalten Stück liegt einfarbige Wiese, falls die Kamera beim Aufstehen weiter hinaussieht.
         AddGround(new Vector2(90, 40), -0.02f, Look.Material("boden", new Color(0.09f, 0.15f, 0.09f)));
         AddGround(Painted, 0, Look.Painted(GD.Load<Texture2D>("res://assets/modelle/boden.png")));

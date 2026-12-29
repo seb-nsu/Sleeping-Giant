@@ -137,6 +137,7 @@ public partial class RunScene : Node3D
         _giant.CurlTarget = _state.ClosedZone is not null ? 1 : _state.Giant.Hand.ClosedZone is not null ? 0.4f : _state.Giant.Omens.Any(o => o.Kind == OmenKind.HandClose) ? 0.4f : 0;
         var fraction = Math.Min(1, _pending / SimTime.StepSeconds);
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
+        breath = _test?.Hold(_state, _standing, delta) ?? breath;
         _giant.Animate((float)delta, unrest, (float)breath, awake);
         _mine.Show(_state, (float)fraction, (float)delta, _audio.BeatShare, _audio.Pulse);
         _night.Show(_state, (float)delta);
@@ -144,7 +145,7 @@ public partial class RunScene : Node3D
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? Running("bohrer") : 0, _state.Evacuation is null ? Running("taktbohrer") : 0, _state.Result is not null);
-        _scenery.Flicker(_audio.Pulse, unrest);
+        _scenery.Flicker(_test?.Held == true ? 0.3f : _audio.Pulse, unrest); // Angehalten bleibt das Lampenlicht gleich, sonst lassen sich Bilder nicht vergleichen.
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null, Slid().Any());
         var zone = _state is { Result: null, Chamber: null } ? ZoneAt(_mouse) : null;

@@ -9,6 +9,17 @@ public static class Look
     private static readonly Shader Surface = GD.Load<Shader>("res://shaders/spatial_welt_ps1.gdshader");
     private static readonly Dictionary<string, ShaderMaterial> Cache = [];
 
+    /// <summary>Gruppe aller Ebenen mit groben Bildpunkten.</summary>
+    public const string PixelGroup = "bildpunkte";
+
+    // Ab hier ist es eine Lampe. Gold und Augen leuchten schwächer.
+    private const float LampGlow = 0.7f;
+    private static readonly List<(ShaderMaterial Material, bool Crystal, float Glow)> Glowing = [];
+    private static readonly Color StarColor = new(0.80f, 0.97f, 1);
+
+    /// <summary>Kopf der Sternschnuppe.</summary>
+    public static readonly StandardMaterial3D Star = new() { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = StarColor };
+
     /// <summary>Lädt ein Modell mit fertigen Materialien.</summary>
     public static Node3D Load(string model)
     {
@@ -39,6 +50,30 @@ public static class Look
         _ => 0,
     };
 
+    /// <summary>Zieht das Leuchten nach, wenn sich in <see cref="Atmosphere"/> etwas ändert.</summary>
+    public static void Shine()
+    {
+        foreach (var (material, crystal, glow) in Glowing)
+        {
+            material.SetShaderParameter("glow", Shown(crystal, glow));
+        }
+
+        Star.AlbedoColor = Atmosphere.Has(Atmosphere.Glow) ? StarColor * 2.5f : StarColor;
+    }
+
+    /// <summary>Kristalle leuchten mit ihrer Probe stärker, Lampen werden mit Glow heller als Weiß, sonst bekämen sie keinen Schein.</summary>
+    private static float Shown(bool crystal, float glow) =>
+        crystal && Atmosphere.Has(Atmosphere.Crystals) ? 0.9f : glow >= LampGlow && Atmosphere.Has(Atmosphere.Glow) ? glow * 3 : glow;
+
+    private static void SetGlow(ShaderMaterial material, bool crystal, float glow)
+    {
+        material.SetShaderParameter("glow", Shown(crystal, glow));
+        if (glow > 0)
+        {
+            Glowing.Add((material, crystal, glow));
+        }
+    }
+
     /// <summary>Material mit gemalter Textur aus Blockbench.</summary>
     public static ShaderMaterial Painted(Texture2D texture, float glow = 0)
     {
@@ -52,7 +87,7 @@ public static class Look
         material.SetShaderParameter("painted", texture);
         material.SetShaderParameter("grain", 0f);
         material.SetShaderParameter("patches", 0f);
-        material.SetShaderParameter("glow", glow);
+        SetGlow(material, false, glow);
         return Cache[key] = material;
     }
 
@@ -82,7 +117,7 @@ public static class Look
         material.SetShaderParameter("grain_scale", scale);
         material.SetShaderParameter("grain", grain);
         material.SetShaderParameter("patches", patches);
-        material.SetShaderParameter("glow", glow);
+        SetGlow(material, name == "kristall", glow);
         return Cache[name] = material;
     }
 
@@ -106,6 +141,7 @@ public static class Look
             });
         }
 
+        cluster.AddChild(Atmosphere.CrystalLight());
         return cluster;
     }
 
@@ -120,6 +156,7 @@ public static class Look
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var layer = new CanvasLayer { Layer = 0 };
         layer.AddChild(rect);
+        layer.AddToGroup(PixelGroup);
         return layer;
     }
 }

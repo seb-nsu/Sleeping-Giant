@@ -119,12 +119,11 @@ public partial class NightView : Node3D
 
     private void BuildStar()
     {
-        var glow = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(0.80f, 0.97f, 1) };
         var tail = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.45f, 0.85f, 1, 0.55f),
         };
-        _star.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.11f, Height = 0.22f, RadialSegments = 6, Rings = 3 }, MaterialOverride = glow });
+        _star.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.11f, Height = 0.22f, RadialSegments = 6, Rings = 3 }, MaterialOverride = Look.Star });
         // Der Schweif zeigt dorthin, woher sie kommt.
         var from = StarWay.Normalized();
         _star.AddChild(new MeshInstance3D
