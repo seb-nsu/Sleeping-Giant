@@ -13,17 +13,45 @@ env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
 
+# Nur lesen: Kein Schritt hier schreibt ins Repo.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  geheimnisse:
+    name: Geheimnisse (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Beides zusammen anheben. Die Prüfsumme steht in gitleaks_<version>_checksums.txt bei der Veröffentlichung.
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # Die ganze Historie, nicht nur der letzte Stand.
+
+      - name: Gitleaks laden und Prüfsumme vergleichen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Ganze Historie durchsuchen
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --exit-code 0 --report-format json --report-path "$RUNNER_TEMP/funde.json" .
+          python3 tools/ci/geheimnisse.py "$RUNNER_TEMP/funde.json"
+
   kern:
     name: Kern, Tests und Simulation
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
 
@@ -57,7 +85,7 @@ jobs:
           set -o pipefail
           dotnet run -c Release --no-build --project tools/Simulation -- --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: simulation-${{ github.sha }}
           path: sim-out
@@ -72,15 +100,15 @@ jobs:
       matrix:
         teil: [demo, zonen, riesen, weg, finale, fest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
       - name: Balancing-Ziele
         run: |
           set -o pipefail
           dotnet run -c Release --project tools/Balancing -- --nur=${{ matrix.teil }} --out=sim-out | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: balancing-${{ matrix.teil }}-${{ github.sha }}
           path: sim-out
@@ -91,10 +119,10 @@ jobs:
     name: Godot-Build und Ladetest
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           lfs: true
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: "10.0.x"
 
@@ -105,7 +133,7 @@ jobs:
 
       - name: Godot aus dem Cache
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-mono-linux

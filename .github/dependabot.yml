@@ -1,0 +1,21 @@
+# Einmal im Monat je ein gebündelter Pull Request für die Actions und für die Test-Pakete.
+# Godot.NET.Sdk in game/ fehlt mit Absicht: Es muss zu .godot-version passen und wird mit Godot zusammen angehoben.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directories:
+      - /tests/GiantCore.Tests
+      - /tests/SleepingGiant.Core.Tests
+    schedule:
+      interval: monthly
+    groups:
+      pakete:
+        patterns: ["*"]
