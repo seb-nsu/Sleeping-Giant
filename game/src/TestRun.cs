@@ -61,6 +61,9 @@ public sealed class TestRun
     /// <summary>Leistungsmessung: ohne VSync und ohne Bildgrenze.</summary>
     public bool Measures { get; }
 
+    /// <summary>--schein: Der Lichtschein ist von Anfang an eingeschaltet.</summary>
+    public bool Glows { get; }
+
     /// <summary>Die Szene steht an ihrer festen Stelle, die Nacht läuft nicht weiter.</summary>
     public bool Held { get; private set; }
 
@@ -76,6 +79,7 @@ public sealed class TestRun
         double Number(string name, double fallback) => Value(name) is { } v ? double.Parse(v, CultureInfo.InvariantCulture) : fallback;
         _case = args.Any(a => a.StartsWith("--spieltest=")) ? Value("fall") ?? "nacht" : null;
         Measures = args.Contains("--spieltest=leistung");
+        Glows = args.Contains("--schein");
         _speed = Number("tempo", 20);
         _clicks = args.Contains("--klick-test");
         Seed = (ulong)Number("startwert", 1);

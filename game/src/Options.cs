@@ -79,7 +79,7 @@ public partial class Options : CanvasLayer
         shade.AddChild(center);
         var title = Style.Title(_inTitle ? "SETTINGS" : "OPTIONS", 44);
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        var box = Style.Row<VBoxContainer>(10, title);
+        var box = Style.Row<VBoxContainer>(_inTitle ? 10 : 6, title); // In der Pause stehen mehr Knöpfe, sonst wird die Tafel höher als das Bild.
         box.CustomMinimumSize = new Vector2(_inTitle ? 600 : 780, 0);
         var panel = Style.Panel("tafel", 24, 28, box);
         center.AddChild(panel);
@@ -88,6 +88,7 @@ public partial class Options : CanvasLayer
         AddSlider(box, "OPTION_EFFECTS", "geraeusche", 1);
         AddSwitch(box, "OPTION_FULLSCREEN", "vollbild", false);
         AddSwitch(box, "OPTION_PIXELS", "grobe_punkte", true);
+        AddSwitch(box, "OPTION_GLOW", "schein", false);
         if (_inTitle)
         {
             // Nur im Titelmenü: Dort steht kein Text, der nach dem Umschalten alt wäre.
@@ -382,6 +383,7 @@ public partial class Options : CanvasLayer
         AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 1f));
+        Atmosphere.SetGlow(Get("schein", Session.Test?.Glows == true));
         var rate = Session.Test?.Measures == true ? -1 : Get("bildrate", 0); // Gemessen wird ohne Bremse.
         Engine.MaxFps = Math.Max(0, rate);
         var sync = rate < 0 ? DisplayServer.VSyncMode.Disabled : DisplayServer.VSyncMode.Enabled;

@@ -75,7 +75,7 @@ def main() -> int:
     ap.add_argument("--effekte", help="alle oder Namen mit Komma: je Effekt ein Durchgang ohne ihn")
     ap.add_argument("--aufloesung", help="Fenstergröße, z. B. 1920x1080; ohne Angabe die aus project.godot")
     ap.add_argument("--gpu-index", type=int, help="Grafikkarte, wenn der Rechner mehrere hat; welche es war, steht in der Ausgabe")
-    ap.add_argument("--zusatz", action="append", default=[], help="weiterer Schalter für das Spiel, z. B. --zusatz=--stimmung=alle")
+    ap.add_argument("--zusatz", action="append", default=[], help="weiterer Schalter für das Spiel, z. B. --zusatz=--schein")
     ap.add_argument("--csv", type=Path, default=Path(f"leistung-{datetime.now():%Y-%m-%d_%H%M}.csv"))
     ap.add_argument("--vergleich", type=Path)
     ap.add_argument("--grenze", type=float, default=10, help="erlaubte Verschlechterung in Prozent")

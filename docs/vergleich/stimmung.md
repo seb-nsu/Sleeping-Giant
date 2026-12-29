@@ -1,18 +1,19 @@
-# Proben für mehr Stimmung (29.12.2026)
+# Mehr Stimmung: Proben und Entscheidung (29.12.2026)
 
-Fünf Proben, jede einzeln schaltbar, alle standardmäßig aus. Ohne den Schalter sieht das Spiel aus wie vorher. **Was davon bleibt, entscheidet
-Sebastian.** Der Code steht in `game/src/Atmosphere.cs`.
+**Entschieden von Sebastian am 29.12.2026:** Atem, Kristalle und Nebel sind an. Der Lichtschein (Glow) ist ein Schalter in den Einstellungen und
+standardmäßig aus. Eine Tonwertkurve gibt es nicht. Bilder und Tabellen unten stammen vom Vergleich davor, die Schalter dafür (`--stimmung`) sind wieder ausgebaut.
 
-## Selbst ansehen
+Der Code steht in `game/src/Atmosphere.cs` (Nebel, Schein), `Look.cs` (Kristalle, Lampen) und `GiantView.cs` (Atem).
 
-```
-godot --path game -- --stimmung=atem,nebel     nur diese beiden
-godot --path game -- --stimmung=alle           alle fünf
-```
+Danach gemessen, Grafik im Prozessor, Mittelwert in Millisekunden:
 
-Mit `--stimmung` schalten im laufenden Spiel F5 Atem, F6 Kristalle, F7 Nebel, F8 Glow und F9 die Tonwertkurve um.
+| | Nacht | Traum |
+| --- | --- | --- |
+| 1280×720 | 7,8 | 6,4 |
+| 1920×1080 | 15,2 | 11,9 |
+| 1920×1080 mit Lichtschein | 19,1 | nicht gemessen |
 
-## Vorschlag
+## Vorschlag vor der Entscheidung
 
 | Probe | Was man sieht | Vorschlag |
 | --- | --- | --- |
@@ -41,7 +42,7 @@ Glühwürmchen gehören nicht zu den Proben.
 **Aufstehen**
 ![Aufstehen mit Nebel und Tonwertkurve](stimmung-aufstehen.jpg)
 
-Neu aufnehmen: `godot --path game --resolution 1280x720 -- --spieltest=stimmung --fall=nacht --ohne-leiste --ordner=bilder`
+Den heutigen Stand ohne und mit Lichtschein aufnehmen: `godot --path game --resolution 1280x720 -- --spieltest=stimmung --fall=nacht --ohne-leiste --ordner=bilder`
 (Fälle: `nacht`, `traum`, `stern`, `aufstehen`).
 
 ## Zeit der Grafikkarte
@@ -49,7 +50,7 @@ Neu aufnehmen: `godot --path game --resolution 1280x720 -- --spieltest=stimmung 
 Gemessen mit `tools/pruefen/leistung.py`, 4 Sekunden je Durchgang, Mittelwert in Millisekunden. Startwert der Spiele-Basis: höchstens 12 ms auf dem
 schwächsten Zielrechner.
 
-### Heute, ohne Proben
+### Vorher, ohne Proben
 
 | Szene | Grafik im Prozessor, 1280×720 | Grafik im Prozessor, 1920×1080 | RX 7900 XT, 1920×1080 |
 | --- | --- | --- | --- |

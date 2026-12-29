@@ -36,26 +36,8 @@ public partial class GiantView : Node3D
     private float _open;
     private float _curl;
 
-    /// <summary>Atemwolke vor dem Mund. Zeigt das Ausatmen, nach dem sich die Wagen richten.</summary>
+    /// <summary>Kalter Atem vor dem Mund, zieht über den Bart und vergeht langsam. Zeigt das Ausatmen, nach dem sich die Wagen richten.</summary>
     private readonly CpuParticles3D _puff = new()
-    {
-        Position = new Vector3(5.55f, 1.35f, 1.7f), Amount = 14, Lifetime = 1.5, Emitting = false,
-        EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.12f,
-        Direction = new Vector3(-1, 0.35f, 0.8f), Spread = 14, Gravity = new Vector3(0, 0.15f, 0), InitialVelocityMin = 0.45f, InitialVelocityMax = 0.8f,
-        ScaleAmountMin = 0.6f, ScaleAmountMax = 1.3f, ScaleAmountCurve = Scenery.Swell(),
-        Mesh = new SphereMesh
-        {
-            Radius = 0.12f, Height = 0.2f, RadialSegments = 7, Rings = 3,
-            Material = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                AlbedoColor = new Color(0.80f, 0.87f, 1, 0.24f),
-            },
-        },
-    };
-
-    /// <summary>Probe <see cref="Atmosphere.Breath"/>: dichter, kalter Atem, der weiter zieht und langsam vergeht. Ersetzt die kleine Wolke.</summary>
-    private readonly CpuParticles3D _frost = new()
     {
         Position = new Vector3(5.45f, 1.4f, 1.8f), Amount = 34, Lifetime = 2.4, Emitting = false,
         EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.16f,
@@ -114,7 +96,6 @@ public partial class GiantView : Node3D
         var model = Look.Load(Kind);
         AddChild(model);
         AddChild(_puff);
-        AddChild(_frost);
         foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Gesicht", "Auge", "Lid", "Auge2", "Lid2" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
@@ -270,9 +251,7 @@ public partial class GiantView : Node3D
         var u = unrest / 100;
         var lungs = (1 - Mathf.Cos(breath * Mathf.Tau)) / 2;
         AirFlow = Mathf.Sin(breath * Mathf.Tau);
-        var exhales = breath is > 0.5f and < 0.85f && !awake;
-        var cold = Atmosphere.Has(Atmosphere.Breath);
-        (_puff.Emitting, _frost.Emitting) = (exhales && !cold, exhales && cold);
+        _puff.Emitting = breath is > 0.5f and < 0.85f && !awake;
         // Je unruhiger, desto stärker hebt sich die Brust. Im tiefen Schlaf geht der Atem flach und langsam.
         var depth = Mathf.Lerp(0.045f, 0.13f, u);
 

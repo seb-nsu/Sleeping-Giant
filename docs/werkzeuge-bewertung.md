@@ -20,7 +20,7 @@ Urteil auf Lesen. Übernommenes liegt als Kopie im Repo, damit die CI ohne die S
 
 | Werkzeug | Urteil | Grund | Aufwand | Ausprobiert |
 | --- | --- | --- | --- | --- |
-| Nebel, Glow, Tonwertkurve | als Schalter eingebaut, aus | [Bilder und Zeiten](vergleich/stimmung.md). Das wirkt auch mit den eigenen Shadern des Spiels, weil es die Umgebung betrifft und keine Materialien. | erledigt | ja |
+| Nebel, Glow, Tonwertkurve | Nebel an, Glow als Einstellung, Tonwertkurve verworfen | [Bilder und Zeiten](vergleich/stimmung.md). Das wirkt auch mit den eigenen Shadern des Spiels, weil es die Umgebung betrifft und keine Materialien. | erledigt | ja |
 | Drei Schritte für Effekte | als Plan | [Bewegungen des Riesen](riese-bewegungen.md) | 2 bis 3 Tage | nein |
 | `Ps1Look.cs`, `Ps1Model.cs`, PS1-Shader | passt nicht | Das Spiel hat eigene Fassungen, die auf Broms Modelle abgestimmt sind. | keiner | nein |
 | Normal Maps, SSAO, weiche Schatten | passt nicht | Verwischen das grobe Raster. Die Shader des Spiels werten Normal Maps nicht aus. SSAO und weiche Schatten träfen genau den Rechner, der bei 1920×1080 schon über 12 ms liegt. | keiner | nein |

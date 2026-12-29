@@ -40,7 +40,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 - Nach Änderungen an Regeln in `core/` oder `giant-core/`: `py -3 tools/mutanten.py` (rund 90 Sekunden) baut absichtliche Fehler ein und sieht nach, ob ein Test sie bemerkt. Neue Regeln
   bekommen dort einen Eintrag in `tools/mutanten.json`.
 - Nach Änderungen am Bild: Zeit der Grafikkarte mit `tools/pruefen/leistung.py --projekt game --faelle nacht,traum,aufstehen --effekte alle` messen (`--gpu-index 1` nimmt die Grafik im Prozessor).
-  Proben für mehr Stimmung sind aus und hängen an `--stimmung`, siehe `docs/vergleich/stimmung.md`.
+  Der Lichtschein ist eine Einstellung und ohne Angabe aus, `--schein` schaltet ihn in Prüfläufen ein. Vergleich in `docs/vergleich/stimmung.md`.
 - Zum Ausprobieren von Hand: `tools/testspiel.cmd` startet die Vollversion aus `build/windows-voll` mit `--testspiel` (alles offen, eigener Spielstand). Nicht mit ausliefern.
 - Erzeugte Dateien (z. B. `game/data/lizenzen.json`) neu erzeugen statt von Hand zu bearbeiten.
 - Test- und Build-Skripte finden Godot über `tools/godot-finden.ps1` bzw. `.sh` (Fassung aus `.godot-version`).
