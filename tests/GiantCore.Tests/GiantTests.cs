@@ -170,7 +170,7 @@ public class GiantTests
         var closed = Assert.Single(events.OfType<HandClosed>());
         var opened = Assert.Single(events.OfType<HandOpened>());
 
-        Assert.Equal((dream.Tick, dream.Tick + 40, dream.Tick + 240), (omen.Tick, closed.Tick, opened.Tick));
+        Assert.Equal((dream.Tick, dream.Tick + 40, closed.Tick + SimTime.ToTicks(Giants.Brom.HandClose!.ClosedSeconds)), (omen.Tick, closed.Tick, opened.Tick));
         Assert.Equal("hand", steps[(int)closed.Tick].State.Hand.ClosedZone);
         Assert.Null(steps[(int)opened.Tick].State.Hand.ClosedZone);
     }

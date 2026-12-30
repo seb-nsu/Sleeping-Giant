@@ -27,15 +27,20 @@ public partial class SynthAudio : Node
     private AudioStreamPlayer _gulp = null!, _swish = null!, _heartstone = null!, _hammer = null!;
     private AudioStreamPlayer[] _coin = [], _pick = [], _crash = [], _creak = [];
     private int _turn;
+    private readonly Dictionary<AudioStreamPlayer, (string Bus, float Pitch)> _home = [];
     private double _untilBeat;
     private double _sinceBeat = 9;
     private double _beatSeconds = 1;
     private double _untilCreak;
-    private float _hush;
+    private float _room;
+    private float _hush, _yield;
     private int _phase;
     private AudioStreamPlayer _chatter = null!, _swat = null!, _thunder = null!, _wind = null!, _birds = null!;
     private AudioStreamPlayer _buzz = null!, _rain = null!, _hum = null!;
     private float _buzzing, _raining, _humming;
+
+    /// <summary>Wie weit die Busse links und rechts liegen. Aus der Mitte kommt, was keinen Ort hat.</summary>
+    private static readonly float[] Sides = [-0.7f, -0.35f, 0, 0.35f, 0.7f];
 
     /// <summary>Ein Geräusch hat begonnen, Schlüssel der Texte SOUND_…</summary>
     public event Action<string>? Heard;
@@ -116,6 +121,27 @@ public partial class SynthAudio : Node
         return AudioServer.GetBusIndex(name);
     }
 
+    /// <summary>Unterbus für die Seite, von der ein Geräusch kommt: -1 ist der linke, 1 der rechte Bildrand.</summary>
+    private static string SideBus(string bus, float side)
+    {
+        var step = Mathf.RoundToInt(Mathf.Clamp(side, -1, 1) * 2) + 2;
+        var name = $"{bus}{step}";
+        if (Sides[step] == 0)
+        {
+            return bus;
+        }
+
+        if (AudioServer.GetBusIndex(name) < 0)
+        {
+            AudioServer.AddBus();
+            AudioServer.SetBusName(AudioServer.BusCount - 1, name);
+            AudioServer.SetBusSend(AudioServer.BusCount - 1, bus);
+            AudioServer.AddBusEffect(AudioServer.BusCount - 1, new AudioEffectPanner { Pan = Sides[step] });
+        }
+
+        return name;
+    }
+
     /// <summary>Schein des Herzschlags, 1 beim Schlag, danach schnell gegen 0. Danach richten sich die Lampen.</summary>
     public float Pulse => (float)(Math.Min(1, _sinceBeat * 20) * Math.Exp(-_sinceBeat * 6));
 
@@ -123,8 +149,13 @@ public partial class SynthAudio : Node
     public float BeatShare => (float)Math.Min(1, _sinceBeat / _beatSeconds);
 
     /// <summary>Töne der Umgebung: Mücke, Regen und sein Summen im Schlaf.</summary>
-    public void Around(double delta, bool midge, bool rain, bool humming)
+    public void Around(double delta, bool midge, bool rain, bool humming, float midgeSide = 0)
     {
+        if (midge && _buzzing <= 0)
+        {
+            _buzz.Bus = SideBus(Options.EffectsBus, midgeSide);
+        }
+
         _buzzing = Fade(_buzz, _buzzing, midge, 0.55f, 3, "MUECKE");
         _raining = Fade(_rain, _raining, rain, 0.6f, 0.7f, "REGEN");
         _humming = Fade(_hum, _humming, humming, 1, 1, "SUMMEN");
@@ -142,7 +173,7 @@ public partial class SynthAudio : Node
         }
     }
 
-    public void Chatter() => Sound(_chatter, "ELSTER");
+    public void Chatter(float side = 0) => Sound(_chatter, "ELSTER", side);
 
     public void Swat() => _swat.Play();
 
@@ -152,33 +183,48 @@ public partial class SynthAudio : Node
 
     public void Birds() => _birds.Play();
 
-    private void Sound(AudioStreamPlayer player, string caption)
+    private void Sound(AudioStreamPlayer player, string caption, float side = 0)
     {
-        player.Play();
+        Play(player, side);
+        // Kündigt der Riese etwas an, machen Maschinen und Musik ihm kurz Platz.
+        _yield = player.Bus.ToString().StartsWith(Options.GiantBus) ? 1.3f : _yield;
         Heard?.Invoke(caption);
+    }
+
+    /// <summary>Spielt ein Geräusch von seiner Seite, jedes Mal ein wenig höher oder tiefer, damit es sich nicht abnutzt.</summary>
+    private void Play(AudioStreamPlayer player, float side = 0)
+    {
+        if (!_home.TryGetValue(player, out var home))
+        {
+            _home[player] = home = (player.Bus, player.PitchScale);
+        }
+
+        player.Bus = SideBus(home.Bus, side);
+        player.PitchScale = home.Pitch * (0.96f + 0.08f * (_turn++ * 0.618f % 1));
+        player.Play();
     }
 
     public void Heartstone() => _heartstone.Play();
 
     public void Sigh() => Sound(_sigh, "SEUFZER");
 
-    public void Rumble() => Sound(_rumble, "GROLLEN");
+    public void Rumble(float side = 0) => Sound(_rumble, "GROLLEN", side);
 
     public void Coin() => Next(_coin);
 
     public void Pick() => Next(_pick);
 
-    public void Crash() => Next(_crash);
+    public void Crash(float side = 0) => Next(_crash, side);
 
     public void Knuckles() => Sound(_knuckles, "KNOECHEL");
 
     public void Grip() => _grip.Play();
 
-    public void Vein() => Sound(_vein, "ADER");
+    public void Vein(float side = 0) => Sound(_vein, "ADER", side);
 
-    public void Hoot() => Sound(_hoot, "EULE");
+    public void Hoot(float side = 0) => Sound(_hoot, "EULE", side);
 
-    public void Star() => Sound(_star, "STERN");
+    public void Star(float side = 0) => Sound(_star, "STERN", side);
 
     public void Mumble() => Sound(_mumble, "MURMELN");
 
@@ -226,8 +272,11 @@ public partial class SynthAudio : Node
 
         // Je unruhiger er schläft, desto weiter treten Maschinen und Musik zurück.
         _hush = Mathf.MoveToward(_hush, ended ? 0 : Mathf.Clamp((unrest - 35) / 45, 0, 1), (float)delta * 0.5f);
-        AudioServer.SetBusVolumeDb(_machines, -6 * _hush);
-        AudioServer.SetBusVolumeDb(_others, -5 * _hush);
+        _yield = Mathf.Max(0, _yield - (float)delta);
+        var room = Mathf.Min(1, _yield * 2.5f);
+        _room = Mathf.MoveToward(_room, ended ? 0 : room, (float)delta * 8);
+        AudioServer.SetBusVolumeDb(_machines, -6 * _hush - 5 * _room);
+        AudioServer.SetBusVolumeDb(_others, -5 * _hush - 3 * _room);
 
         _untilBeat -= delta;
         _sinceBeat += delta;
@@ -265,7 +314,7 @@ public partial class SynthAudio : Node
     }
 
     /// <summary>Fassungen wechseln sich ab, damit sich ein häufiges Geräusch nicht abnutzt.</summary>
-    private void Next(AudioStreamPlayer[] takes) => takes[_turn++ % takes.Length].Play();
+    private void Next(AudioStreamPlayer[] takes, float side = 0) => Play(takes[_turn % takes.Length], side);
 
     private static AudioStreamOggVorbis Load(string file, bool loop = false)
     {

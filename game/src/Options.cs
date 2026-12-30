@@ -84,8 +84,16 @@ public partial class Options : CanvasLayer
             AudioServer.SetBusName(AudioServer.BusCount - 1, bus);
         }
 
+        // Ein wenig Hall, damit Riese und Geräusche in derselben Nacht liegen. Wenig, sonst verschwimmt der Herzschlag.
+        AudioServer.AddBusEffect(AudioServer.GetBusIndex(GiantBus), Hall(0.1f));
+        AudioServer.AddBusEffect(AudioServer.GetBusIndex(EffectsBus), Hall(0.07f));
+        // Fallen Donner, Einschlag und Gebrüll zusammen, übersteuert trotzdem nichts. Die 7 dB Luft gehören davor, sonst drückt er jeden Herzschlag.
+        AudioServer.AddBusEffect(0, new AudioEffectHardLimiter { PreGainDb = -7, CeilingDb = -1 });
+
         Apply();
     }
+
+    private static AudioEffectReverb Hall(float wet) => new() { RoomSize = 0.55f, Damping = 0.65f, Hipass = 0.25f, PredelayMsec = 35, PredelayFeedback = 0.1f, Dry = 1, Wet = wet };
 
     public override void _Ready()
     {
@@ -462,7 +470,7 @@ public partial class Options : CanvasLayer
     private static void Apply()
     {
         // Reserve, damit Herz, Atem, Grollen und Musik zusammen nicht übersteuern.
-        AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
+        AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 0.9f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(GiantBus), Get("riese", 1f));

@@ -95,7 +95,12 @@ public class FullGameTests
         Assert.True(without.Fallen["schulter"] > 0);
         Assert.Equal(0, without.Secured);
         Assert.Equal(0, with.Fallen["schulter"], 6);
-        Assert.Equal(without.Fallen["schulter"], with.Secured, 6);
+        // Was er nebenbei von oben holt, fehlt dort. Zusammen geht nichts verloren und nichts entsteht.
+        var carried = Data.Machines["sammler"].Haul * 60;
+        Assert.InRange(with.Secured, without.Fallen["schulter"] + 0.8 * carried, without.Fallen["schulter"] + carried);
+        double All(RunState s) => s.Secured + s.Unsecured["schulter"] + s.Fallen["schulter"] + s.Dropped;
+        Assert.Equal(200, All(without), 6);
+        Assert.Equal(200, All(with), 6);
     }
 
     [Fact]

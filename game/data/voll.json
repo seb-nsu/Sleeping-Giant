@@ -1,7 +1,7 @@
 {
   "machines": [
-    { "id": 6, "key": "sammler", "noise": 0.15, "zoneNoise": 1, "yield": 0, "haul": 0, "cost": 3000, "switchable": false, "gather": 20 },
-    { "id": 7, "key": "taktbohrer", "noise": 1.2, "zoneNoise": 1, "yield": 4.5, "haul": 0, "cost": 6000, "switchable": true, "pulse": 90 },
+    { "id": 6, "key": "sammler", "noise": 0.05, "zoneNoise": 1, "yield": 0, "haul": 1.5, "cost": 3000, "switchable": false, "gather": 30 },
+    { "id": 7, "key": "taktbohrer", "noise": 1.6, "zoneNoise": 1, "yield": 4, "haul": 0, "cost": 6000, "switchable": true, "pulse": 90 },
     { "id": 8, "key": "klemmkeil", "noise": 0, "zoneNoise": 1, "yield": 0, "haul": 0, "cost": 2500, "switchable": false, "wedge": true, "holds": 3 }
   ],
   "tools": [
@@ -17,7 +17,7 @@
     { "id": 15, "key": "aderlampe", "branch": "abbau", "cost": 20000, "requires": "handschuhe", "stat": "vein.seconds", "factor": 1, "add": 10 },
     { "id": 16, "key": "tiefe_adern", "branch": "abbau", "cost": 85000, "hearts": 2, "requires": "aderlampe", "stat": "vein.yield", "factor": 1, "add": 0.5 },
     { "id": 17, "key": "diamantkopf", "branch": "abbau", "cost": 125000, "hearts": 4, "requires": "bohrkopf", "stat": "yield.bohrer", "factor": 1.25, "add": 0 },
-    { "id": 18, "key": "tiefe_kaesten", "branch": "transport", "cost": 31000, "requires": "grosse_wagen", "stat": "cart.capacity", "factor": 1, "add": 10 },
+    { "id": 18, "key": "tiefe_kaesten", "branch": "transport", "cost": 31000, "requires": "grosse_wagen", "stat": "cart.capacity", "factor": 1, "add": 20 },
     { "id": 19, "key": "atemtakt_raeder", "branch": "transport", "cost": 24000, "requires": "schnelle_raeder", "stat": "cart.exhale", "factor": 1.25, "add": 0 },
     { "id": 20, "key": "doppelseil", "branch": "transport", "cost": 34000, "requires": "leise_raeder", "stat": "haul.seilbahn", "factor": 1.5, "add": 0 },
     { "id": 21, "key": "sammelkorb", "branch": "transport", "cost": 15000, "requires": "netze", "stat": "gather.sammler", "factor": 2, "add": 0 },
@@ -36,12 +36,12 @@
     { "id": 34, "key": "goldenes_lager", "branch": "schmuck", "cost": 400000, "requires": "goldene_bohrer", "stat": "look.lager", "factor": 1, "add": 0 }
   ],
   "limits": { "sammler": 2, "taktbohrer": 4, "klemmkeil": 1 },
-  "salvage": 0.7,
+  "salvage": 0.85,
   "heartstones": { "seconds": 10 },
   "heartbeatYield": 2.5,
   "giants": [
-    { "key": "ilse", "cost": 14000, "zones": ["zopf"] },
-    { "key": "orm", "cost": 200000, "zones": ["ruecken"] }
+    { "key": "ilse", "cost": 16000, "zones": ["zopf"] },
+    { "key": "orm", "cost": 420000, "zones": ["ruecken"] }
   ],
   "zoneOffers": [
     { "key": "bart", "cost": 9000 },
@@ -52,13 +52,13 @@
     "brom": [
       { "key": "bart", "noise": 0.25, "twitchWeight": 0.5, "cartSeconds": 15, "crystals": 1, "traits": [] },
       { "key": "herz", "noise": 0.667, "twitchWeight": 1.5, "cartSeconds": 10, "crystals": 1, "traits": ["herztakt"] },
-      { "key": "ohr", "noise": 1.4, "twitchWeight": 1, "cartSeconds": 10, "crystals": 1, "leastCrystals": 0.9, "traits": [] },
+      { "key": "ohr", "noise": 1.25, "twitchWeight": 1, "cartSeconds": 10, "crystals": 1, "leastCrystals": 0.9, "traits": [] },
       { "key": "augen", "noise": 1, "twitchWeight": 1.5, "cartSeconds": 9, "crystals": 8, "traits": [] }
     ]
   },
   "finale": { "key": "kletterseil", "cost": 60000, "hearts": 4, "zone": "augen" },
   "horn": {
-    "key": "horn", "giant": "orm", "cost": 420000, "hearts": 8, "seconds": 60, "leaveSeconds": 6, "cartSeconds": 8, "richness": 10, "digPerSecond": 600, "goal": 11000,
+    "key": "horn", "giant": "orm", "cost": 420000, "hearts": 8, "seconds": 60, "leaveSeconds": 6, "cartSeconds": 8, "richness": 7.3, "digPerSecond": 600, "goal": 11000,
     "firstOpenSeconds": 3, "openSeconds": 5, "closedSeconds": 2.5, "startledSeconds": 2, "graceSeconds": 0.35
   },
   "moods": {
@@ -74,26 +74,26 @@
   "midge": { "arriveSeconds": 2, "biteSeconds": 12 },
   "storm": { "warnSeconds": 6, "unrest": 13, "rainSeconds": 22, "noise": 0.6 },
   "restless": [
-    { "key": "unruhe_1", "cost": 200000, "noise": 1.1, "yield": 1.2, "goal": 480000 },
-    { "key": "unruhe_2", "cost": 350000, "noise": 1.2, "yield": 1.4, "goal": 550000 },
-    { "key": "unruhe_3", "cost": 600000, "noise": 1.3, "yield": 1.65, "goal": 570000 },
-    { "key": "unruhe_4", "cost": 900000, "noise": 1.4, "yield": 1.9, "goal": 590000 },
-    { "key": "unruhe_5", "cost": 1500000, "noise": 1.5, "yield": 2.2, "goal": 620000 }
+    { "key": "unruhe_1", "cost": 200000, "noise": 1.1, "yield": 1.2, "goal": 550000 },
+    { "key": "unruhe_2", "cost": 350000, "noise": 1.2, "yield": 1.4, "goal": 650000 },
+    { "key": "unruhe_3", "cost": 600000, "noise": 1.3, "yield": 1.65, "goal": 700000 },
+    { "key": "unruhe_4", "cost": 900000, "noise": 1.4, "yield": 1.9, "goal": 840000 },
+    { "key": "unruhe_5", "cost": 1500000, "noise": 1.5, "yield": 2.2, "goal": 860000 }
   ],
   "daily": [
     { "machines": { "hacke": 3, "bohrer": 3 }, "carts": 4, "tools": ["glocke", "spieluhr"], "zones": ["hand"], "upgrades": ["handschuhe"],
-      "medals": { "brom": [32000, 24000, 14000], "ilse": [47000, 32000, 17000], "orm": [57000, 40000, 20000] } },
+      "medals": { "brom": [35000, 26000, 14000], "ilse": [50000, 36000, 20000], "orm": [68000, 46000, 27000] } },
     { "machines": { "hacke": 4, "bohrer": 5, "daempfer": 1, "sammler": 1 }, "carts": 6, "tools": ["glocke", "feder"], "zones": ["bein"], "upgrades": ["bohrkopf", "grosse_wagen"],
-      "medals": { "brom": [56000, 41000, 23000], "ilse": [74000, 52000, 28000], "orm": [98000, 70000, 35000] } },
+      "medals": { "brom": [59000, 46000, 23000], "ilse": [82000, 62000, 34000], "orm": [116000, 86000, 45000] } },
     { "machines": { "hacke": 5, "taktbohrer": 3, "bohrer": 3, "seilbahn": 1 }, "carts": 7, "tools": ["spieluhr", "schlafmittel"], "zones": ["herz"], "upgrades": ["handschuhe", "grosse_wagen", "schnelle_raeder"],
-      "medals": { "brom": [46000, 25000, 16000], "ilse": [52000, 19000, 8000], "orm": [95000, 38000, 18000] } }
+      "medals": { "brom": [44000, 25000, 16000], "ilse": [50000, 18000, 8000], "orm": [95000, 34000, 12000] } }
   ],
   "challenges": [
-    { "key": "kleine_truppe", "seed": 1101, "giant": "brom", "mood": null, "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3, "tools": ["glocke"], "zones": [], "upgrades": [], "medals": [26000, 19000, 9000] },
-    { "key": "nur_bohrer", "seed": 1202, "giant": "brom", "mood": "vollmond", "machines": { "bohrer": 8 }, "carts": 6, "tools": [], "zones": ["hand"], "upgrades": ["bohrkopf", "grosse_wagen"], "medals": [38000, 27000, 12000] },
-    { "key": "ohne_atem", "seed": 1303, "giant": "ilse", "mood": "erkaeltet", "machines": { "hacke": 4, "bohrer": 4, "daempfer": 2 }, "carts": 5, "tools": ["glocke", "spieluhr"], "zones": ["hand"], "upgrades": ["handschuhe", "grosse_wagen"], "medals": [70000, 50000, 25000] },
-    { "key": "unruhiger_orm", "seed": 1404, "giant": "orm", "mood": null, "machines": { "hacke": 6, "bohrer": 6, "daempfer": 2, "sammler": 2 }, "carts": 7, "tools": ["glocke", "kissen"], "zones": ["hand"], "upgrades": ["bohrkopf", "handschuhe", "grosse_wagen", "schnelle_raeder"], "medals": [116000, 86000, 45000] },
-    { "key": "alles_dabei", "seed": 1505, "giant": "brom", "mood": null, "machines": {}, "carts": 1, "tools": [], "zones": [], "upgrades": [], "everything": true, "medals": [240000, 170000, 90000] },
+    { "key": "kleine_truppe", "seed": 1101, "giant": "brom", "mood": null, "machines": { "hacke": 2, "bohrer": 3 }, "carts": 3, "tools": ["glocke"], "zones": [], "upgrades": [], "medals": [28500, 21500, 13000] },
+    { "key": "nur_bohrer", "seed": 1202, "giant": "brom", "mood": "vollmond", "machines": { "bohrer": 8 }, "carts": 6, "tools": [], "zones": ["hand"], "upgrades": ["bohrkopf", "grosse_wagen"], "medals": [37000, 29500, 12000] },
+    { "key": "ohne_atem", "seed": 1303, "giant": "ilse", "mood": "erkaeltet", "machines": { "hacke": 4, "bohrer": 4, "daempfer": 2 }, "carts": 5, "tools": ["glocke", "spieluhr"], "zones": ["hand"], "upgrades": ["handschuhe", "grosse_wagen"], "medals": [64000, 44000, 27500] },
+    { "key": "unruhiger_orm", "seed": 1404, "giant": "orm", "mood": null, "machines": { "hacke": 6, "bohrer": 6, "daempfer": 2, "sammler": 2 }, "carts": 7, "tools": ["glocke", "kissen"], "zones": ["hand"], "upgrades": ["bohrkopf", "handschuhe", "grosse_wagen", "schnelle_raeder"], "medals": [146000, 116000, 60000] },
+    { "key": "alles_dabei", "seed": 1505, "giant": "brom", "mood": null, "machines": {}, "carts": 1, "tools": [], "zones": [], "upgrades": [], "everything": true, "medals": [262000, 172000, 90000] },
     { "key": "schnelle_flucht", "seed": 1606, "giant": "orm", "mood": null, "machines": {}, "carts": 8, "tools": [], "zones": [], "upgrades": ["grosse_wagen"], "timed": true, "medals": [43, 47, 55] }
   ]
 }

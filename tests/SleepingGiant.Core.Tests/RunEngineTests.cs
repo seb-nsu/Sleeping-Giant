@@ -11,7 +11,24 @@ public class RunEngineTests
 {
     internal static string Read(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", name));
 
-    internal static GameData Data => GameData.Load(Read, "brom");
+    /// <summary>Die Spieldaten mit festen Zahlen für Bohrer, Dämpfer, Wagen, Spieluhr und Rückzug. So prüfen die Tests die Regeln und nicht das Balancing.</summary>
+    internal static GameData Data
+    {
+        get
+        {
+            var data = GameData.Load(Read, "brom");
+            return data with
+            {
+                Machines = new Dictionary<string, MachineDefinition>(data.Machines)
+                {
+                    ["bohrer"] = data.Machines["bohrer"] with { Noise = 1.2, Yield = 4 }, ["daempfer"] = data.Machines["daempfer"] with { ZoneNoise = 0.6 },
+                },
+                Cart = data.Cart with { Capacity = 28 },
+                Tools = new Dictionary<string, Tools.ToolDefinition>(data.Tools) { ["spieluhr"] = data.Tools["spieluhr"] with { DawnDelay = 60 } },
+                Balance = data.Balance with { Retreat = new RetreatRule(30, 0.2, 1.4) },
+            };
+        }
+    }
 
     private static Loadout Reference => new(Data.Balance.Reference.Machines, Data.Balance.Reference.Carts, ["glocke", "spieluhr"]);
 

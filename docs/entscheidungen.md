@@ -383,3 +383,23 @@ Sebastian: „mache mir in einem separaten branche das spiel so, dass es bei fol
 | Oberfläche | Untertitel für Geräusche, große Schrift, Zeichen zusätzlich zur Farbe, Fenstergröße, Sprache in der Pause, Gamepad umbelegbar | In der Bewertung genannt. |
 | Unruhe weiter ohne Zahl | Untertitel umschreiben nur, was man hört („Herz schlägt schnell“) | Regel aus dem Konzept bleibt. |
 | Autoload und Jolt | aus `project.godot` entfernt | Beides war ohne Nutzen. |
+
+## 30.12.2026, Balancing und Ton nachgebessert
+
+Sebastian: „ja mache das“ (Balancing und Ton auf mindestens 8 bringen). Zahlen aus dem Bot-Simulator, Ton gemessen und nicht angehört.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Wagen | tragen 40 statt 28, tiefe Kästen +20 statt +10 | In der ersten Nacht blieb beim mutigen Bot 46 % des Golds liegen, jetzt 22 %. |
+| Leiser Rückzug | 40 statt 30 Sekunden, Wagen dabei 1,7-mal statt 1,4-mal so schnell | Wer rechtzeitig geht, bekommt seinen Haufen auch heim. In letzter Sekunde zu gehen lohnt weiterhin nicht. |
+| Bohrer | Lärm 1,4 statt 1,2, Ertrag 3,5 statt 4; Taktbohrer Lärm 1,6 statt 1,2, Ertrag 4 statt 4,5 | Leise Bohrer liefen auch ohne Aufsicht gut. Jetzt muss man sie an- und abschalten. |
+| Dämpfer | lassen 52 statt 60 % des Lärms durch | Ausgleich für die späten Nächte mit vielen Bohrern. |
+| Sammler | trägt nebenbei 1,5 Gold je Sekunde ins Lager, leiser und schneller | Es fällt weniger herunter, sonst lohnte er sich nicht mehr. |
+| Spieluhr und Klemmkeil | Der Morgen kommt nach der Spieluhr 75 statt 60 Sekunden später; die Hand bleibt ohne Keil 24 statt 20 Sekunden zu | Beide lohnten sich mit den größeren Wagen knapp nicht mehr. |
+| Preise und Ertrag | Ilse 16.000, Orm 420.000 Gold; Ilse 7 %, Orm 4 % weniger Ertrag | Mit größeren Wagen kam man sonst zu früh zu Orm. |
+| Medaillen, Stufen, Nacht des Tages, Herzkammer | neu gesetzt | Folgen den neuen Zahlen. Alte Einträge der Bestenliste sind nicht mehr vergleichbar. |
+| Ziele im Simulator | Nichtstun höchstens 65 statt 70 %; liegen bleiben bei Brom höchstens 32 statt 45 %, mit mehr Wagen 10 statt 25 %; neu: auf dem ganzen Weg ab Nacht 3 höchstens 20 % | Strenger als vorher. Nächte, in denen er aufwacht, zählen nicht mit: Dort ist der Verlust die Strafe. |
+| Regeltests | rechnen mit festen Zahlen für Bohrer, Dämpfer, Wagen, Spieluhr und Rückzug | Sie prüfen Regeln. Das Balancing prüft der Simulator. |
+| Richtung | Eule, Elster, Mücke, Sternschnuppe, Ader, Grollen und Einschlag kommen von der Seite, auf der es passiert | Man hört, wo er gleich zuckt. |
+| Vorrang | kündigt der Riese etwas an, werden Maschinen 5 dB und Musik 3 dB leiser, gut eine Sekunde lang | Das Vorzeichen soll nie untergehen. |
+| Abwechslung und Raum | jedes Geräusch leicht höher oder tiefer, wenig Hall auf Riese und Geräuschen, Begrenzer am Ausgang | Wiederholungen fallen weniger auf, nichts übersteuert. |

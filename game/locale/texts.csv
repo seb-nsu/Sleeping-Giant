@@ -171,7 +171,7 @@ HINT_USE_PAD,Mit A benutzen. B bricht ab.,Use it with A. B cancels.
 FINALE_TITLE_FULL,Du bist oben,You made it
 FINALE_TEXT_FULL,Er hat dich gesehen und ist wieder eingeschlafen. Ab jetzt kannst du auch an seinen Augen abbauen.,"He has seen you and fallen asleep again. From now on you can mine around his eyes, too."
 ITEM_SAMMLER,Sammler,Gatherer
-INFO_SAMMLER,"Steht unter seiner Zone und liest auf, was beim Zucken herunterfällt. Einer je Zone.",Stands below its zone and picks up what twitches shake off. One per zone.
+INFO_SAMMLER,"Steht unter seiner Zone, liest auf, was beim Zucken herunterfällt, und trägt nebenbei etwas Gold ins Lager. Einer je Zone.","Stands below its zone, picks up what twitches shake off, and carries a little gold to camp on the side. One per zone."
 ITEM_TAKTBOHRER,Taktbohrer,Beat drill
 INFO_TAKTBOHRER,"Schlägt mit seinem Herzen. Je unruhiger er schläft, desto mehr bringt er.","Strikes with his heartbeat. The more restless his sleep, the more it yields."
 ITEM_KLEMMKEIL,Klemmkeil,Wedge

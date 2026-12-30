@@ -160,7 +160,7 @@ public partial class RunScene : Node3D
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? Running("bohrer") : 0, _state.Evacuation is null ? Running("taktbohrer") : 0, _state.Result is not null);
-        _audio.Around(delta, _state.Midge is not null, _state.Rains, _state.Giant.Hum.IsHumming && _state.Evacuation is null);
+        _audio.Around(delta, _state.Midge is not null, _state.Rains, _state.Giant.Hum.IsHumming && _state.Evacuation is null, Side(_state.Midge?.ZoneKey));
         _scenery.Flicker(_test?.Held == true ? 0.3f : _audio.Pulse, unrest); // Angehalten bleibt das Lampenlicht gleich, sonst lassen sich Bilder nicht vergleichen.
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null, Slid().Any());
@@ -424,6 +424,9 @@ public partial class RunScene : Node3D
         }
     }
 
+    /// <summary>Wo eine Zone im Bild liegt, von -1 (links) bis 1 (rechts). Von dort kommt auch ihr Geräusch.</summary>
+    private float Side(string? zone) => zone is null ? 0 : _camera.UnprojectPosition(_mine.ZoneCenter(zone)).X / GetViewport().GetVisibleRect().Size.X * 2 - 1;
+
     private void React(RunEvent e)
     {
         switch (e)
@@ -437,20 +440,20 @@ public partial class RunScene : Node3D
             case OwlCame:
                 Explain("eule");
                 break;
-            case OwlHooted:
+            case OwlHooted hooted:
                 _night.Hoot();
-                _audio.Hoot();
+                _audio.Hoot(Side(hooted.ZoneKey));
                 break;
-            case StarFell:
-                _audio.Star();
+            case StarFell fell:
+                _audio.Star(Side(fell.ZoneKey));
                 Explain("stern");
                 break;
-            case MagpieCame:
-                _audio.Chatter();
+            case MagpieCame came:
+                _audio.Chatter(Side(came.ZoneKey));
                 Explain("elster");
                 break;
             case MagpieLeft left:
-                _audio.Chatter();
+                _audio.Chatter(Side(left.ZoneKey));
                 if (left.Dropped > 0)
                 {
                     _mine.Sprinkle(left.ZoneKey, _night.MagpiePosition ?? _mine.ZoneCenter(left.ZoneKey), left.Dropped);
@@ -536,16 +539,16 @@ public partial class RunScene : Node3D
                 _audio.Knuckles();
                 Explain("keil");
                 break;
-            case VeinRevealed:
-                _audio.Vein();
+            case VeinRevealed revealed:
+                _audio.Vein(Side(revealed.Vein.ZoneKey));
                 break;
             case GiantDid { Event: OmenStarted { Omen: { ZoneKey: { } zone } omen } start }:
-                _audio.Rumble();
+                _audio.Rumble(Side(zone));
                 _giant.Tense(zone, (float)SimTime.ToSeconds(omen.DueTick - start.Tick), _mine.ZoneCenter(zone));
                 break;
             case GiantDid { Event: Twitch twitch }:
                 _giant.Jerk(twitch.ZoneKey, _mine.ZoneCenter(twitch.ZoneKey));
-                _audio.Crash();
+                _audio.Crash(Side(twitch.ZoneKey));
                 (_shake, _freeze) = (0.5f, 0.06f);
                 break;
             case GiantDid { Event: WakeStarted }:

@@ -6,16 +6,16 @@
   "pull": 0.0667,
   "dream": { "chancePerSecond": 0.02, "min": 5, "max": 15, "omenSeconds": 1.5, "restSeconds": 5 },
   "phases": [
-    { "key": "tief", "from": 0, "yield": 2.4, "crystals": 0 },
-    { "key": "unruhig", "from": 40, "yield": 4.8, "crystals": 0 },
-    { "key": "traum", "from": 65, "yield": 5.7, "crystals": 0.31 },
-    { "key": "schwelle", "from": 85, "yield": 8.6, "crystals": 0.31 }
+    { "key": "tief", "from": 0, "yield": 2.3, "crystals": 0 },
+    { "key": "unruhig", "from": 40, "yield": 4.61, "crystals": 0 },
+    { "key": "traum", "from": 65, "yield": 5.47, "crystals": 0.31 },
+    { "key": "schwelle", "from": 85, "yield": 8.26, "crystals": 0.31 }
   ],
   "twitchAt": [75],
   "twitch": { "omenSeconds": 3, "rearmBelow": 15 },
   "wake": { "at": 100, "standUpSeconds": 12 },
   "breath": { "calmSeconds": 5.5, "wildSeconds": 1.5, "holdChance": 0.35, "holdFactor": 0.15 },
-  "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 20 },
+  "handClose": { "zoneKey": "hand", "from": 65, "rearmBelow": 15, "omenSeconds": 4, "closedSeconds": 24 },
   "turnOver": { "phaseKey": "traum", "chance": 0.6, "rearmBelow": 5, "omenSeconds": 5, "againSeconds": 170 },
   "zones": [
     { "key": "brustkorb", "noise": 0.667, "twitchWeight": 1, "cartSeconds": 8, "crystals": 1, "traits": ["atemtakt"], "side": "vorn" },

@@ -64,7 +64,7 @@ foreach (var giant in !demo ? Array.Empty<string>() : [GameData.FirstGiant])
         var dream = (From: data.Giant.Phases.Single(p => p.Key == "traum").From, To: data.Giant.Phases.Single(p => p.Key == "schwelle").From);
         Goal(best.Limit >= dream.From && best.Limit <= dream.To, $"beste Bohrgrenze {best.Limit} liegt nicht in der Traumphase");
         Goal(leave.Result.Gold >= 1.05 * stay.Result.Gold, $"Gehen vor dem Morgen bringt nur {100 * (leave.Result.Gold / stay.Result.Gold - 1):0} % mehr (mindestens 5 %)");
-        Goal(idle <= 0.70 * best.Result.Gold, $"Nichtstun bringt {100 * idle / best.Result.Gold:0} % (höchstens 70 %)");
+        Goal(idle <= 0.65 * best.Result.Gold, $"Nichtstun bringt {100 * idle / best.Result.Gold:0} % (höchstens 65 %)");
         Goal(bell.Gold >= 1.05 * best.Result.Gold, $"die Glocke bringt nur {100 * (bell.Gold / best.Result.Gold - 1):0} % (mindestens 5 %)");
         Goal(ropes > 0 || carts == stock.Carts || zones.Count > 2 || box.Gold >= 1.03 * best.Result.Gold, $"die Spieluhr bringt nur {100 * (box.Gold / best.Result.Gold - 1):0} % (mindestens 3 %)");
         Goal(careful <= 0.70, $"vorsichtig bringt {100 * careful:0} % (höchstens 70 %)");
@@ -221,7 +221,7 @@ void MeasureFullGame()
     var careful = Measure("Voll, vorsichtig", engine, carts, "brom", new Plan(40, LeaveAt: 660));
     var greedy = Measure("Voll, blinde Gier", engine, carts, "brom", new Plan(double.PositiveInfinity));
     Goal(best.Plan.Limit <= 85, $"beste Bohrgrenze {best.Plan.Limit} liegt über der Traumphase");
-    Share("Nichtstun", idle, 0, 0.70);
+    Share("Nichtstun", idle, 0, 0.65);
     Share("vorsichtig", careful.Gold, 0, 0.70);
     Share($"blinde Gier ({greedy.Woke:0} % Erwachen)", greedy.Gold, 0, 0.80);
     foreach (var key in new[] { "sammler", "taktbohrer" })
@@ -342,7 +342,7 @@ void MeasureGiants()
 
             var (least, most) = key == "ilse" ? (1.15, 1.6) : (1.3, 2.15);
             Goal(gold / before >= least && gold / before <= most, $"{key} bringt {stage} {100 * gold / before:0} % von Brom (Ziel {100 * least:0} bis {100 * most:0} %)");
-            Goal(best.Plan.Limit <= 85 && idle <= 0.67 && careful <= 0.7 && greedy <= 0.8, $"{key}, {stage}: Zuhören lohnt sich zu wenig");
+            Goal(best.Plan.Limit <= 85 && idle <= 0.62 && careful <= 0.7 && greedy <= 0.8, $"{key}, {stage}: Zuhören lohnt sich zu wenig");
         }
     }
 
@@ -458,9 +458,11 @@ void MeasureLate()
                 failed.Add($"{key}, {stage}: Der Rückzug in letzter Sekunde bringt {100 * gold[4].Gold / gold[best].Gold:0} % (höchstens 97 %)");
             }
 
-            if (share > (carts == 3 ? 0.45 : 0.25))
+            // Zu Ilse und Orm kommt niemand mit drei Wagen, dort zählt vor allem der ganze Weg (Teil „weg“).
+            var most = carts > 3 ? 0.1 : key == GameData.FirstGiant ? 0.32 : 0.45;
+            if (share > most)
             {
-                failed.Add($"{key}, {stage}: Beim Rückzug bleiben {100 * share:0} % liegen (höchstens {(carts == 3 ? 45 : 25)} %)");
+                failed.Add($"{key}, {stage}: Beim Rückzug bleiben {100 * share:0} % liegen (höchstens {100 * most:0} %)");
             }
         }
     }
@@ -536,12 +538,17 @@ void MeasureWay()
         Goal(ways.Average(w => w.Second) is >= 6 and <= 10, $"{name}: Der Weg zur zweiten Riesin ist nach {ways.Average(w => w.Second):0.0} Nächten offen (Ziel 6 bis 10)");
         Goal(ways.Average(w => w.Third) is >= 13 and <= 21, $"{name}: Der Weg zu Orm ist nach {ways.Average(w => w.Third):0.0} Nächten offen (Ziel 13 bis 21)");
         Goal(all is >= 2.75 and <= 5, $"{name}: {all:0.0} Stunden, bis alles gekauft ist (Ziel 2,75 bis 5)");
+        // Was beim Abzug oben bleibt, in den Nächten, wie sie wirklich kommen: mit den Wagen, die er bis dahin gekauft hat. Wacht er auf, ist das Liegengebliebene die Strafe und zählt nicht.
+        var left = new[] { (1, 1), (2, 2), (3, 5), (6, 10), (11, 80) }.Select(n => (Nights: n, Share: ways.Sum(w => w.Left[(n.Item1 - 1)..Math.Min(80, n.Item2)].Sum()) / ways.Sum(w => w.Mined[(n.Item1 - 1)..Math.Min(80, n.Item2)].Sum()))).ToArray();
+        Console.WriteLine($"{name}, bleibt liegen: {string.Join(", ", left.Select(l => $"Nacht {l.Nights.Item1} bis {l.Nights.Item2} {100 * l.Share:0} %"))}");
+        Goal(left.Skip(2).All(l => l.Share <= 0.2), $"{name}: Ab der dritten Nacht bleiben bis zu {100 * left.Skip(2).Max(l => l.Share):0} % liegen (höchstens 20 %)");
         Goal(hours <= 0.85 * all, $"{name}: Das Kletterseil kommt erst nach {100 * hours / all:0} % des Wegs (höchstens 85 %), vom Augenbereich hat man dann wenig");
     }
 
-    (double Nights, double Hours, double Upgrades, double All, double AllHours, double Second, double Third) Way(Plan plan, ulong seed, bool tell)
+    (double Nights, double Hours, double Upgrades, double All, double AllHours, double Second, double Third, double[] Left, double[] Mined) Way(Plan plan, ulong seed, bool tell)
     {
         var p = full.NewProfile();
+        var (left, mined) = (new double[80], new double[80]);
         double minutes = 0, nights = 0, hours = 0, upgrades = 0, second = 0, third = 0;
         while (p.Runs < 80 && goods.Any(w => full.Check(p, w) != Offer.Owned))
         {
@@ -549,6 +556,7 @@ void MeasureWay()
             var needs = goods.Any(w => full.Check(p, w) == Offer.TooExpensive && full.Hearts(w) > p.Hearts);
             var result = Play(full.Prepare(p), seed + (ulong)p.Runs, needs && p.Runs >= 5 ? plan : plan with { Hunt = 0 }, p.Runs == 0);
             minutes += (result.Seconds + Overhead) / 60;
+            (left[p.Runs], mined[p.Runs]) = result.Reason == EndReason.Retreat || p.Runs == 0 ? (result.Left, result.Left + result.Secured - result.Bonus) : (0, 0);
             p = full.AfterNight(p, result, seed + (ulong)p.Runs);
             var bought = new List<string>();
             while (goods.Where(w => full.Check(p, w) == Offer.Available).MinBy(w => full.Price(p, w)) is { } ware)
@@ -569,7 +577,7 @@ void MeasureWay()
             }
         }
 
-        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60, second, third) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60, second, third);
+        return nights > 0 ? (nights, hours, upgrades, p.Runs, minutes / 60, second, third, left, mined) : (p.Runs, minutes / 60, p.Upgrades.Count, p.Runs, minutes / 60, second, third, left, mined);
     }
 
     void Goal(bool ok, string message)
