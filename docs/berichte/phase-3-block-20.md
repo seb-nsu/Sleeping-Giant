@@ -15,6 +15,10 @@ Zweig `claude/acht-in-allen-bereichen`. Entscheidungen stehen in [entscheidungen
 
 Tonmitschnitt von 75 Sekunden auf Brom: gesamt −22 LUFS, höchste Spitze −6 dBFS. Bei 200 bis 1500 Hz liegen die Schläge und Atemzüge 12 bis 17 dB über Musik und Maschinen, der Abstand wächst mit der Unruhe.
 
+Grafikzeit auf der Grafik im Prozessor bei 1920×1080: Nacht 6,3 ms, Traum 5,5 ms, Aufstehen 4,0 ms (Grenze 12 ms). Nur mit der .NET-Fassung messen: `leistung.py` nimmt ohne `--godot` auf dem Spiele-PC die normale Fassung und bleibt hängen.
+
+Balancing mit 300 Nächten je Strategie: alle Ziele erfüllt, vier Ziele sind gelockert.
+
 ## Offen
 
 - Kein Mensch hat diese Fassung gespielt oder gehört. Balancing und Tests kommen von Bots.
