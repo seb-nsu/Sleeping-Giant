@@ -55,11 +55,12 @@ public partial class Music : Node
 
     public override void _Ready()
     {
+        SynthAudio.Bus(SynthAudio.OtherBus);
         foreach (var key in new[] { "tief", "unruhig", "traum", "schwelle", "werkstatt" })
         {
             var stream = GD.Load<AudioStreamOggVorbis>($"res://assets/musik/{key}.ogg");
             stream.Loop = true;
-            var player = new AudioStreamPlayer { Stream = stream, VolumeLinear = 0, Bus = Options.MusicBus };
+            var player = new AudioStreamPlayer { Stream = stream, VolumeLinear = 0, Bus = key is "schwelle" or "werkstatt" ? Options.MusicBus : SynthAudio.OtherBus };
             AddChild(player);
             player.Play();
             _layers[key] = (player, 0);

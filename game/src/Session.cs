@@ -30,7 +30,7 @@ public static class Session
     public static TestRun? Test { get; } = TestRun.FromCommandLine();
 
     /// <summary>Spieldaten je Riese.</summary>
-    private static readonly IReadOnlyDictionary<string, GameData> All = GameData.LoadAll(ReadData, Full);
+    public static IReadOnlyDictionary<string, GameData> All { get; } = GameData.LoadAll(ReadData, Full);
 
     /// <summary>Spieldaten von Brom. Preise und Angebote gelten für alle Riesen.</summary>
     public static GameData Data { get; } = All[GameData.FirstGiant];
@@ -63,6 +63,15 @@ public static class Session
     public static Challenge? Challenge { get; private set; }
 
     public static Leaderboard Board { get; private set; } = Test is null ? LoadBoard() : Leaderboard.Empty;
+
+    /// <summary>Nacht des Tages, für alle am selben Tag dieselbe. Prüfläufe nehmen immer denselben Tag.</summary>
+    public static Challenge Daily => DailyKit.For(All, Test is null ? Time.GetDateStringFromSystem() : "2026-12-24");
+
+    /// <summary>Alle Erfolge dieser Fassung, die schon geschafft sind.</summary>
+    public static IReadOnlyList<string> Earned() => [.. Achievement.All.Where(a => (Full || !a.Full) && a.Earned(_own, Board)).Select(a => a.Key)];
+
+    /// <summary>Der eigene Stand, auch während einer Herausforderung.</summary>
+    public static Profile Own => _own;
 
     /// <summary>Herausforderungen gibt es nach dem Abspann. Wer schon Einträge hat, behält sie auch in einem neuen Spiel.</summary>
     public static bool ChallengesOpen => Data.Balance.Challenges.Count > 0 && (_own.Won || Board.Scores.Count > 0);

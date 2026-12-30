@@ -24,7 +24,7 @@
     { "key": "bein", "noise": 0.6, "twitchWeight": 0.5, "cartSeconds": 12, "crystals": 1.5, "traits": ["zuckt_selten"] }
   ],
   "moods": [
-    { "key": "satt", "cycleSeconds": 1.5, "cycleHigh": 0.8, "dreams": 0.5, "crystals": 1, "noise": 0.9, "breathHolds": false },
+    { "key": "satt", "cycleSeconds": 1.5, "cycleHigh": 0.9, "dreams": 0.8, "crystals": 1, "noise": 0.9, "breathHolds": false },
     { "key": "vollmond", "cycleSeconds": 1, "cycleHigh": 1, "dreams": 2.5, "crystals": 1.4, "noise": 1, "breathHolds": false },
     { "key": "erkaeltet", "cycleSeconds": 1, "cycleHigh": 1.1, "dreams": 1, "crystals": 1.1, "noise": 0.9, "breathHolds": true }
   ]

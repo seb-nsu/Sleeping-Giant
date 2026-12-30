@@ -12,6 +12,7 @@ namespace SleepingGiant;
 public partial class WorkshopScene : Control
 {
     private const double BreathSeconds = 7;
+    private const string Splendour = "schmuck";
 
     private readonly Dictionary<string, OfferCard> _offers = [];
     private GiantView _giant = new();
@@ -24,6 +25,7 @@ public partial class WorkshopScene : Control
     private readonly Options _options = new(null, "OPTIONS_TITLE");
     private readonly Label _mood = Style.Text("", Session.Full ? 17 : 20, Style.Ink);
     private Button _start = null!;
+    private Control _news = null!;
     private string _shown = "";
     private float _shownGold;
     private double _time;
@@ -39,7 +41,7 @@ public partial class WorkshopScene : Control
         page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 16);
 
         // Im fertigen Spiel stehen dort, wo sonst der Titel ist, die beiden Seiten.
-        Control name = Session.Full ? Style.Row<HBoxContainer>(8, Tab("EQUIPMENT", 0), Tab("UPGRADES", 1)) : Style.Title("WORKSHOP", 46, Style.Paper);
+        Control name = Session.Full ? Style.Row<HBoxContainer>(8, Tab("EQUIPMENT", 0), Tab("UPGRADES", 1), Tab("FAME", 2)) : Style.Title("WORKSHOP", 46, Style.Paper);
         name.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _gold.CustomMinimumSize = new Vector2(100, 0);
@@ -48,7 +50,8 @@ public partial class WorkshopScene : Control
         var tonight = Style.Text("TONIGHT", 15, new Color(0.45f, 0.22f, 0.12f));
         tonight.HorizontalAlignment = _mood.HorizontalAlignment = HorizontalAlignment.Center;
         var news = Style.Panel("pergament", 16, 10, Style.Row<VBoxContainer>(0, tonight, _mood));
-        (news.SizeFlagsVertical, news.Visible) = (SizeFlags.ShrinkCenter, Session.Data.Moods.Any(m => m.Key == Session.Profile.Mood));
+        news.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _news = news;
         var space = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         // Titel und Gold liegen über dem Bild und nehmen den Regalen keinen Platz weg.
         var stock = Style.Row<HBoxContainer>(10, _gold, Style.Icon("symbol_gold", 72));
@@ -67,9 +70,23 @@ public partial class WorkshopScene : Control
         Column(columns, "EQUIPMENT", [.. data.Machines.Keys, data.Cart.Key, .. Session.Full ? data.Balance.Giants.Select(g => g.Key).Prepend(data.Giant.Key) : []]);
         Column(columns, "TOOLS_AND_ZONES", data.Tools.Keys.Concat(data.Balance.ZoneOffers.Select(z => z.Key)).Append(data.Balance.Finale.Key).Concat(data.Balance.Horn is { } horn ? [horn.Key] : []));
         columns = Session.Full ? Page(page) : columns;
-        foreach (var branch in data.Upgrades.Values.GroupBy(u => u.Branch))
+        foreach (var branch in data.Upgrades.Values.Where(u => u.Branch != Splendour).GroupBy(u => u.Branch))
         {
             Column(columns, $"BRANCH_{branch.Key.ToUpperInvariant()}", branch.Select(u => u.Key));
+        }
+
+        if (Session.Full)
+        {
+            // Dritte Seite: wofür man nach dem Horn weiterspielt, und was man schon geschafft hat.
+            columns = Page(page);
+            Column(columns, "RESTLESS_NIGHTS", data.Balance.Restless.Select(l => l.Key), 1);
+            Column(columns, "BRANCH_SCHMUCK", data.Upgrades.Values.Where(u => u.Branch == Splendour).Select(u => u.Key), 1);
+            var records = new RecordsPanel();
+            records.Hovered += achievement => Tell(RecordsPanel.Picture(achievement), $"ACH_{achievement.ToUpperInvariant()}", $"ACH_{achievement.ToUpperInvariant()}_INFO", Session.Earned().Contains(achievement) ? "ACH_DONE" : "ACH_OPEN");
+            (records.SizeFlagsHorizontal, records.SizeFlagsStretchRatio) = (SizeFlags.ExpandFill, 2.3f);
+            columns.AddChild(Style.Panel("tafel_dunkel", 24, 12, records));
+            columns.GetChild<Control>(-1).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            columns.GetChild<Control>(-1).SizeFlagsStretchRatio = 2.3f;
         }
 
         page.AddChild(BuildFoot());
@@ -109,7 +126,7 @@ public partial class WorkshopScene : Control
 
         if (Session.Full && @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.LeftShoulder or JoyButton.RightShoulder })
         {
-            ShowPage(1 - _page);
+            ShowPage((_page + (@event is InputEventJoypadButton { ButtonIndex: JoyButton.LeftShoulder } ? _pages.Count - 1 : 1)) % _pages.Count);
             return;
         }
 
@@ -124,7 +141,7 @@ public partial class WorkshopScene : Control
     private Button Tab(string text, int page)
     {
         var tab = Style.Button(text, "", () => ShowPage(page));
-        (tab.CustomMinimumSize, tab.ToggleMode, tab.SizeFlagsVertical) = (new Vector2(210, 60), true, SizeFlags.ShrinkCenter);
+        (tab.CustomMinimumSize, tab.ToggleMode, tab.SizeFlagsVertical) = (new Vector2(178, 56), true, SizeFlags.ShrinkCenter);
         _pages.Add((tab, null!));
         return tab;
     }
@@ -194,18 +211,18 @@ public partial class WorkshopScene : Control
         return Style.Row<HBoxContainer>(16, note, _start);
     }
 
-    private void Column(HBoxContainer columns, string title, IEnumerable<string> keys)
+    private void Column(HBoxContainer columns, string title, IEnumerable<string> keys, int across = 2)
     {
-        var column = Style.Row<VBoxContainer>(6, Style.Title(title, 20));
+        var column = Style.Row<VBoxContainer>(Session.Full ? 3 : 6, Style.Title(title, 20));
         var panel = Style.Panel("tafel_dunkel", 24, 12, column);
         (panel.SizeFlagsHorizontal, panel.SizeFlagsVertical, panel.CustomMinimumSize) = (SizeFlags.ExpandFill, SizeFlags.Fill, new Vector2(241, 0));
         columns.AddChild(panel);
         Container shelf = column;
         if (Session.Full)
         {
-            shelf = new GridContainer { Columns = 2 };
+            shelf = new GridContainer { Columns = across };
             shelf.AddThemeConstantOverride("h_separation", 6);
-            shelf.AddThemeConstantOverride("v_separation", 6);
+            shelf.AddThemeConstantOverride("v_separation", 4);
             column.AddChild(shelf);
         }
 
@@ -214,7 +231,15 @@ public partial class WorkshopScene : Control
             var card = _offers[key] = new OfferCard(key);
             card.Pressed += () =>
             {
-                if (OfferCard.Visitable(key))
+                if (OfferCard.Choosable(key))
+                {
+                    // Noch einmal auf dieselbe Stufe, und die nächste Nacht ist wieder eine gewöhnliche.
+                    var level = OfferCard.LevelOf(key);
+                    Session.Update(Core.Meta.Workshop.Choose(Session.Profile, Session.Profile.Level == level ? 0 : level));
+                    Refresh();
+                    Describe(key);
+                }
+                else if (OfferCard.Visitable(key))
                 {
                     Visit(key);
                 }
@@ -282,7 +307,9 @@ public partial class WorkshopScene : Control
 
     private void Refresh()
     {
-        _mood.Text = Session.Words($"NOTE_LAUNE_{Session.Profile.Mood?.ToUpperInvariant()}");
+        var (mood, level) = (Session.Workshop.MoodTonight(Session.Profile), Session.Workshop.LevelTonight(Session.Profile));
+        _mood.Text = string.Join("\n", new[] { mood is null ? "" : Tr(Session.Words($"NOTE_LAUNE_{mood.Key.ToUpperInvariant()}")), level is null ? "" : string.Format(Tr("LEVEL_TONIGHT"), Session.Profile.Level, (int)level.Goal) }.Where(t => t.Length > 0));
+        _news.Visible = _mood.Text.Length > 0;
         if (_hearts is not null)
         {
             _hearts.Text = Session.Profile.Hearts.ToString();
@@ -300,15 +327,24 @@ public partial class WorkshopScene : Control
         hearts > 0 ? string.Format(Tr("OFFER_MISSING_HEARTS"), hearts) : "",
     }.Where(t => t.Length > 0));
 
+    private void Tell(string picture, string name, string info, string state)
+    {
+        _picture.Texture = Style.Picture(picture);
+        (_name.Text, _info.Text, _state.Text) = (Tr(name), Tr(info), Tr(state));
+    }
+
     private void Describe(string key)
     {
         _shown = key;
         var (shop, profile) = (Session.Workshop, Session.Profile);
         _picture.Texture = Style.Picture($"symbol_{OfferCard.Picture(key)}");
         _name.Text = Tr($"ITEM_{key.ToUpperInvariant()}");
-        _info.Text = Tr(Session.Words($"INFO_{key.ToUpperInvariant()}"));
+        _info.Text = OfferCard.LevelOf(key) is > 0 and var number && Session.Data.Balance.Restless[number - 1] is var rule
+            ? string.Format(Tr("LEVEL_INFO"), (int)System.Math.Round((rule.Noise - 1) * 100), (int)System.Math.Round((rule.Yield - 1) * 100), (int)rule.Goal)
+            : Tr(Session.Words($"INFO_{key.ToUpperInvariant()}"));
         _state.Text = shop.Check(profile, _shown) switch
         {
+            Offer.Owned when OfferCard.Choosable(key) => Tr(profile.Level == OfferCard.LevelOf(key) ? "LEVEL_LEAVE" : "LEVEL_CHOOSE"),
             Offer.Owned when OfferCard.IsGiant(key) => Tr(OfferCard.Visitable(key) ? Pad.Active ? "GIANT_VISIT_PAD" : "GIANT_VISIT" : "GIANT_TONIGHT"),
             Offer.Available => Tr(Pad.Active ? "OFFER_BUY_PAD" : "OFFER_BUY"),
             Offer.TooExpensive => Missing(shop.Price(profile, key) - profile.Gold, shop.Hearts(key) - profile.Hearts),

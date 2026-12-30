@@ -2,7 +2,7 @@
 
 Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und es zählt erst, wenn es von ihm herunter ist.
 
-Spielbar bis zum Finale, Stand 29.12.2026. Die Demo enthält Brom mit vier Zonen, die Werkstatt mit zehn Upgrades, Glocke und Spieluhr, Launen und Ereignisse der Nacht. Das fertige Spiel hat acht Zonen auf Brom, dazu die Riesen Ilse und Orm, 21 weitere Upgrades, sechs Herausforderungen und das Finale mit Horn und Herzkammer.
+Spielbar bis zum Finale, Stand 30.12.2026. Die Demo enthält Brom mit vier Zonen, die Werkstatt mit zehn Upgrades, Glocke und Spieluhr, Launen und Ereignisse der Nacht. Das fertige Spiel hat acht Zonen auf Brom, dazu die Riesen Ilse und Orm, 21 weitere Upgrades, sechs Herausforderungen, eine Nacht des Tages, 18 Erfolge und das Finale mit Horn und Herzkammer. Danach geht es mit fünf Stufen unruhiger Nächte weiter.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1`
 

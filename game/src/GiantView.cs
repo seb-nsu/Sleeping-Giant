@@ -12,7 +12,10 @@ namespace SleepingGiant;
 public partial class GiantView : Node3D
 {
     private readonly Dictionary<string, (Node3D Node, Vector3 Scale, Vector3 Position, Vector3 Rotation)> _parts = [];
-    private readonly Dictionary<string, float> _tension = [];
+    private readonly Dictionary<string, (float Left, float All)> _tension = [];
+    private readonly CpuParticles3D _rubble = GiantRig.Crumbs(Vector3.Zero), _dreams = Dreams();
+    private readonly CpuParticles3D _gasp = Puff(30, 2.8f, 1.15f);
+    private float _clench, _clenched, _press, _startle = 9, _pulse;
     private readonly Dictionary<string, float> _jerk = [];
 
     private readonly Dictionary<string, MeshInstance3D> _bulges = [];
@@ -37,12 +40,14 @@ public partial class GiantView : Node3D
     private float _curl;
 
     /// <summary>Kalter Atem vor dem Mund, zieht über den Bart und vergeht langsam. Zeigt das Ausatmen, nach dem sich die Wagen richten.</summary>
-    private readonly CpuParticles3D _puff = new()
+    private readonly CpuParticles3D _puff = Puff(34, 2.4f, 1);
+
+    private static CpuParticles3D Puff(int amount, float seconds, float size) => new()
     {
-        Position = new Vector3(5.45f, 1.4f, 1.8f), Amount = 34, Lifetime = 2.4, Emitting = false,
-        EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.16f,
-        Direction = new Vector3(-1, 0.45f, 0.7f), Spread = 16, Gravity = new Vector3(0, 0.22f, 0), InitialVelocityMin = 0.5f, InitialVelocityMax = 1.05f,
-        DampingMin = 0.15f, DampingMax = 0.3f, ScaleAmountMin = 0.7f, ScaleAmountMax = 1.9f, ScaleAmountCurve = Scenery.Swell(), ColorRamp = Fade(),
+        Position = new Vector3(5.45f, 1.4f, 1.8f), Amount = amount, Lifetime = seconds, Emitting = false,
+        EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.16f * size,
+        Direction = new Vector3(-1, 0.45f, 0.7f), Spread = 16 * size, Gravity = new Vector3(0, 0.22f, 0), InitialVelocityMin = 0.5f * size, InitialVelocityMax = 1.05f * size,
+        DampingMin = 0.15f, DampingMax = 0.3f, ScaleAmountMin = 0.7f * size, ScaleAmountMax = 1.9f * size, ScaleAmountCurve = Scenery.Swell(), ColorRamp = Fade(),
         Mesh = new SphereMesh
         {
             Radius = 0.13f, Height = 0.22f, RadialSegments = 7, Rings = 3,
@@ -50,6 +55,23 @@ public partial class GiantView : Node3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true,
                 AlbedoColor = new Color(0.80f, 0.88f, 1, 0.34f),
+            },
+        },
+    };
+
+    /// <summary>Traumfunken über seinem Kopf. Sie steigen nur auf, solange er träumt.</summary>
+    private static CpuParticles3D Dreams() => new()
+    {
+        Position = new Vector3(6.4f, 2.5f, 0.6f), Amount = 26, Lifetime = 3.4, Emitting = false,
+        EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(1.1f, 0.25f, 0.7f),
+        Direction = Vector3.Up, Spread = 24, Gravity = Vector3.Zero, InitialVelocityMin = 0.35f, InitialVelocityMax = 0.75f, OrbitVelocityMin = 0, OrbitVelocityMax = 0,
+        ScaleAmountMin = 0.6f, ScaleAmountMax = 1.7f, ScaleAmountCurve = Scenery.Swell(),
+        Mesh = new SphereMesh
+        {
+            Radius = 0.055f, Height = 0.11f, RadialSegments = 6, Rings = 3,
+            Material = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.80f, 0.62f, 1, 0.75f),
             },
         },
     };
@@ -96,6 +118,11 @@ public partial class GiantView : Node3D
         var model = Look.Load(Kind);
         AddChild(model);
         AddChild(_puff);
+        AddChild(_gasp);
+        AddChild(_dreams);
+        AddChild(_rubble);
+        (_gasp.OneShot, _gasp.Explosiveness) = (true, 0.55f);
+        (_rubble.Amount, _rubble.EmissionBoxExtents) = (22, new Vector3(0.7f, 0.12f, 0.35f));
         foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb", "Schulter", "Hand", "Finger", "Kopf", "Gesicht", "Auge", "Lid", "Auge2", "Lid2" })
         {
             var node = (Node3D)model.FindChild(name, true, false);
@@ -175,16 +202,52 @@ public partial class GiantView : Node3D
         _rig.Pose(Mathf.Min(seconds, GiantRig.End), _time);
     }
 
-    public void Dust(Vector3 place, float force) => _rig?.Dust(place, force);
+    /// <summary>Staubwolke, wo etwas Schweres auftrifft.</summary>
+    public void Dust(Vector3 place, float force)
+    {
+        if (_rig is not null)
+        {
+            _rig.Dust(place, force);
+            return;
+        }
 
-    /// <summary>Muskel spannt sich: Vorzeichen eines Zuckens, 3 Sekunden vorher.</summary>
-    public void Tense(string zone, float seconds) => _tension[zone] = seconds;
+        AddChild(GiantRig.Cloud(place, force));
+    }
 
-    public void Jerk(string zone)
+    /// <summary>Muskel spannt sich: Vorzeichen eines Zuckens. Die Zone zieht sich zusammen, Steinchen rieseln, die letzte halbe Sekunde ist sie ganz still.</summary>
+    /// <param name="place">Mitte der Zone, dort rieselt es.</param>
+    public void Tense(string zone, float seconds, Vector3 place)
+    {
+        _tension[zone] = (seconds, seconds);
+        _rubble.Position = place + Vector3.Up * 0.1f;
+    }
+
+    /// <summary>Der Ruck selbst, danach schwingt die Zone zweimal nach.</summary>
+    public void Jerk(string zone, Vector3 place)
     {
         _tension.Remove(zone);
         _jerk[zone] = 1;
+        Dust(place, 0.35f);
     }
+
+    /// <summary>Vor dem Zugreifen krümmen sich die Finger ruckweise, im Takt der knackenden Knöchel.</summary>
+    public void Clench(float seconds) => (_clench, _clenched) = (seconds, seconds);
+
+    /// <summary>Die Hand ist zu: Staub, und die Finger pressen einmal nach.</summary>
+    public void Grab(Vector3 place)
+    {
+        (_clench, _press) = (0, 1);
+        Dust(place, 0.3f);
+    }
+
+    /// <summary>Seufzer vor einem Traumstoß: eine große Atemwolke.</summary>
+    public void Gasp() => _gasp.Restart();
+
+    /// <summary>Der Traumstoß: Die Augen rollen weit, der Kopf ruckt.</summary>
+    public void Dream() => _pulse = 1;
+
+    /// <summary>Er wacht auf. Das Lid springt auf, statt aufzugleiten.</summary>
+    public void Startle() => _startle = 0;
 
     /// <summary>Höchster Punkt des Körpers an einer Stelle, in Ruhelage. Darauf stehen Maschinen und Haufen.</summary>
     public float HeightAt(string zone, float x, float z)
@@ -261,28 +324,39 @@ public partial class GiantView : Node3D
         var hop = Vector3.Up * 0.75f * Mathf.Sin(_roll * Mathf.Pi);
         var tight = _braced > 0 && _brace > 0 ? 1 - _brace / _braced : 0; // Vorher holt er tief Luft.
         (lungs, depth) = (Mathf.Lerp(lungs, 1, tight), depth + 0.12f * tight);
-        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f), Shake("brustkorb", delta) + Shake("herz", delta) + Shake("ruecken", delta) + hop);
-        Set("Schulter", Vector3.One, Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f + hop * 0.6f);
-        Set("Beine", Vector3.One, Shake("bein", delta) + hop * 0.5f);
-        Set("Kopf", Vector3.One, Vector3.Up * lungs * depth * 0.4f + Shake("bart", delta) + Shake("zopf", delta) + Shake("ohr", delta) + Shake("augen", delta) + hop * 0.35f);
+        // An der Schwelle bebt er am ganzen Leib.
+        hop += unrest >= Session.Threshold("schwelle") && !awake ? new Vector3(Mathf.Sin(_time * 43), Mathf.Sin(_time * 57), 0) * 0.011f : Vector3.Zero;
+        _rubble.Emitting = _tension.Values.Any(t => t.Left > 0.5f);
+        _pulse = Mathf.MoveToward(_pulse, 0, delta * 0.8f);
+        Set("Brustkorb", new Vector3(1 + lungs * depth * 0.3f, 1 + lungs * depth, 1 + lungs * depth * 0.4f) * Squeeze("Brustkorb"), Shake("brustkorb", delta) + Shake("herz", delta) + Shake("ruecken", delta) + hop);
+        Set("Schulter", Vector3.One * Squeeze("Schulter"), Shake("schulter", delta) + Vector3.Up * lungs * depth * 0.8f + hop * 0.6f);
+        Set("Beine", Vector3.One * Squeeze("Beine"), Shake("bein", delta) + hop * 0.5f);
+        Set("Kopf", Vector3.One * Squeeze("Kopf"), Vector3.Up * lungs * depth * 0.4f + new Vector3(0.06f * Mathf.Sin(_time * 17), 0.05f * Mathf.Sin(_time * 23), 0) * _pulse + Shake("bart", delta) + Shake("zopf", delta) + Shake("ohr", delta) + Shake("augen", delta) + hop * 0.35f);
 
         Set("Rumpf", Vector3.One, Vector3.Zero);
         RollOver(delta);
 
         // Finger zucken ab „unruhig“.
         var twitch = unrest >= Session.Threshold("unruhig") && Wobble("hand", 5) > 0.75f ? 0.16f : 0;
-        _curl = Mathf.MoveToward(_curl, CurlTarget, delta * (CurlTarget > 0.5f ? 4 : 0.35f));
+        _clench = Mathf.Max(0, _clench - delta);
+        _press = Mathf.MoveToward(_press, 0, delta * 1.4f);
+        // Fünf Rucke, die immer schneller aufeinander folgen.
+        var jolts = _clench > 0 ? Mathf.Floor(Mathf.Pow(1 - _clench / _clenched, 1.6f) * 5 + 1) / 5 : 1;
+        _curl = Mathf.MoveToward(_curl, CurlTarget * jolts, delta * (CurlTarget > 0.5f ? 5 : _clench > 0 ? 1.6f : 0.35f));
         var shake = Shake("hand", delta) + hop * 0.6f;
-        Set("Hand", Vector3.One, shake);
-        Set("Finger", Vector3.One, shake);
+        Set("Hand", Vector3.One * Squeeze("Hand"), shake);
+        Set("Finger", Vector3.One * Squeeze("Hand"), shake);
         var finger = Part("Finger");
-        finger.Node.Rotation = finger.Rotation + new Vector3(0, 0, -2.45f * _curl - twitch);
+        finger.Node.Rotation = finger.Rotation + new Vector3(0, 0, -2.45f * _curl - twitch - 0.16f * Mathf.Sin(_press * Mathf.Pi));
 
         // Augen rollen unter dem Lid ab dem Traum, das Lid flattert an der Schwelle.
-        _open = Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);
+        // Beim Erwachen springt das Lid auf und fällt halb zurück, erst dann geht das Auge langsam ganz auf.
+        _startle += delta;
+        _open = _startle < 0.5f ? Mathf.MoveToward(_open, 0.75f, delta * 9) : Mathf.MoveToward(_open, EyeTarget, delta * 0.5f);
         var flutter = unrest >= Session.Threshold("schwelle") && !awake ? Mathf.Max(0, Mathf.Sin(_time * 31)) * 0.22f * Wobble("lid", 4) : 0;
         EyesRoll = unrest >= Session.Threshold("traum") && !awake;
-        var roll = EyesRoll ? Mathf.Sin(_time * 5) * 0.09f : 0;
+        _dreams.Emitting = EyesRoll;
+        var roll = EyesRoll ? Mathf.Sin(_time * 5) * (0.09f + 0.09f * _pulse) : 0.09f * _pulse * Mathf.Sin(_time * 11);
         var look = awake ? Mathf.Sin(_time * 1.3f) * 0.35f * _open : roll * 7;
         foreach (var side in new[] { "", "2" })
         {
@@ -292,7 +366,7 @@ public partial class GiantView : Node3D
             lid.Node.Basis = (Basis.FromEuler(lid.Rotation) * new Basis(Vector3.Right, -1.75f * Mathf.Max(open, flutter)) * new Basis(Vector3.Back, roll))
                 .ScaledLocal(lid.Scale * new Vector3(1 + Mathf.Abs(roll) * 0.8f, 1, 1));
             var eye = Part("Auge" + side);
-            _bulges[side].Visible = EyesRoll && _open <= 0;
+            _bulges[side].Visible = (EyesRoll || _pulse > 0) && _open <= 0;
             eye.Node.Basis = (Basis.FromEuler(eye.Rotation) * new Basis(Vector3.Up, look)).ScaledLocal(eye.Scale);
         }
     }
@@ -348,26 +422,37 @@ public partial class GiantView : Node3D
         _shift[name] = offset;
     }
 
+    /// <summary>Wie eng sich ein angespannter Körperteil zusammenzieht, 1 in Ruhe.</summary>
+    private float Squeeze(string part)
+    {
+        var tight = _tension.Where(t => PartOf(t.Key) == part).Select(t => 1 - t.Value.Left / t.Value.All).DefaultIfEmpty(0).Max();
+        return 1 - 0.035f * Mathf.SmoothStep(0, 0.6f, tight);
+    }
+
     private Vector3 Shake(string zone, float delta)
     {
         var offset = Vector3.Zero;
-        if (_tension.TryGetValue(zone, out var left))
+        if (_tension.TryGetValue(zone, out var tension))
         {
-            offset += new Vector3(Mathf.Sin(_time * 47), Mathf.Sin(_time * 61), 0) * 0.025f;
-            if ((left -= delta) <= 0)
+            // Das Zittern wächst, kurz vor dem Ruck hält er still.
+            var left = tension.Left - delta;
+            offset += left < 0.5f ? Vector3.Zero : new Vector3(Mathf.Sin(_time * 47), Mathf.Sin(_time * 61), 0) * (0.02f + 0.022f * (1 - left / tension.All));
+            if (left <= 0)
             {
                 _tension.Remove(zone);
             }
             else
             {
-                _tension[zone] = left;
+                _tension[zone] = tension with { Left = left };
             }
         }
 
         if (_jerk.TryGetValue(zone, out var force))
         {
-            offset += new Vector3(Mathf.Sin(_time * 38) * 0.2f, Mathf.Abs(Mathf.Sin(_time * 22)) * 0.4f, 0) * force;
-            force -= delta * 1.6f;
+            // Erst der harte Ruck, dann zwei weiche Schwünge.
+            offset += force > 0.55f ? new Vector3(Mathf.Sin(_time * 38) * 0.2f, Mathf.Abs(Mathf.Sin(_time * 22)) * 0.4f, 0) * force
+                : new Vector3(0, 0.10f * Mathf.Sin((0.55f - force) / 0.55f * 2 * Mathf.Tau), 0) * (force / 0.55f);
+            force -= delta * (force > 0.55f ? 1.3f : 0.6f);
             if (force <= 0)
             {
                 _jerk.Remove(zone);

@@ -19,7 +19,10 @@ WURZEL = Path(__file__).resolve().parents[2]
 ZIEL = WURZEL / "game" / "assets" / "geraeusche"
 PROTOKOLL = WURZEL / "docs" / "ki-protokoll.csv"
 WAHL = {"seufzer": ([1], -11), "muenze": ([1, 2, 4], -17), "hacke": ([1, 3, 4], -20), "einschlag": ([2, 4], -10), "gebruell": ([2], -9),
-        "bohrer": ([2], -16), "grollen": ([3], -12), "knarren": ([1, 3, 4], -16), "griff": ([4], -11)}
+        "bohrer": ([2, 1], -16), "grollen": ([3], -12), "knarren": ([1, 3, 4], -16), "griff": ([4], -11),
+        "bohrertief": ([3], -16), "elster": ([1], -15), "muecke": ([3], -22), "donner": ([1], -9), "regen": ([2], -20), "wind": ([2], -16), "voegel": ([4], -14),
+        "singen": ([2], -15), "ilseseufzer": ([3], -11), "ilsegebruell": ([2], -9), "ormseufzer": ([3], -11), "ormgebruell": ([1], -9)}
+SCHLEIFEN = ("bohrer", "muecke", "regen", "singen")
 # Ausschnitt je Rohling in Sekunden (von, bis). Bei der Hacke kam nach einer halben Sekunde ein zweiter Schlag.
 SCHNITT = {"hacke_1": (0, 0.42), "hacke_3": (0, 0.42), "hacke_4": (0, 0.42), "knarren_1": (0.12, 0.72), "knarren_3": (0.48, 1.08), "knarren_4": (0.10, 0.72),
            "griff_4": (0.96, 1.49)}
@@ -35,7 +38,13 @@ def schneiden(name: str, ton: np.ndarray) -> np.ndarray:
     if name.startswith("grollen"):  # Schwillt an, bis der Körper zuckt.
         ton = ton * np.minimum(1, np.arange(len(ton)) / (0.85 * len(ton))).astype(np.float32)
         ton[-RATE // 10:] *= np.linspace(1, 0, RATE // 10, dtype=np.float32)
-    return schleife(ton) if name.startswith("bohrer") else ton
+    pegel = np.sqrt(np.convolve(ton ** 2, np.full(RATE // 20, 20 / RATE), "same"))
+    if name.startswith(SCHLEIFEN):
+        # Neuere Rohlinge blenden am Rand aus, das gehört nicht in die Schleife.
+        laut = np.flatnonzero(pegel > np.median(pegel) * 0.4)
+        return schleife(ton[laut[0]:laut[-1]])
+    laut = np.flatnonzero(pegel > pegel.max() * 0.004)  # Stille am Ende weg
+    return ton[:laut[-1]]
 
 
 def schleife(ton: np.ndarray) -> np.ndarray:
@@ -65,6 +74,8 @@ def main() -> None:
     for name, (fassungen, ziel_db) in WAHL.items():
         for i, fassung in enumerate(fassungen, 1):
             quelle = ordner / f"{name}_{fassung}.flac"
+            if not quelle.exists():  # Jeder Ordner enthält nur einen Teil der Geräusche.
+                continue
             roh = subprocess.run(["ffmpeg", "-v", "error", "-i", str(quelle), "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
                                  capture_output=True, check=True).stdout
             ton = schneiden(quelle.stem, np.frombuffer(roh, dtype=np.float32))

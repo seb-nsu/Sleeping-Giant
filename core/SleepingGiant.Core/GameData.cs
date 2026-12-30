@@ -13,9 +13,10 @@ namespace SleepingGiant.Core;
 /// <see cref="Haul"/> bringt so viel Gold pro Sekunde ohne Wagen ins Lager.</summary>
 /// <param name="Gather">So viel heruntergefallenes Gold sammelt sie pro Sekunde unter ihrer Zone auf und bringt es ins Lager.</param>
 /// <param name="Pulse">Schlägt einmal je Herzschlag. Bei so vielen Schlägen pro Minute gilt genau <see cref="Yield"/>. 0 heißt gleichmäßig.</param>
-/// <param name="Wedge">Hält die Hand offen, wenn sie sich schließen will, und zerbricht danach.</param>
+/// <param name="Wedge">Hält die Hand offen, wenn sie sich schließen will.</param>
+/// <param name="Holds">So oft hält ein Keil, dann zerbricht er.</param>
 public sealed record MachineDefinition(int Id, string Key, double Noise, double ZoneNoise, double Yield, double Haul, double Cost, bool Switchable,
-    double Gather = 0, double Pulse = 0, bool Wedge = false)
+    double Gather = 0, double Pulse = 0, bool Wedge = false, int Holds = 1)
 {
     /// <summary>Eine zweite in derselben Zone brächte nichts oder hätte keinen Platz.</summary>
     public bool OnePerZone => ZoneNoise < 1 || Haul > 0 || Gather > 0 || Wedge;
@@ -41,7 +42,8 @@ public sealed record DawnRule(double FromSeconds, double RestRise)
 }
 
 /// <summary>Leiser Rückzug: So lange bleibt für den Abtransport. Schläft der Riese bis zum Schluss, wächst das Lager um <see cref="Bonus"/>.</summary>
-public sealed record RetreatRule(double Seconds, double Bonus);
+/// <param name="Haste">So viel schneller fahren die Wagen dabei, denn alle packen mit an.</param>
+public sealed record RetreatRule(double Seconds, double Bonus, double Haste = 1);
 
 /// <summary>Maschinen und Wagen: Anfangsbestand, Höchstzahl oder Vergleichsausstattung für den Bot-Simulator.</summary>
 public sealed record Stock(IReadOnlyDictionary<string, int> Machines, int Carts);
@@ -79,6 +81,12 @@ public sealed record Balance(
 
     /// <summary>Feste Nächte nach dem Abspann, in der Demo keine.</summary>
     public IReadOnlyList<Challenge> Challenges { get; init; } = [];
+
+    /// <summary>Stufen der unruhigen Nächte nach dem Horn, in der Demo keine.</summary>
+    public IReadOnlyList<RestlessLevel> Restless { get; init; } = [];
+
+    /// <summary>Ausrüstungen, aus denen die Nacht des Tages wählt, in der Demo keine.</summary>
+    public IReadOnlyList<DailyKit> Daily { get; init; } = [];
 }
 
 /// <summary>
@@ -102,6 +110,9 @@ public sealed record GameData(
     IReadOnlyDictionary<string, UpgradeDefinition> Upgrades,
     Balance Balance)
 {
+    /// <summary>So viel mehr Gold löst sich, während der Riese summt.</summary>
+    public double HumYield { get; init; } = 1;
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -118,13 +129,17 @@ public sealed record GameData(
     /// <summary>Was das fertige Spiel zur Demo dazubekommt.</summary>
     private sealed record FullFile(IReadOnlyList<MachineDefinition> Machines, IReadOnlyList<ToolDefinition> Tools, IReadOnlyList<UpgradeDefinition> Upgrades,
         IReadOnlyDictionary<string, int> Limits, double Salvage, HeartstoneRule Heartstones, FinaleOffer Finale, double HeartbeatYield,
-        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants, HornRule Horn, IReadOnlyList<Challenge> Challenges);
+        IReadOnlyList<ZoneOffer> ZoneOffers, IReadOnlyDictionary<string, JsonArray> Zones, IReadOnlyList<GiantOffer> Giants, HornRule Horn, IReadOnlyList<Challenge> Challenges,
+        IReadOnlyDictionary<string, IReadOnlyList<Mood>> Moods, MagpieRule Magpie, MidgeRule Midge, StormRule Storm, IReadOnlyList<RestlessLevel> Restless, IReadOnlyList<DailyKit> Daily);
+
+    /// <summary>Unter diesem Schlüssel stehen in voll.json die Launen, die alle Riesen haben.</summary>
+    private const string EveryGiant = "alle";
 
     private sealed record PhaseGold(string Key, double Yield, double Crystals);
 
     private sealed record ZoneGold(string Key, double CartSeconds, double Crystals, IReadOnlyList<string> Traits, double LeastCrystals = 0);
 
-    private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones, IReadOnlyList<Mood> Moods);
+    private sealed record GiantGold(IReadOnlyList<PhaseGold> Phases, IReadOnlyList<ZoneGold> Zones, IReadOnlyList<Mood> Moods, double HumYield = 1);
 
     /// <summary>Datei mit allem, was es nur im fertigen Spiel gibt. In der Demo fehlt sie.</summary>
     public const string FullData = "voll.json";
@@ -164,13 +179,18 @@ public sealed record GameData(
         foreach (var upgrade in upgrades)
         {
             Check(upgrade.Hearts >= 0, $"Upgrade '{upgrade.Key}': hearts >= 0 erwartet");
-            Check(upgrade.Requires is null || data.Upgrades.ContainsKey(upgrade.Requires), $"Upgrade '{upgrade.Key}': requires unbekannt");
+            Check(upgrade.Requires is null || data.Upgrades.ContainsKey(upgrade.Requires) || upgrade.Requires == data.Balance.Horn?.Key, $"Upgrade '{upgrade.Key}': requires unbekannt");
             data.With(upgrade); // Wirft, wenn der Wert nicht bekannt ist.
         }
 
         foreach (var challenge in data.Balance.Challenges)
         {
             Check(challenge.IsValid(data), $"Herausforderung '{challenge.Key}': unbekannter Riese, Laune oder Ware, zu viel Ausrüstung oder Medaillen nicht von Gold nach Bronze geordnet");
+        }
+
+        foreach (var (kit, i) in data.Balance.Daily.Select((k, i) => (k, i)))
+        {
+            Check(kit.Medals.Keys.Order().SequenceEqual(data.Balance.Giants.Select(g => g.Key).Append(FirstGiant).Order()) && kit.Medals.Keys.All(g => kit.On(g, "tag", 0, null).IsValid(data)), $"daily: Ausrüstung {i + 1} passt nicht zu den Spieldaten");
         }
 
         Check(data.Balance.Challenges.DistinctBy(c => c.Key).Count() == data.Balance.Challenges.Count, "challenges: Schlüssel doppelt");
@@ -206,6 +226,7 @@ public sealed record GameData(
             ["twitch", "omen"] => this with { Giant = Giant with { Twitch = Giant.Twitch with { OmenSeconds = Change(Giant.Twitch.OmenSeconds) } } },
             ["turn", "omen"] => this with { Giant = Giant with { TurnOver = Giant.TurnOver is { } t ? t with { OmenSeconds = Change(t.OmenSeconds) } : null } },
             ["dream", "omen"] => this with { Giant = Giant with { Dream = Giant.Dream with { OmenSeconds = Change(Giant.Dream.OmenSeconds) } } },
+            ["look", _] => this, // Schmuck, ändert nichts an der Nacht.
             ["uses", var key] when Tools.TryGetValue(key, out var t) => WithTool(t with { PerRun = (int)Change(t.PerRun) }),
             ["seconds", var key] when Tools.TryGetValue(key, out var t) => WithTool(t with { Seconds = Change(t.Seconds) }),
             _ => throw new InvalidDataException($"Upgrade '{upgrade.Key}': unbekannter Wert '{upgrade.Stat}'"),
@@ -219,10 +240,31 @@ public sealed record GameData(
         {
             Cycle = Giant.Cycle with { Seconds = Giant.Cycle.Seconds * mood.CycleSeconds, High = Math.Max(Giant.Cycle.Low, Giant.Cycle.High * mood.CycleHigh) },
             Dream = Giant.Dream with { ChancePerSecond = Math.Min(0.9, Giant.Dream.ChancePerSecond * mood.Dreams) },
+            Pull = Giant.Pull * mood.Pull,
+            Twitch = Giant.Twitch with { RearmBelow = Giant.Twitch.RearmBelow * mood.Rearm },
+            Hum = Giant.Hum is { } hum ? hum with { ChancePerSecond = Math.Min(0.9, hum.ChancePerSecond * mood.Hums) } : null,
+            TurnOver = Giant.TurnOver is { } turn ? turn with { Chance = Math.Min(1, turn.Chance * mood.Turns), AgainSeconds = turn.AgainSeconds / mood.Turns } : null,
             Breath = Giant.Breath with { AlwaysHolds = mood.BreathHolds },
             Zones = Giant.Zones.Select(z => z with { Noise = z.Noise * mood.Noise }).ToArray(),
         },
         PhaseCrystals = PhaseCrystals.ToDictionary(p => p.Key, p => Math.Min(1, p.Value * mood.Crystals)),
+        PhaseYield = PhaseYield.ToDictionary(p => p.Key, p => p.Value * mood.Yield),
+        Balance = Balance with
+        {
+            Vein = Balance.Vein with { Yield = Balance.Vein.Yield * mood.Veins },
+            Dawn = Balance.Dawn with { FromSeconds = Balance.Dawn.FromSeconds + mood.DawnSeconds },
+            Crystals = Balance.Crystals with { RampSeconds = Balance.Crystals.RampSeconds * mood.Depth },
+        },
+    };
+
+    /// <summary>Dieselben Daten für eine unruhige Nacht: Es gibt mehr zu holen, aber jeder Schritt ist lauter.</summary>
+    public GameData With(RestlessLevel level) => this with
+    {
+        Giant = Giant with { Zones = Giant.Zones.Select(z => z with { Noise = z.Noise * level.Noise }).ToArray() },
+        PhaseYield = PhaseYield.ToDictionary(p => p.Key, p => p.Value * level.Yield),
+        // Das Gold ist reiner, nicht mehr: Wagen, Seilbahnen und Sammler schaffen deshalb im gleichen Verhältnis mehr weg.
+        Cart = Cart with { Capacity = Cart.Capacity * level.Yield },
+        Machines = Machines.ToDictionary(m => m.Key, m => m.Value with { Haul = m.Value.Haul * level.Yield, Gather = m.Value.Gather * level.Yield }),
     };
 
     /// <summary>Dieselben Daten mit genau diesen offenen Zonen.</summary>
@@ -262,7 +304,11 @@ public sealed record GameData(
                 Limits = balance.Limits with { Machines = balance.Limits.Machines.Concat(extra.Limits).ToDictionary(m => m.Key, m => m.Value) },
                 Finale = extra.Finale, Salvage = extra.Salvage, Heartstones = extra.Heartstones,
                 HeartbeatYield = extra.HeartbeatYield, ZoneOffers = [.. balance.ZoneOffers, .. extra.ZoneOffers], Giants = extra.Giants, Horn = extra.Horn, Challenges = extra.Challenges,
+                Night = balance.Night with { Magpie = extra.Magpie, Midge = extra.Midge, Storm = extra.Storm }, Restless = extra.Restless, Daily = extra.Daily,
             };
+            gold = gold with { Moods = [.. gold.Moods, .. extra.Moods.GetValueOrDefault(EveryGiant) ?? [], .. extra.Moods.GetValueOrDefault(giant.Key) ?? []] };
+            Check(extra.Restless.Zip(extra.Restless.Skip(1), (a, b) => a.Cost < b.Cost && a.Goal < b.Goal).All(ok => ok) && extra.Restless.All(l => l is { Cost: > 0, Goal: > 0, Noise: >= 1, Yield: >= 1 })
+                && extra.Restless.Select(l => l.Key).Distinct().Count() == extra.Restless.Count, "restless: steigende Preise und Ziele, noise und yield >= 1 erwartet");
             Check(extra.Horn.IsValid && extra.Giants.Any(g => g.Key == extra.Horn.Giant), "horn: bekannter Riese, Zeiten und Mengen über 0 und leaveSeconds unter seconds erwartet");
             Check(extra.Giants.All(g => g.Cost >= 0) && extra.Giants.Select(g => g.Key).Append(FirstGiant).Distinct().Count() == extra.Giants.Count + 1, "giants: cost >= 0 und keiner doppelt erwartet");
             if (extra.Giants.FirstOrDefault(g => g.Key == giant.Key) is { } other)
@@ -292,13 +338,16 @@ public sealed record GameData(
         Check(balance.Crystals is { Value: >= 1, RampSeconds: >= 0, VeinShare: >= 0 and <= 1 }, "crystals: value >= 1, rampSeconds >= 0 und veinShare von 0 bis 1 erwartet");
         Check(gold.Zones.All(z => z.Crystals >= 0), "zones: crystals >= 0 erwartet");
         Check(gold.Zones.All(z => z.LeastCrystals is >= 0 and <= 1) && balance.HeartbeatYield >= 1, "zones: leastCrystals zwischen 0 und 1 und heartbeatYield >= 1 erwartet");
-        Check(gold.Moods.All(m => m is { CycleSeconds: > 0, CycleHigh: > 0, Dreams: >= 0, Crystals: >= 0, Noise: > 0 })
+        Check(gold.Moods.All(m => m is { CycleSeconds: > 0, CycleHigh: > 0, Dreams: >= 0, Crystals: >= 0, Noise: > 0, Pull: > 0, Yield: > 0, Rearm: > 0, Veins: > 0, Depth: >= 0, Hums: >= 0, Turns: > 0 }
+            && balance.Dawn.FromSeconds + m.DawnSeconds is > 0 and var dawn && dawn < balance.RunSeconds)
             && gold.Moods.Select(m => m.Key).Distinct().Count() == gold.Moods.Count, "moods: Faktoren über 0 und keine doppelt erwartet");
         Check(balance.Night is { FromSeconds: >= 0, SpreadSeconds: >= 0, TalkAheadSeconds: > 0, Owl: { ArriveSeconds: > 0, HootEverySeconds: > 0, Hoots: > 0 }, Star: { FallSeconds: > 0, VeinSeconds: > 0 } }
             && balance.Night.SpreadSeconds < balance.Night.EverySeconds, "night: Zeiten über 0 und spreadSeconds unter everySeconds erwartet");
+        Check(balance.Night.IsValid, "magpie, midge, storm: alle drei oder keins, Zeiten und Anteile über 0 erwartet");
+        Check(gold.HumYield >= 1, "humYield >= 1 erwartet");
         Check(balance.Dawn.FromSeconds < balance.RunSeconds && balance.Dawn.RestRise >= 0, "dawn: fromSeconds vor dem Morgen und restRise >= 0 erwartet");
-        Check(balance.Retreat is { Seconds: > 0, Bonus: >= 0 }, "retreat: seconds > 0 und bonus >= 0 erwartet");
-        Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1 && m is { Haul: >= 0, Gather: >= 0, Pulse: >= 0 }), "machines: zoneNoise über 0 und höchstens 1, haul, gather und pulse >= 0 erwartet");
+        Check(balance.Retreat is { Seconds: > 0, Bonus: >= 0, Haste: >= 1 }, "retreat: seconds > 0, bonus >= 0 und haste >= 1 erwartet");
+        Check(machines.Machines.All(m => m.ZoneNoise is > 0 and <= 1 && m is { Haul: >= 0, Gather: >= 0, Pulse: >= 0, Holds: >= 1 }), "machines: zoneNoise über 0 und höchstens 1, holds >= 1, haul, gather und pulse >= 0 erwartet");
         Check(stocks.All(s => s.Carts >= 0 && s.Machines.All(m => machines.Machines.Any(d => d.Key == m.Key) && m.Value >= 0)),
             "start, limits, reference: unbekannte Maschine oder negative Anzahl");
         Check(balance.PriceGrowth >= 1, "priceGrowth muss mindestens 1 sein");
@@ -322,7 +371,7 @@ public sealed record GameData(
             machines.Cart,
             tools.ToDictionary(t => t.Key),
             upgrades.ToDictionary(u => u.Key),
-            balance);
+            balance) { HumYield = gold.HumYield };
     }
 
     private static T Read<T>(string json) =>

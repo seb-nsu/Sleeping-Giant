@@ -365,6 +365,28 @@ def horn():
     return f + [bahn([((-0.50, 0.10, 0), 0.03, 0.03), ((-0.20, 0.55, 0.05), 0.03, 0.03), ((0.24, 0.36, 0.2), 0.03, 0.03)], einfach("rot", 0.55), 5, DICHTE)]
 
 
+def vergoldet(modell):
+    """Dasselbe Modell ganz aus Gold, die Teile abwechselnd heller und dunkler."""
+    return [Flaeche(f.p, einfach("gold", 0.5 + 0.12 * (i % 4)), DICHTE) for i, f in enumerate(aus(modell))]
+
+
+def unruhe(stufe):
+    """Mondsichel, darunter je Stufe ein roter Tropfen."""
+    winkel = np.radians(np.linspace(55, 305, 40))
+    dicke = 0.04 + 0.17 * np.sin(np.linspace(0, math.pi, 40))
+    f = [ball((0.08 + 0.46 * math.cos(w), 0.20 + 0.46 * math.sin(w), 0), (d, d, d), einfach("gold", 0.75), 5, 8) for w, d in zip(winkel, dicke)]
+    return f + [ball(((i - (stufe - 1) / 2) * 0.30, -0.62, 0.1), (0.125, 0.125, 0.125), einfach("rot", 0.75)) for i in range(stufe)]
+
+
+def elster():
+    """Elster von der Seite: dunkel, weißer Bauch, langer Schwanz, Münze im Schnabel."""
+    dunkel, hell = einfach("eisen", 0.16), einfach("wolle", 0.95)
+    return [ball((0, 0, 0), (0.42, 0.30, 0.28), dunkel), ball((-0.05, -0.10, 0.12), (0.30, 0.20, 0.22), hell), ball((-0.38, 0.28, 0.02), (0.21, 0.20, 0.19), dunkel),
+            bahn([((-0.54, 0.28, 0.02), 0.07, 0.07), ((-0.78, 0.22, 0.02), 0.02, 0.02)], einfach("eisen", 0.45), 6, DICHTE), ball((-0.84, 0.16, 0.05), (0.13, 0.13, 0.05), einfach("gold", 0.85)),
+            bahn([((0.30, 0.06, 0), 0.13, 0.07), ((0.88, 0.40, 0), 0.05, 0.04)], dunkel, 7, DICHTE), bahn([((-0.10, 0.12, 0.24), 0.05, 0.14), ((0.42, 0.10, 0.20), 0.03, 0.05)], einfach("eisen", 0.4), 6, DICHTE),
+            ball((-0.45, 0.33, 0.19), (0.045, 0.045, 0.03), hell, 4, 6), zylinder((-0.04, -0.26, 0), (-0.04, -0.52, 0), 0.03, einfach("eisen", 0.5), 5), zylinder((0.10, -0.26, 0), (0.10, -0.52, 0), 0.03, einfach("eisen", 0.5), 5)]
+
+
 def medaille(reihe):
     """Runde Medaille mit Stern am roten Band."""
     f = [zylinder((0, -0.22, -0.07), (0, -0.22, 0.07), 0.48, einfach(reihe, 0.45), 18), ring(0.44, 0.06, einfach(reihe, 0.75), (0, -0.22, 0.08), 20)]
@@ -419,6 +441,8 @@ SYMBOLE = {
     "atemtakt_raeder": (atemtakt_raeder, (4, -20, 0)), "doppelseil": (doppelseil, (6, -26, 0)), "sammelkorb": (sammelkorb, (24, -14, 0)), "fangtuch": (fangtuch, (24, -16, 0)), "hebewerk": (hebewerk, (4, -18, 0)),
     "herzsteinsuche": (herzsteinsuche, (0, -8, 0)), "daunen": (daunen, (10, -14, -8)), "starker_sud": (starker_sud, (20, 0, 0)), "federbuendel": (federbuendel, (0, -8, 0)), "laternen": (laternen, (6, 0, 4)),
     "horn": (horn, (14, -10, 0)), "kissen": (kissen, (28, -24, 0)), "wachposten": (wachposten, (4, -16, 0)), "vorhaenge": (vorhaenge, (0, 0, 0)), "traumfaenger": (traumfaenger, (0, -10, 0)),
+    "goldene_wagen": (lambda: vergoldet(m.wagen()), (22, -30, 0)), "goldene_bohrer": (lambda: vergoldet(m.bohrer()), (12, -30, 0)), "goldenes_lager": (lambda: vergoldet(m.lager()), (16, -28, 0)),
+    "elster": (elster, (6, -14, 0)), **{f"unruhe_{i}": (lambda i=i: unruhe(i), (0, -10, 0)) for i in range(1, 6)},
     "medaille_gold": (lambda: medaille("gold"), (0, 0, 0)), "medaille_silber": (lambda: medaille("eisen"), (0, 0, 0)), "medaille_bronze": (lambda: medaille("bart"), (0, 0, 0)),
     "gold": (lambda: aus(m.haufen()), (20, 0, 0)), "rueckzug": (rueckzug, (6, 0, 8)),
 }

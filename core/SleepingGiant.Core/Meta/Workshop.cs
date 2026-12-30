@@ -20,6 +20,9 @@ public sealed record UpgradeDefinition(
 /// <param name="Horn">Das Horn ist gekauft. Fehlt wie die beiden nächsten in älteren Spielständen.</param>
 /// <param name="Won">Der Abspann war zu sehen.</param>
 /// <param name="Flight">Schnellste geschaffte Flucht in Sekunden, 0 ohne.</param>
+/// <param name="Restless">So viele Stufen der unruhigen Nächte sind gekauft. Fehlt wie alles Weitere in älteren Spielständen.</param>
+/// <param name="Level">Stufe der nächsten Nacht, 0 ist eine gewöhnliche.</param>
+/// <param name="Trophies">So viele Stufen sind geschafft, immer der Reihe nach.</param>
 public sealed record Profile(
     int Version,
     double Gold,
@@ -39,7 +42,11 @@ public sealed record Profile(
     string Giant = GameData.FirstGiant,
     bool Horn = false,
     bool Won = false,
-    double Flight = 0)
+    double Flight = 0,
+    int Restless = 0,
+    int Level = 0,
+    int Trophies = 0,
+    Stats? Stats = null)
 {
     /// <summary>Alle Riesen, auf denen er schon abbauen darf.</summary>
     public IEnumerable<string> OpenGiants() => (Giants ?? []).Prepend(GameData.FirstGiant);
@@ -114,6 +121,22 @@ public enum Offer
 /// <param name="all">Alle Riesen nach Schlüssel. Fehlt es, gibt es nur den ersten.</param>
 public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData>? all = null)
 {
+    /// <summary>Laune der nächsten Nacht auf dem gewählten Riesen, null ohne. Hat nur ein anderer Riese diese Laune, gilt hier die eigene, die letzte in der Liste.</summary>
+    public Mood? MoodTonight(Profile profile)
+    {
+        var moods = Tonight(profile).Moods;
+        // Eine Laune, die es gar nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
+        return moods.FirstOrDefault(m => m.Key == profile.Mood)
+            ?? (profile.Mood is { } other && all is not null && all.Values.Any(g => g.Moods.Any(m => m.Key == other)) ? moods[^1] : null);
+    }
+
+    /// <summary>Stufe der nächsten Nacht, null in einer gewöhnlichen.</summary>
+    public RestlessLevel? LevelTonight(Profile profile) => profile.Level > 0 && profile.Level <= Math.Min(profile.Restless, data.Balance.Restless.Count) ? data.Balance.Restless[profile.Level - 1] : null;
+
+    /// <summary>Wählt die Stufe der nächsten Nacht. Sie muss gekauft sein.</summary>
+    public static Profile Choose(Profile profile, int level) =>
+        level >= 0 && level <= profile.Restless ? profile with { Level = level } : throw new InvalidOperationException($"Stufe {level} ist noch nicht gekauft.");
+
     /// <summary>Spieldaten des Riesen für die nächste Nacht.</summary>
     public GameData Tonight(Profile profile) => profile.OpenGiants().Contains(profile.Giant) && all?.GetValueOrDefault(profile.Giant) is { } giant ? giant : data;
 
@@ -138,6 +161,7 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
 
         return key == data.Balance.Finale.Key ? data.Balance.Finale.Cost
             : key == data.Balance.Horn?.Key ? data.Balance.Horn.Cost
+            : Level(key) is var level and >= 0 ? data.Balance.Restless[level].Cost
             : data.Tools.TryGetValue(key, out var tool) ? tool.Cost
             : Zone(key) is { } zone ? zone.Cost
             : Giant(key) is { } giant ? giant.Cost
@@ -147,7 +171,7 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
     /// <summary>So viele Herzsteine kostet es zusätzlich zum Gold.</summary>
     public int Hearts(string key) => key == data.Balance.Finale.Key ? data.Balance.Finale.Hearts : key == data.Balance.Horn?.Key ? data.Balance.Horn.Hearts : data.Upgrades.TryGetValue(key, out var upgrade) ? upgrade.Hearts : 0;
 
-    /// <summary>Was man vorher haben muss: ein anderes Upgrade, für das Horn den Weg zu seinem Riesen.</summary>
+    /// <summary>Was man vorher haben muss: ein anderes Upgrade, für das Horn den Weg zu seinem Riesen. Bei den unruhigen Nächten entscheidet <see cref="Check"/>.</summary>
     public string? Requires(string key) => key == data.Balance.Horn?.Key ? data.Balance.Horn.Giant : data.Upgrades.GetValueOrDefault(key)?.Requires;
 
     public Offer Check(Profile profile, string key)
@@ -157,13 +181,17 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
             : data.Machines.ContainsKey(key) ? Count(profile, key) >= limits.Machines.GetValueOrDefault(key)
             : key == data.Balance.Finale.Key ? profile.Climbed
             : key == data.Balance.Horn?.Key ? profile.Horn
+            : Level(key) is var level and >= 0 ? profile.Restless > level
             : profile.Tools.Contains(key) || profile.Zones.Contains(key) || profile.OpenGiants().Contains(key) || profile.Upgrades.Contains(key);
         if (full)
         {
             return Offer.Owned;
         }
 
-        if (Requires(key) is { } needed && !profile.Upgrades.Contains(needed) && !profile.OpenGiants().Contains(needed))
+        var missing = Level(key) is var next and >= 0
+            ? !profile.Won || profile.Trophies < next // Erst die Stufe davor schaffen.
+            : Requires(key) is { } needed && !profile.Upgrades.Contains(needed) && !profile.OpenGiants().Contains(needed) && !(needed == data.Balance.Horn?.Key && profile.Horn);
+        if (missing)
         {
             return Offer.Locked;
         }
@@ -194,6 +222,11 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
             return paid with { Horn = true };
         }
 
+        if (Level(key) is var level and >= 0)
+        {
+            return paid with { Restless = level + 1, Level = level + 1 };
+        }
+
         if (data.Machines.ContainsKey(key))
         {
             return paid with { Machines = new Dictionary<string, int>(paid.Machines) { [key] = Count(paid, key) + 1 } };
@@ -207,12 +240,19 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
     }
 
     /// <summary>Spielstand nach einer Nacht: Gold gutgeschrieben und die Laune der nächsten Nacht gewürfelt.</summary>
-    public Profile AfterNight(Profile profile, RunResult result, ulong seed) => WithNextMood(profile.WithResult(result), seed);
+    public Profile AfterNight(Profile profile, RunResult result, ulong seed, NightTally? night = null)
+    {
+        var won = Reaches(profile, result);
+        return WithNextMood(profile.WithResult(result) with { Stats = (profile.Stats ?? new Stats()).With(result, night ?? new NightTally()), Trophies = won ? Math.Max(profile.Trophies, profile.Level) : profile.Trophies }, seed);
+    }
+
+    /// <summary>Ob diese Nacht das Ziel ihrer Stufe geschafft hat. Das Horn zählt nicht, dort geht es um etwas anderes.</summary>
+    public bool Reaches(Profile profile, RunResult result) => LevelTonight(profile) is { } level && result.Reason != EndReason.Horn && result.Secured >= level.Goal;
 
     /// <summary>Würfelt die Laune der nächsten Nacht, nie zweimal dieselbe. Die ersten zwei Nächte haben keine, damit man den Riesen erst kennenlernt.</summary>
     public Profile WithNextMood(Profile profile, ulong seed)
     {
-        var moods = data.Moods.Where(m => m.Key != profile.Mood).ToArray();
+        var moods = Tonight(profile).Moods.Where(m => m.Key != profile.Mood).ToArray();
         return profile with { Mood = profile.Runs < 2 || moods.Length == 0 ? null : moods[(int)(StableHash.Unit(seed, profile.Runs, "mood") * moods.Length)].Key };
     }
 
@@ -220,14 +260,16 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
     public RunEngine Prepare(Profile profile)
     {
         var bought = profile.Upgrades.Aggregate(Tonight(profile).WithZones(OpenZones(profile)), (d, key) => d.With(data.Upgrades[key]));
-        // Eine Laune, die es nicht mehr gibt, zählt nicht. Der Spielstand soll daran nicht scheitern.
-        var mood = Tonight(profile).Moods.FirstOrDefault(m => m.Key == profile.Mood);
-        return new RunEngine(mood is null ? bought : bought.With(mood), new Loadout(profile.Machines, profile.Carts, profile.Tools, profile.Horn));
+        bought = LevelTonight(profile) is { } level ? bought.With(level) : bought;
+        return new RunEngine(MoodTonight(profile) is { } mood ? bought.With(mood) : bought, new Loadout(profile.Machines, profile.Carts, profile.Tools, profile.Horn));
     }
 
     /// <summary>Zonen vom Anfang, gekaufte und nach dem Kletterseil die, zu der es führt.</summary>
     public IReadOnlyList<string> OpenZones(Profile profile) =>
         [.. Tonight(profile).Balance.Zones, .. profile.Zones, .. profile.Climbed && Tonight(profile).Balance.Finale.Zone is { } top ? [top] : Array.Empty<string>()];
+
+    /// <summary>Nummer der Stufe ab 0, unter 0 für alles andere.</summary>
+    private int Level(string key) => data.Balance.Restless.Select((l, i) => (l, i)).Where(l => l.l.Key == key).Select(l => l.i).DefaultIfEmpty(-1).First();
 
     private ZoneOffer? Zone(string key) => data.Balance.ZoneOffers.FirstOrDefault(z => z.Key == key);
 

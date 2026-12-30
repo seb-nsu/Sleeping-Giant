@@ -66,5 +66,8 @@ public static class Pad
         return 0;
     }
 
+    /// <summary>Der Knopf dieser Aktion ist gedrückt.</summary>
+    public static bool Holds(string action) => Keys.PadOf(action) is { } button && Holds(button);
+
     public static bool Holds(JoyButton button) => Active && Input.IsJoyButtonPressed(_device, button);
 }

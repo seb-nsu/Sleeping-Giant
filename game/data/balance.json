@@ -6,7 +6,7 @@
   "handYield": 1,
   "firstRun": { "fromSeconds": 120, "toSeconds": 240, "restRise": 120 },
   "dawn": { "fromSeconds": 480, "restRise": 40 },
-  "retreat": { "seconds": 30, "bonus": 0.2 },
+  "retreat": { "seconds": 30, "bonus": 0.2, "haste": 1.4 },
   "crystals": { "value": 5, "rampSeconds": 360, "veinShare": 0.6 },
   "night": {
     "fromSeconds": 75, "everySeconds": 120, "spreadSeconds": 80,

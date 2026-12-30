@@ -237,7 +237,7 @@ public class GiantTests
     public void TurnOver_ComesAfterItsOmen_OncePerDream()
     {
         var orm = Giants.Load("orm");
-        var def = orm with { Dream = orm.Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, 70, 70), TwitchAt = [], TurnOver = orm.TurnOver! with { Chance = 1 } };
+        var def = orm with { Dream = orm.Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, 70, 70), TwitchAt = [], TurnOver = orm.TurnOver! with { Chance = 1, AgainSeconds = 0 } };
         var start = SleepState.Initial(def) with { Unrest = 60, PhaseKey = "unruhig" };
         var steps = Giants.Run(def, _ => 0, 1, 3000, start);
 
@@ -246,6 +246,45 @@ public class GiantTests
         var turned = Assert.Single(events.OfType<TurnedOver>());
         Assert.Equal((omen.Tick + SimTime.ToTicks(orm.TurnOver!.OmenSeconds), true, false), (turned.Tick, turned.Turned, turned.Soft));
         Assert.True(steps[^1].State.Turn.Turned);
+    }
+
+    /// <summary>Bleibt er lange im selben Traum, dreht er sich nach der Wartezeit noch einmal.</summary>
+    [Fact]
+    public void TurnOver_InALongDream_HappensAgainAfterTheWait()
+    {
+        var orm = Giants.Load("orm");
+        var def = orm with { Dream = orm.Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, 70, 70), TwitchAt = [], TurnOver = orm.TurnOver! with { Chance = 1, AgainSeconds = 100 } };
+        var steps = Giants.Run(def, _ => 0, 1, 2500, SleepState.Initial(def) with { Unrest = 70, PhaseKey = "traum" });
+        var turns = steps.SelectMany(s => s.Events).OfType<TurnedOver>().ToArray();
+        Assert.Equal([true, false, true], turns.Select(t => t.Turned));
+        Assert.All(turns.Zip(turns.Skip(1)), t => Assert.Equal(1000, t.Second.Tick - t.First.Tick));
+    }
+
+    private static GiantDefinition Singer(double rest) => Giants.Load("ilse") with
+    {
+        Dream = Giants.Load("ilse").Dream with { ChancePerSecond = 0 }, Cycle = new Cycle(120, rest, rest), TwitchAt = [], Hum = new HumRule(65, 0.9, 20, 30),
+    };
+
+    [Fact]
+    public void Hum_LastsItsTime_ThenPauses()
+    {
+        var def = Singer(20);
+        var steps = Giants.Run(def, _ => 0, 1, 1500, SleepState.Initial(def));
+        var events = steps.SelectMany(s => s.Events).ToArray();
+        var (starts, ends) = (events.OfType<HumStarted>().ToArray(), events.OfType<HumEnded>().ToArray());
+        Assert.True(starts.Length >= 2);
+        Assert.Equal((starts[0].Tick + 200, false), (ends[0].Tick, ends[0].Disturbed));
+        Assert.True(starts[1].Tick >= ends[0].Tick + 300);
+    }
+
+    /// <summary>Im Traum summt sie nicht, und wird es dabei zu laut, bricht das Lied ab.</summary>
+    [Fact]
+    public void Hum_StopsWhenItGetsLoud_AndNeverStartsInADream()
+    {
+        var def = Singer(75);
+        var events = Giants.Run(def, _ => 0, 1, 1500, SleepState.Initial(def) with { Unrest = 50, PhaseKey = "unruhig" }).SelectMany(s => s.Events).ToArray();
+        Assert.Single(events.OfType<HumStarted>());
+        Assert.True(Assert.Single(events.OfType<HumEnded>()).Disturbed);
     }
 
     [Fact]

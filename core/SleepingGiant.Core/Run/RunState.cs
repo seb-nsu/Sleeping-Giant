@@ -70,6 +70,16 @@ public sealed record RunState(
     Chamber? Chamber,
     RunResult? Result)
 {
+    /// <summary>Elster, Mücke und Gewitter gibt es nur im fertigen Spiel.</summary>
+    public Magpie? Magpie { get; init; }
+
+    public Midge? Midge { get; init; }
+
+    public Storm? Storm { get; init; }
+
+    /// <summary>Es regnet gerade, Lärm fällt weniger auf.</summary>
+    public bool Rains => Storm is { } storm && Tick > storm.ThunderTick;
+
     /// <summary>Zone, in der man gerade etwas aufstellen kann.</summary>
     public bool IsOpen(string zone) => Unsecured.ContainsKey(zone) && !Hidden.Contains(zone);
 

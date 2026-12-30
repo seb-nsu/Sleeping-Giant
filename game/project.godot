@@ -11,14 +11,10 @@ config_version=5
 [application]
 
 config/name="Sleeping Giant"
-config/version="0.4.0"
+config/version="0.5.0"
 run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.png"
-
-[autoload]
-
-_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 
@@ -39,10 +35,11 @@ enabled=PackedStringArray("res://addons/AsepriteWizard/plugin.cfg", "res://addon
 
 locale/translations=PackedStringArray("res://locale/texts.de.translation", "res://locale/texts.en.translation")
 
-[physics]
-
-3d/physics_engine="Jolt Physics"
-
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+
+[spiel]
+
+adressen/wunschliste=""
+adressen/rueckmeldung=""

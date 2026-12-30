@@ -1,6 +1,6 @@
-# Steam-Seite: Entwurf (23.12.2026)
+# Steam-Seite: Entwurf (23.12.2026, Texte vom 30.12.2026)
 
-Entwurf von Claude. Titel und Endfassung entscheidet Sebastian. Beschrieben ist nur, was im Spiel schon geht.
+Entwurf von Claude. Titel und Endfassung entscheidet Sebastian. Beschrieben ist nur, was im Spiel schon geht: zuerst die Vollversion, die Demo hat davon Brom mit vier Zonen.
 
 ## Titel (E-01)
 
@@ -32,10 +32,19 @@ Brom is bigger than your screen. You learn how he sleeps by watching and listeni
 Restless sleep makes every machine dig faster. Ring the bell to stir him on purpose, or wind up the music box to calm him down.
 
 **Only gold in storage counts**
-Carts need time for every trip. When he wakes, you have twelve seconds to decide which cart goes out once more.
+Carts need time for every trip. When he wakes, you have only seconds to decide which cart goes out once more.
 
 **Every run builds the next**
 Buy pickaxes, drills, dampers, carts and ropeways, open new parts of his body, and learn to sense his twitches earlier.
+
+**Three giants, three kinds of sleep**
+Brom twitches. Ilse hums in her sleep and hears you less while she does. Orm turns over and takes your mine with him.
+
+**The night has guests**
+Chase off the magpie before it steals your gold and the midge before it bites. Use the rain after the thunder: it drowns out your drills.
+
+**After the horn**
+Five levels of restless nights, six challenges with medals and a new night of the day, every day.
 
 ### Deutsch
 
@@ -46,10 +55,19 @@ Brom ist größer als dein Bildschirm. Wie er schläft, siehst und hörst du: De
 Unruhiger Schlaf lässt jede Maschine schneller graben. Weck ihn mit der Glocke ein Stück weit auf oder beruhige ihn mit der Spieluhr.
 
 **Nur Gold im Lager zählt**
-Wagen brauchen Zeit für jeden Weg. Wacht er auf, bleiben dir zwölf Sekunden für die Entscheidung, welcher Wagen noch einmal losfährt.
+Wagen brauchen Zeit für jeden Weg. Wacht er auf, bleiben dir nur Sekunden für die Entscheidung, welcher Wagen noch einmal losfährt.
 
 **Jeder Lauf baut den nächsten**
 Kaufe Hacken, Bohrer, Dämpfer, Wagen und Seilbahnen, öffne neue Stellen auf seinem Körper und lerne, sein Zucken früher zu spüren.
+
+**Drei Riesen, dreimal anderer Schlaf**
+Brom zuckt. Ilse summt im Schlaf und hört dich solange schlechter. Orm dreht sich um und nimmt deine Mine mit.
+
+**Die Nacht hat Gäste**
+Verscheuch die Elster, bevor sie dein Gold stiehlt, und die Mücke, bevor sie sticht. Nutz den Regen nach dem Donner, er übertönt deine Bohrer.
+
+**Nach dem Horn**
+Fünf Stufen unruhiger Nächte, sechs Herausforderungen mit Medaillen und jeden Tag eine neue Nacht des Tages.
 
 ## Angaben
 
@@ -64,6 +82,11 @@ Kaufe Hacken, Bohrer, Dämpfer, Wagen und Seilbahnen, öffne neue Stellen auf se
 Rohschnitt, 16 Sekunden, liegt unter `assets/sleeping-giant/referenzen/trailer-2026-12-23/rohschnitt-1.mp4` (außerhalb des Repos):
 Betrieb auf Brom, die Hand geht hoch, das Auge öffnet sich, er steht auf. Aufgenommen mit `--write-movie` und `--ohne-leiste`
 in 720p und hochgerechnet. Für die Endfassung in voller Auflösung neu aufnehmen.
+
+## Vorbereitet, aber leer
+
+- Wunschliste und Rückmeldung: Trägt man in `game/project.godot` unter `[spiel]` die Adressen `adressen/wunschliste` und `adressen/rueckmeldung` ein, erscheinen dafür Knöpfe im Titelmenü. Ohne Adresse gibt es keinen Knopf.
+- Erfolge: 18 Schlüssel in `core/SleepingGiant.Core/Meta/Stats.cs` (`Achievement.All`), sie passen als API-Namen für Steam. Gemeldet wird noch nichts, dafür braucht es die App-ID.
 
 ## Offen
 

@@ -78,7 +78,7 @@ public abstract partial class Spieltest : Node
         string line = $"SPIELTEST {TestName} {(ok ? "OK" : "FEHLER")}: {text}";
         if (ok) GD.Print(line);
         else GD.PrintErr(line);
-        GetTree().Quit(ok ? 0 : 1);
+        SleepingGiant.Music.Quit(this, ok ? 0 : 1); // Hält erst den Ton an, sonst meldet Godot belegte Ressourcen als Fehler.
     }
 }
 

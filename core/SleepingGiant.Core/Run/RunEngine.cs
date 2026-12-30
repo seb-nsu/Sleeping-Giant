@@ -109,6 +109,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private int _securedHearts = state.SecuredHearts;
         private Owl? _owl = state.Owl;
         private FallingStar? _star = state.Star;
+        private Magpie? _magpie = state.Magpie;
+        private Midge? _midge = state.Midge;
+        private Storm? _storm = state.Storm;
         private long _dawnDelay = state.DawnDelay;
         private Evacuation? _evacuation = state.Evacuation;
         private Chamber? _chamber = state.Chamber;
@@ -128,6 +131,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 SendCart c => Send(c),
                 UseTool c => Use(c),
                 ShooOwl => TryShoo(),
+                ShooMagpie => LeaveMagpie(true),
+                ShooMidge => LeaveMidge(false),
                 Retreat => TryRetreat(),
                 BlowHorn => Blow(),
                 _ => false,
@@ -237,9 +242,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                     return false;
                 }
 
-                var omen = new Omen(OmenKind.Twitch, _tick + SimTime.ToTicks(tool.TwitchSeconds), tickled);
-                _giant = _giant with { Omens = [.. _giant.Omens, omen] };
-                _events.Add(new GiantDid(_tick, new OmenStarted(_tick, omen)));
+                Tickle(tickled, tool.TwitchSeconds);
             }
 
             if (tool.Turns)
@@ -294,9 +297,13 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             if (_evacuation is not null)
             {
                 TryShoo();
-                _star = null;
+                LeaveMagpie(true);
+                LeaveMidge(false);
+                (_star, _storm) = (null, null);
                 return;
             }
+
+            AdvanceGuests();
 
             if (_owl is { } owl && _tick >= owl.NextTick)
             {
@@ -333,7 +340,90 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 case NightEventKind.Talk:
                     _events.Add(new SleepTalk(_tick, RestAt(_tick + SimTime.ToTicks(rule.TalkAheadSeconds)) > RestAt(_tick)));
                     break;
+                case NightEventKind.Magpie when rule.Magpie is { } r:
+                    var lands = _tick + SimTime.ToTicks(r.ArriveSeconds);
+                    _magpie = new Magpie(zone, lands, lands + SimTime.ToTicks(StableHash.Range(state.Seed, _tick, "magpie.stay", r.LeastSeconds, r.MostSeconds)), 0);
+                    _events.Add(new MagpieCame(_tick, zone));
+                    break;
+                case NightEventKind.Midge when rule.Midge is { } r:
+                    _midge = new Midge(zone, _tick + SimTime.ToTicks(r.ArriveSeconds), _tick + SimTime.ToTicks(r.ArriveSeconds + r.BiteSeconds));
+                    _events.Add(new MidgeCame(_tick, zone));
+                    break;
+                case NightEventKind.Storm when rule.Storm is { } r:
+                    _storm = new Storm(_tick + SimTime.ToTicks(r.WarnSeconds), _tick + SimTime.ToTicks(r.WarnSeconds + r.RainSeconds));
+                    _events.Add(new StormCame(_tick, _storm.ThunderTick));
+                    break;
             }
+        }
+
+        /// <summary>Elster, Mücke und Gewitter, die schon da sind.</summary>
+        private void AdvanceGuests()
+        {
+            if (_magpie is { } bird && _tick >= bird.LeavesTick)
+            {
+                LeaveMagpie(false);
+            }
+
+            if (_midge is { } midge && _tick >= midge.BitesTick)
+            {
+                LeaveMidge(true);
+            }
+
+            if (_storm is { } storm)
+            {
+                if (_tick == storm.ThunderTick)
+                {
+                    _effects.Add(new ToolEffect("donner", _data.Balance.Night.Storm!.Unrest / SimTime.TicksPerSecond, SimTime.TicksPerSecond));
+                    _events.Add(new Thundered(_tick));
+                }
+                else if (_tick >= storm.EndTick)
+                {
+                    _storm = null;
+                    _events.Add(new StormPassed(_tick));
+                }
+            }
+        }
+
+        /// <summary>Wer sie verscheucht, bekommt ihre Beute und ein paar Fundstücke dazu. Sonst ist alles weg.</summary>
+        private bool LeaveMagpie(bool shooed)
+        {
+            if (_magpie is not { } bird)
+            {
+                return false;
+            }
+
+            var dropped = shooed ? bird.Loot * _data.Balance.Night.Magpie!.Return : 0;
+            var zone = IsOpen(bird.ZoneKey) ? bird.ZoneKey : _data.Giant.OnTop(_giant.Turn.Turned);
+            _unsecured[zone] += dropped;
+            _dropped += shooed ? 0 : bird.Loot;
+            _events.Add(new MagpieLeft(_tick, bird.ZoneKey, dropped, shooed ? 0 : bird.Loot));
+            _magpie = null;
+            return true;
+        }
+
+        private bool LeaveMidge(bool bites)
+        {
+            if (_midge is not { } midge)
+            {
+                return false;
+            }
+
+            _midge = null;
+            _events.Add(new MidgeLeft(_tick, midge.ZoneKey, bites));
+            if (bites && IsOpen(midge.ZoneKey))
+            {
+                Tickle(midge.ZoneKey, _data.Giant.Twitch.OmenSeconds);
+            }
+
+            return true;
+        }
+
+        /// <summary>Kündigt ein Zucken an, das nicht von der Unruhe kommt.</summary>
+        private void Tickle(string zone, double seconds)
+        {
+            var omen = new Omen(OmenKind.Twitch, _tick + SimTime.ToTicks(seconds), zone);
+            _giant = _giant with { Omens = [.. _giant.Omens, omen] };
+            _events.Add(new GiantDid(_tick, new OmenStarted(_tick, omen)));
         }
 
         private void Reveal(string zone, double seconds, bool crystal)
@@ -380,7 +470,7 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Roll(false, true);
             }
 
-            _giant = _giant with { Omens = [], Turn = TurnState.Start, Hand = HandState.Open };
+            _giant = _giant with { Omens = [], Turn = TurnState.Start, Hand = HandState.Open, Hum = HumState.Silent };
             _effects.Clear();
             _veins.Clear();
             _chamber = new Chamber(_tick, 0, null, false, 0);
@@ -436,7 +526,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             }
 
             var worked = new Dictionary<string, double>();
-            var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds;
+            // Solange sie summt, löst sich das Gold leichter.
+            var factor = _data.PhaseYield[_giant.PhaseKey] * SimTime.StepSeconds * (_giant.Hum.IsHumming ? _data.HumYield : 1);
             var share = _data.PhaseCrystals[_giant.PhaseKey] * _data.Balance.Crystals.DepthAt(_tick);
             // Eingeklemmte Maschinen stehen still und machen keinen Lärm.
             foreach (var machine in _machines.Where(m => m.On && _data.Machines[m.Key].Yield > 0 && !IsClosed(m.ZoneKey)))
@@ -460,6 +551,14 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 if (_veins.Any(v => v.ZoneKey == zone && v.IsCrystal))
                 {
                     here = Math.Max(here, _data.Balance.Crystals.VeinShare);
+                }
+
+                if (_magpie is { } bird && _tick >= bird.LandsTick)
+                {
+                    // Sie nimmt überall etwas mit, Kristalle zu ihrem Wert.
+                    var taken = amount * _data.Balance.Night.Magpie!.Share;
+                    _magpie = bird with { Loot = bird.Loot + taken * (1 - here + here * _data.Balance.Crystals.Value) };
+                    amount -= taken;
                 }
 
                 _crystals[zone] += amount * here;
@@ -600,7 +699,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
         private Cart Leg(Cart cart, CartPhase phase, string zone)
         {
             // Atemtakt: Wer losfährt, während der Riese ausatmet, ist auf diesem Weg schneller.
-            var speed = _giant.IsExhaling && _data.BreathZones.Contains(zone) ? _data.Balance.ExhaleSpeed : 1;
+            // Beim leisen Rückzug packen alle mit an.
+            var speed = (_giant.IsExhaling && _data.BreathZones.Contains(zone) ? _data.Balance.ExhaleSpeed : 1) * (_evacuation is { Reason: EndReason.Retreat } ? _data.Balance.Retreat.Haste : 1);
             return cart with
             {
                 Phase = phase,
@@ -620,7 +720,8 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 return;
             }
 
-            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)), RestOffsetAt(_tick) + _effects.Sum(e => e.Rest), _effects.Sum(e => e.PerTick));
+            var cover = _storm is { } storm && _tick > storm.ThunderTick ? _data.Balance.Night.Storm!.Noise : 1;
+            var input = new GiantInput(ZoneAmplifier.Total(_data.Giant, _noise.Select(Damped)) * cover, RestOffsetAt(_tick) + _effects.Sum(e => e.Rest), _effects.Sum(e => e.PerTick));
             var running = _effects.Where(e => e.TicksLeft > 1).Select(e => e with { TicksLeft = e.TicksLeft - 1 }).ToArray();
             _effects.Clear();
             _effects.AddRange(running);
@@ -713,8 +814,12 @@ public sealed class RunEngine(GameData data, Loadout loadout)
             var index = _machines.FindIndex(m => m.On && m.ZoneKey == zone && _data.Machines[m.Key].Wedge);
             if (index >= 0)
             {
-                _machines[index] = _machines[index] with { On = false };
-                _events.Add(new WedgeBroke(_tick, _machines[index].Id));
+                var held = _machines[index].Held + 1;
+                _machines[index] = _machines[index] with { On = held < _data.Machines[_machines[index].Key].Holds, Held = held };
+                if (!_machines[index].On)
+                {
+                    _events.Add(new WedgeBroke(_tick, _machines[index].Id));
+                }
             }
         }
 
@@ -834,6 +939,9 @@ public sealed class RunEngine(GameData data, Loadout loadout)
                 Hidden = _chamber is null ? engine.Hidden(_giant.Turn.Turned) : [.. _unsecured.Keys.Where(z => z != Chamber.Zone)],
                 Owl = _owl,
                 Star = _star,
+                Magpie = _magpie,
+                Midge = _midge,
+                Storm = _storm,
                 DawnDelay = _dawnDelay,
                 Evacuation = _evacuation,
                 Chamber = _chamber,

@@ -52,7 +52,7 @@ public class FullGameTests
         Assert.Equal((5, 2, 10), (demo.Machines.Count + 1, demo.Tools.Count, demo.Upgrades.Count));
         Assert.Null(demo.Balance.Heartstones);
         Assert.Equal((0, 0), (demo.Balance.Salvage, demo.Balance.Finale.Hearts));
-        Assert.Equal((8, 5, 31), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
+        Assert.Equal((8, 5, 34), (Data.Machines.Count + 1, Data.Tools.Count, Data.Upgrades.Count));
         Assert.NotEqual(GameData.Hash(RunEngineTests.Read, false), GameData.Hash(RunEngineTests.Read, true));
     }
 
@@ -112,6 +112,8 @@ public class FullGameTests
     public void Wedge_KeepsTheHandOpenOnceAndIsBrokenAfterwards()
     {
         var engine = Calm(70);
+        var once = new Dictionary<string, MachineDefinition>(engine.Data.Machines) { ["klemmkeil"] = engine.Data.Machines["klemmkeil"] with { Holds = 1 } };
+        engine = new RunEngine(engine.Data with { Machines = once }, engine.Loadout);
         var closed = false;
         var (state, events) = Play(engine, At(engine, 60), 1000, s =>
         {

@@ -232,11 +232,14 @@ public partial class GiantRig : Node3D
     }
 
     /// <summary>Staub, wo etwas Schweres auf den Boden trifft.</summary>
-    public void Dust(Vector3 place, float force)
+    public void Dust(Vector3 place, float force) => AddChild(Cloud(place, force));
+
+    /// <summary>Eine Staubwolke, die sich von selbst wieder löscht.</summary>
+    internal static CpuParticles3D Cloud(Vector3 place, float force)
     {
         var dust = new CpuParticles3D
         {
-            Position = place, OneShot = true, Explosiveness = 0.9f, Amount = (int)(22 * force) + 8, Lifetime = 1.5,
+            Position = place, Emitting = true, OneShot = true, Explosiveness = 0.9f, Amount = (int)(22 * force) + 8, Lifetime = 1.5,
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(0.8f, 0.05f, 0.5f) * (0.5f + force),
             Direction = Vector3.Up, Spread = 82, Gravity = new Vector3(0, -0.5f, 0), InitialVelocityMin = 0.8f * force, InitialVelocityMax = 2.6f * force, DampingMin = 1, DampingMax = 2,
             ScaleAmountMin = 0.6f, ScaleAmountMax = 1.5f, ScaleAmountCurve = Scenery.Swell(),
@@ -249,9 +252,8 @@ public partial class GiantRig : Node3D
                 },
             },
         };
-        AddChild(dust);
-        dust.Emitting = true;
         dust.Finished += dust.QueueFree;
+        return dust;
     }
 
     /// <summary>Erde und Moos, die von ihm herabrieseln.</summary>

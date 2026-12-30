@@ -24,7 +24,8 @@ public sealed record GiantDefinition(
     BreathRule Breath,
     HandCloseRule? HandClose,
     IReadOnlyList<Zone> Zones,
-    TurnRule? TurnOver = null)
+    TurnRule? TurnOver = null,
+    HumRule? Hum = null)
 {
     /// <summary>Zonen, die man erreicht, wenn der Riese so liegt.</summary>
     public IEnumerable<Zone> Reachable(bool turned) => Zones.Where(z => !z.IsHidden(turned));
@@ -67,7 +68,8 @@ public sealed record GiantDefinition(
             "breath: Sekunden > 0, holdChance von 0 bis 1 und holdFactor >= 0 erwartet");
         Check(HandClose is null || (Zones.Any(z => z.Key == HandClose.ZoneKey) && HandClose.From < Wake.At && HandClose.RearmBelow > 0
             && HandClose.OmenSeconds > 0 && HandClose.ClosedSeconds > 0), "handClose: bekannte Zone, from unter wake.at und Zeiten > 0 erwartet");
-        Check(TurnOver is null or { Chance: >= 0 and <= 1, RearmBelow: > 0, OmenSeconds: > 0 } && (TurnOver is null || Phases.Any(p => p.Key == TurnOver.PhaseKey)), "turnOver: bekannte Phase, chance von 0 bis 1, rearmBelow und omenSeconds > 0 erwartet");
+        Check(TurnOver is null or { Chance: >= 0 and <= 1, RearmBelow: > 0, OmenSeconds: > 0, AgainSeconds: >= 0 } && (TurnOver is null || Phases.Any(p => p.Key == TurnOver.PhaseKey)), "turnOver: bekannte Phase, chance von 0 bis 1, rearmBelow und omenSeconds > 0 erwartet");
+        Check(Hum is null or { Below: > 0, ChancePerSecond: >= 0 and < 1, Seconds: > 0, RestSeconds: >= 0 }, "hum: below und seconds > 0, chancePerSecond von 0 bis unter 1 und restSeconds >= 0 erwartet");
         Check(Zones.All(z => z.Side is null or Zone.Front or Zone.Back) && (TurnOver is not null || Zones.All(z => z.Side is null))
             && new[] { false, true }.All(t => Reachable(t).Any(z => z.TwitchWeight > 0)), "zones: side ist vorn, hinten oder fehlt, und nur wer sich umdreht, hat Seiten");
         Check(Zones.Count > 0 && Zones.Select(z => z.Key).Distinct().Count() == Zones.Count, "zones: mindestens eine, keine doppelt");

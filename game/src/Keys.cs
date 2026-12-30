@@ -11,7 +11,7 @@ namespace SleepingGiant;
 public static class Keys
 {
     public const string Drills = "alle_bohrer", Repeat = "letzte_nacht", Retreat = "rueckzug", Left = "links", Right = "rechts", Horn = "horn";
-    private const string Section = "tasten";
+    private const string Section = "tasten", PadSection = "gamepad";
 
     /// <summary>Kommt mit dem fertigen Spiel dazu.</summary>
     private static readonly (string Action, string Text, Key Fallback)[] Added =
@@ -37,6 +37,67 @@ public static class Keys
     private static readonly Dictionary<(Key Place, string Language), string> Names = [];
 
     private static Dictionary<string, Key> s_bound = Defaults();
+
+    /// <summary>Vorgabe am Gamepad. Was hier fehlt, erreichen die Trigger; man kann es auch auf einen Knopf legen.</summary>
+    private static readonly (string Action, JoyButton Button)[] PadFallback =
+    [
+        ("hacke", JoyButton.DpadLeft), ("bohrer", JoyButton.DpadUp), ("daempfer", JoyButton.DpadRight), ("seilbahn", JoyButton.DpadDown), ("wagen", JoyButton.X),
+        ("glocke", JoyButton.LeftShoulder), ("spieluhr", JoyButton.RightShoulder), (Drills, JoyButton.RightStick), (Repeat, JoyButton.LeftStick), (Retreat, JoyButton.Y),
+        .. Session.Full ? new[] { (Horn, JoyButton.Back) } : [],
+    ];
+
+    private static Dictionary<string, JoyButton> s_pad = PadDefaults();
+
+    /// <summary>Der Knopf am Gamepad, null ohne eigenen Knopf.</summary>
+    public static JoyButton? PadOf(string action) => s_pad.TryGetValue(action, out var button) ? button : null;
+
+    public static string? PadActionFor(JoyButton button) => s_pad.FirstOrDefault(b => b.Value == button).Key;
+
+    /// <summary>A, B und Menü sind fest, damit man immer wählen, abbrechen und anhalten kann. Fahren geht nur mit dem Stick.</summary>
+    public static bool PadAllows(JoyButton button) => button is JoyButton.X or JoyButton.Y or JoyButton.LeftShoulder or JoyButton.RightShoulder or JoyButton.LeftStick or JoyButton.RightStick
+        or JoyButton.DpadLeft or JoyButton.DpadUp or JoyButton.DpadRight or JoyButton.DpadDown or JoyButton.Back;
+
+    public static bool PadBindable(string action) => action is not (Left or Right);
+
+    /// <summary>Legt eine Aktion auf einen Knopf. War er vergeben, bekommt die andere Aktion den bisherigen Knopf oder keinen.</summary>
+    /// <returns>Die Aktion, mit der getauscht wurde.</returns>
+    public static string? BindPad(string action, JoyButton button)
+    {
+        var other = PadActionFor(button);
+        if (other == action)
+        {
+            return null;
+        }
+
+        if (other is not null)
+        {
+            s_pad.Remove(other);
+            if (PadOf(action) is { } before)
+            {
+                s_pad[other] = before;
+            }
+        }
+
+        s_pad[action] = button;
+        return other;
+    }
+
+    /// <summary>Beschriftung des Knopfs, leer ohne Knopf.</summary>
+    public static string PadLabel(string action) => PadOf(action) switch
+    {
+        JoyButton.X => "X",
+        JoyButton.Y => "Y",
+        JoyButton.LeftShoulder => "LB",
+        JoyButton.RightShoulder => "RB",
+        JoyButton.LeftStick => "L3",
+        JoyButton.RightStick => "R3",
+        JoyButton.DpadLeft => "←",
+        JoyButton.DpadUp => "↑",
+        JoyButton.DpadRight => "→",
+        JoyButton.DpadDown => "↓",
+        JoyButton.Back => TranslationServer.Translate("KEY_VIEW").ToString(),
+        _ => "",
+    };
 
     public static Key Of(string action) => s_bound[action];
 
@@ -73,7 +134,7 @@ public static class Keys
         return other;
     }
 
-    public static void Reset() => s_bound = Defaults();
+    public static void Reset() => (s_bound, s_pad) = (Defaults(), PadDefaults());
 
     /// <summary>Ist die gespeicherte Belegung unvollständig oder doppelt, gelten die Vorgaben.</summary>
     public static void Load(ConfigFile file)
@@ -89,6 +150,11 @@ public static class Keys
         }
 
         s_bound = bound.Values.Distinct().Count() == bound.Count && bound.Values.All(Allows) ? bound : Defaults();
+        if (file.HasSection(PadSection))
+        {
+            var pad = file.GetSectionKeys(PadSection).Where(a => All.Any(k => k.Action == a) && PadBindable(a)).ToDictionary(a => a, a => (JoyButton)file.GetValue(PadSection, a).AsInt64());
+            s_pad = pad.Values.Distinct().Count() == pad.Count && pad.Values.All(PadAllows) ? pad : PadDefaults();
+        }
     }
 
     public static void Store(ConfigFile file)
@@ -96,6 +162,16 @@ public static class Keys
         foreach (var (action, key) in s_bound)
         {
             file.SetValue(Section, action, (long)key);
+        }
+
+        if (file.HasSection(PadSection))
+        {
+            file.EraseSection(PadSection); // Wer keinen Knopf mehr hat, soll auch keinen alten behalten.
+        }
+
+        foreach (var (action, button) in s_pad)
+        {
+            file.SetValue(PadSection, action, (long)button);
         }
     }
 
@@ -119,8 +195,10 @@ public static class Keys
         return translated == text ? name : translated;
     }
 
-    /// <summary>Kurze Anleitung mit den Tasten, die gerade gelten.</summary>
-    public static string DigHint() => string.Format(TranslationServer.Translate(Session.Words("HINT_DIG")).ToString(), Label(Drills), Label(Left), Label(Right));
+    /// <summary>Kurze Anleitung mit den Tasten oder Knöpfen, die gerade gelten.</summary>
+    public static string DigHint() => Pad.Active ? string.Format(TranslationServer.Translate(Session.Words("HINT_DIG_PAD")).ToString(), PadLabel(Drills)) : string.Format(TranslationServer.Translate(Session.Words("HINT_DIG")).ToString(), Label(Drills), Label(Left), Label(Right));
+
+    private static Dictionary<string, JoyButton> PadDefaults() => PadFallback.ToDictionary(p => p.Action, p => p.Button);
 
     private static Dictionary<string, Key> Defaults() => All.ToDictionary(a => a.Action, a => a.Fallback);
 }

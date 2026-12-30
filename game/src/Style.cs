@@ -6,6 +6,8 @@ namespace SleepingGiant;
 /// <summary>Gemeinsames Aussehen der Oberfläche: gemaltes Holz, Messing und Pergament aus tools/oberflaeche/.</summary>
 public static class Style
 {
+    private const string SizeMeta = "schriftgroesse";
+
     public static Color Gold { get; } = new(1, 0.82f, 0.34f);
 
     public static Color Paper { get; } = new(0.96f, 0.91f, 0.78f);
@@ -90,9 +92,25 @@ public static class Style
     public static Label Text(string text, int size, Color? color = null)
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
-        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeFontSizeOverride("font_size", Sized(size));
+        label.SetMeta(SizeMeta, size);
         label.AddThemeColorOverride("font_color", color ?? Paper);
         return label;
+    }
+
+    /// <summary>Mit „Große Schrift“ wachsen die kleinen Texte. Überschriften und Zahlen sind schon groß.</summary>
+    public static int Sized(int size) => Options.BigText && size <= 20 ? (int)Math.Round(size * 1.2) : size;
+
+    /// <summary>Zieht die Schriftgröße nach, wenn sich die Einstellung ändert.</summary>
+    public static void Resize(Node root)
+    {
+        foreach (var node in root.FindChildren("*", nameof(Label), true, false))
+        {
+            if (node.HasMeta(SizeMeta))
+            {
+                ((Label)node).AddThemeFontSizeOverride("font_size", Sized(node.GetMeta(SizeMeta).AsInt32()));
+            }
+        }
     }
 
     /// <summary>Bild in fester Größe. Symbole sind 72 Bildpunkte groß, kleine 32.</summary>
