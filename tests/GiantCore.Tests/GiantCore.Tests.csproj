@@ -14,7 +14,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../giant-core/GiantCore.csproj" />
+    <ProjectReference Include="../../core/GiantCore/GiantCore.csproj" />
     <!-- Getestet wird mit den echten Spieldaten; neue Riesen laufen automatisch mit. -->
     <Content Include="../../game/data/giants/*.json" LinkBase="giants" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -3,7 +3,7 @@
 Nur ein Plan, nichts davon ist eingebaut. Maßstab ist die Art-Bible-Vorlage der Spiele-Basis, Abschnitt 8: **Ankündigung** (was kommt, wo, wie groß,
 mindestens 0,3 s), **Einschlag** (1 bis 3 Bilder, größte Form, Ton und kurzes Anhalten), **Nachwirkung** (leiser, langsamer, verdeckt nichts).
 
-Die Vorzeichen selbst stehen in den Regeln (`giant-core`, `game/data/giants/`) und bleiben, wie sie sind. Es geht nur um die Anzeige.
+Die Vorzeichen selbst stehen in den Regeln (`core/GiantCore/`, `game/data/giants/`) und bleiben, wie sie sind. Es geht nur um die Anzeige.
 
 ## Stand am Code
 

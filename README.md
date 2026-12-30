@@ -2,14 +2,14 @@
 
 Abbau-Incremental für einen Spieler: Du gräbst Gold aus einem schlafenden Riesen, und es zählt erst, wenn es von ihm herunter ist.
 
-Spielbare Graubox mit Brom, zwei Zonen, einfachen Modellen und berechnetem Ton, dazu Werkstatt mit zehn Upgrades, Glocke und Spieluhr, Launen und Ereignisse der Nacht. Stand 24.12.2026.
+Spielbar bis zum Finale, Stand 29.12.2026. Die Demo enthält Brom mit vier Zonen, die Werkstatt mit zehn Upgrades, Glocke und Spieluhr, Launen und Ereignisse der Nacht. Das fertige Spiel hat acht Zonen auf Brom, dazu die Riesen Ilse und Orm, 21 weitere Upgrades, sechs Herausforderungen und das Finale mit Horn und Herzkammer.
 
 Spielen unter Windows: `powershell -ExecutionPolicy Bypass -File tools/spielen.ps1`
 
 ```
 dotnet test tests/GiantCore.Tests                      # Tests des Riesen, ohne Godot
 dotnet test tests/SleepingGiant.Core.Tests             # Tests der Laufregeln, ohne Godot
-dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV nach sim-out/
+dotnet run -c Release --project tools/Simulation       # Schlaf-Simulation, CSV nach build/sim-out/
 dotnet run -c Release --project tools/Protokoll -- protokoll.zip   # Protokolle von Testern nachspielen und auswerten
 dotnet run -c Release --project tools/Balancing        # Bot-Simulator: Balancing-Ziele und Weg durch die Werkstatt
 ```

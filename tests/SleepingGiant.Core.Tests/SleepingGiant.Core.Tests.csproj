@@ -14,7 +14,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../core/SleepingGiant.Core.csproj" />
+    <ProjectReference Include="../../core/SleepingGiant.Core/SleepingGiant.Core.csproj" />
     <!-- Getestet wird mit den echten Spieldaten. -->
     <Content Include="../../game/data/**/*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

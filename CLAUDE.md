@@ -17,13 +17,13 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
 
 ## Aufbau
 
-- `giant-core/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
+- `core/GiantCore/`: Verhalten des Riesen, ohne Godot, ohne Maschinen, ohne Gold. Steal from the Giant soll es übernehmen.
 - `game/`: Godot-Projekt (`project.godot` liegt hier, nicht in der Wurzel). `game/data/` enthält alle Balancing-Zahlen.
-- `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `sim-out/` (nicht im Repo).
+- `tests/`: xUnit, laufen ohne Godot. `tools/Simulation`: Schlaf-Simulation mit CSV-Ausgabe nach `build/sim-out/` (nicht im Repo).
   `tools/Balancing`: Bots prüfen die Balancing-Ziele, nach jeder Änderung an `game/data/` laufen lassen
   (300 Nächte je Strategie dauern rund 12 Minuten, zum Ausprobieren reicht `--laeufe=40` in unter einer Minute).
 - `tools/Protokoll`: spielt die Protokolle von Testern nach (`user://protokoll`, geschrieben von `NightRecorder.cs`).
-- `core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
+- `core/SleepingGiant.Core/`: Regeln eines Laufs und der Werkstatt (`Meta/`: Kaufen, Upgrades, Spielstand), ohne Godot. `game/src/` zeigt nur an.
 - `tools/ton/musik.py`: macht aus ACE-Step-Rohlingen die Schleifen in `game/assets/musik/`; Herkunft in `docs/ki-protokoll.csv`.
 - `tools/ton/geraeusche.py`: wählt aus Stable-Audio-Rohlingen die Geräusche in `game/assets/geraeusche/`. Herz, Atem und die übrigen Vorzeichen berechnet `SynthAudio.cs`.
 - `tools/steam/kapsel.py` rendert die Steam-Kapselbilder mit Blender aus den Spielmodellen, `titel.py` setzt den Titel darauf.
@@ -37,7 +37,7 @@ eine Grenze nennen; Push, Löschen und Bezahlen nur nach wörtlicher Freigabe.
   `python tools/alles_pruefen.py` (unter Windows `py -3`), `dotnet build game/SleepingGiant.sln -warnaserror`,
   `dotnet test` für beide Projekte unter `tests/`, dazu das Spiel headless: `godot --headless --path game -- --bot`
   (ganzer Lauf) und `-- --klick-test` (Bedienung mit echten Eingaben), `-- --finale-test` und `-- --horn-test --tempo=3 --spaeter-lauf` (Kletterseil und Finale), `-- --fest-test --tempo=60` (Herausforderungen), `-- --spieltest=texte` (passt jeder Text in sein Feld). Die Protokolle zusätzlich nach `ERROR` durchsuchen, ein Fehler je Bild beendet den Lauf nicht. Optionen für Bilder: `game/src/TestRun.cs`.
-- Nach Änderungen an Regeln in `core/` oder `giant-core/`: `py -3 tools/mutanten.py` (rund 90 Sekunden) baut absichtliche Fehler ein und sieht nach, ob ein Test sie bemerkt. Neue Regeln
+- Nach Änderungen an Regeln in `core/`: `py -3 tools/mutanten.py` (rund 90 Sekunden) baut absichtliche Fehler ein und sieht nach, ob ein Test sie bemerkt. Neue Regeln
   bekommen dort einen Eintrag in `tools/mutanten.json`.
 - Nach Änderungen am Bild: Zeit der Grafikkarte mit `tools/pruefen/leistung.py --projekt game --faelle nacht,traum,aufstehen --effekte alle` messen (`--gpu-index 1` nimmt die Grafik im Prozessor).
   Der Lichtschein ist eine Einstellung und ohne Angabe aus, `--schein` schaltet ihn in Prüfläufen ein. Vergleich in `docs/vergleich/stimmung.md`.

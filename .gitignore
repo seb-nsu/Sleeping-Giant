@@ -18,6 +18,3 @@ desktop.ini
 __pycache__/
 TestResults/
 .vs/
-# Berichte der Simulation
-/sim-out/
-/testergebnisse/
