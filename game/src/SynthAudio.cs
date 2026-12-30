@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GiantCore.Random;
@@ -12,6 +13,7 @@ namespace SleepingGiant;
 public partial class SynthAudio : Node
 {
     private const int Rate = 22050;
+    private static readonly Dictionary<string, AudioStreamWav> Made = [];
     private AudioStreamPlayer _heart = null!, _inhale = null!, _exhale = null!, _drill = null!;
     private AudioStreamPlayer _sigh = null!, _rumble = null!, _bell = null!, _box = null!;
     private AudioStreamPlayer _knuckles = null!, _grip = null!, _vein = null!, _roar = null!, _horn = null!;
@@ -27,9 +29,9 @@ public partial class SynthAudio : Node
     public override void _Ready()
     {
         // Obertöne im Herzschlag, damit er auch auf kleinen Lautsprechern zu hören ist.
-        _heart = Add(Tone(0.45, t => Beat(t, 62) + 0.75 * Beat(t - 0.17, 78)), 0);
-        _inhale = Add(Noise(2, 0.20, 0.045, loop: true), -80);
-        _exhale = Add(Noise(2, 0.075, 0.012, loop: true), -80);
+        _heart = Add(Once("heart", () => Tone(0.45, t => Beat(t, 62) + 0.75 * Beat(t - 0.17, 78))), 0);
+        _inhale = Add(Once("inhale", () => Noise(2, 0.20, 0.045, loop: true)), -80);
+        _exhale = Add(Once("exhale", () => Noise(2, 0.075, 0.012, loop: true)), -80);
         _drill = Add(Load("bohrer_1", loop: true), -80);
         _sigh = Add(Load("seufzer_1"), 0);
         _rumble = Add(Load("grollen_1"), 0);
@@ -37,29 +39,28 @@ public partial class SynthAudio : Node
         _coin = [.. new[] { "muenze_1", "muenze_2", "muenze_3" }.Select(f => Add(Load(f), -10))];
         _pick = [.. new[] { "hacke_1", "hacke_2", "hacke_3" }.Select(f => Add(Load(f), -14))];
         _crash = [.. new[] { "einschlag_1", "einschlag_2" }.Select(f => Add(Load(f), 0))];
-        _bell = Add(Tone(2.5, t => 0.3 * Math.Exp(-t * 1.8) * (Math.Sin(t * Math.Tau * 520) + 0.6 * Math.Sin(t * Math.Tau * 1248)
-            + 0.35 * Math.Exp(-t * 3) * Math.Sin(t * Math.Tau * 2080))), 0);
-        _box = Add(Tone(10, MusicBox), -2);
+        _bell = Add(Once("bell", () => Tone(2.5, t => 0.3 * Math.Exp(-t * 1.8) * (Math.Sin(t * Math.Tau * 520) + 0.6 * Math.Sin(t * Math.Tau * 1248)
+            + 0.35 * Math.Exp(-t * 3) * Math.Sin(t * Math.Tau * 2080)))), 0);
+        _box = Add(Once("box", () => Tone(10, MusicBox)), -2);
         // Knöchel knacken immer schneller, dann greift die Hand zu.
-        _knuckles = Add(Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3)))), -3);
+        _knuckles = Add(Once("knuckles", () => Tone(4, t => 0.5 * Math.Exp(-(Math.Pow(t, 1.6) * 1.6 % 1) * 26) * Math.Sin(t * Math.Tau * (240 + 70 * Math.Floor(Math.Pow(t, 1.6) * 1.6 % 3))))), -3);
         _grip = Add(Load("griff_1"), 0);
-        _vein = Add(Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637)), -6);
+        _vein = Add(Once("vein", () => Tone(1.1, t => 0.2 * Glint(t, 1319) + 0.2 * Glint(t - 0.09, 1661) + 0.2 * Glint(t - 0.18, 1976) + 0.2 * Glint(t - 0.27, 2637))), -6);
         // Schuhu: ein kurzer und ein langer Ruf, leicht fallend.
-        _hoot = Add(Tone(1.5, t => 0.4 * Call(t, 0.22) + 0.45 * Call(t - 0.42, 0.75)), -5);
+        _hoot = Add(Once("hoot", () => Tone(1.5, t => 0.4 * Call(t, 0.22) + 0.45 * Call(t - 0.42, 0.75))), -5);
         // Fällt als Glitzern von oben herab.
-        _star = Add(Tone(3, t => 0.10 * Math.Min(1, t * 3) * Math.Sin(Math.PI * t / 3) * (0.5 + 0.5 * Math.Sin(t * 70)) * Math.Sin(Math.Tau * (2900 * t - 330 * t * t))), -4);
+        _star = Add(Once("star", () => Tone(3, t => 0.10 * Math.Min(1, t * 3) * Math.Sin(Math.PI * t / 3) * (0.5 + 0.5 * Math.Sin(t * 70)) * Math.Sin(Math.Tau * (2900 * t - 330 * t * t)))), -4);
         // Gemurmel: tiefe Stimme in Silben, ohne Worte.
-        _mumble = Add(Tone(2.6, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * 2.3)), 0.7) * Math.Sin(Math.PI * t / 2.6)
-            * (Math.Sin(Math.Tau * 88 * t + 1.5 * Math.Sin(t * 7)) + 0.6 * Math.Sin(Math.Tau * 176 * t + 3 * Math.Sin(t * 7)) + 0.35 * Math.Sin(Math.Tau * 440 * t + 7.5 * Math.Sin(t * 7)))), -5);
+        _mumble = Add(Once("mumble", () => Tone(2.6, t => 0.5 * Math.Pow(Math.Abs(Math.Sin(t * Math.PI * 2.3)), 0.7) * Math.Sin(Math.PI * t / 2.6)
+            * (Math.Sin(Math.Tau * 88 * t + 1.5 * Math.Sin(t * 7)) + 0.6 * Math.Sin(Math.Tau * 176 * t + 3 * Math.Sin(t * 7)) + 0.35 * Math.Sin(Math.Tau * 440 * t + 7.5 * Math.Sin(t * 7))))), -5);
         // Schlafmittel: fünf Schlucke, jeder tiefer. Feder: ein leises Streichen. Herzstein: ein Klang, der selbst wie ein Herz schlägt.
-        _gulp = Add(Tone(1.7, t => 0.5 * Math.Exp(-(t % 0.32) * 16) * (t < 1.6 ? 1 : 0) * Math.Sin(Math.Tau * ((230 - 26 * Math.Floor(t / 0.32)) * (t % 0.32) + 260 * (t % 0.32) * (t % 0.32)))), -3);
-        var air = Noise01(0.9, 0.55, 0.12);
-        _swish = Add(Tone(0.9, t => air[Math.Min(air.Length - 1, (int)(t * Rate))] * Math.Pow(Math.Sin(Math.PI * t / 0.45), 2) * Math.Sin(Math.PI * t / 0.9)), -4);
-        _heartstone = Add(Tone(1.8, t => 0.6 * Beat(t, 98) + 0.45 * Beat(t - 0.2, 123) + 0.16 * Glint((t - 0.1) * 0.5, 784) + 0.14 * Glint((t - 0.25) * 0.5, 1175)), -3);
-        _hammer = Add(Tone(0.35, t => 0.7 * Beat(t, 116) + 0.12 * Math.Exp(-t * 45) * Math.Sin(Math.Tau * 1830 * t)), -8);
+        _gulp = Add(Once("gulp", () => Tone(1.7, t => 0.5 * Math.Exp(-(t % 0.32) * 16) * (t < 1.6 ? 1 : 0) * Math.Sin(Math.Tau * ((230 - 26 * Math.Floor(t / 0.32)) * (t % 0.32) + 260 * (t % 0.32) * (t % 0.32))))), -3);
+        _swish = Add(Once("swish", Swish), -4);
+        _heartstone = Add(Once("heartstone", () => Tone(1.8, t => 0.6 * Beat(t, 98) + 0.45 * Beat(t - 0.2, 123) + 0.16 * Glint((t - 0.1) * 0.5, 784) + 0.14 * Glint((t - 0.25) * 0.5, 1175))), -3);
+        _hammer = Add(Once("hammer", () => Tone(0.35, t => 0.7 * Beat(t, 116) + 0.12 * Math.Exp(-t * 45) * Math.Sin(Math.Tau * 1830 * t))), -8);
         _roar = Add(Load("gebruell_1"), 0);
         // Ein tiefer Hornstoß, der sich nach oben zieht und voller wird.
-        _horn = Add(Tone(3.2, t => 0.2 * Math.Min(1, t * 5) * Math.Min(1, (3.2 - t) * 2.5) * Enumerable.Range(1, 7).Sum(n => Math.Sin(Math.Tau * n * (110 * t - 6 * Math.Exp(-t * 6))) * Math.Pow(0.45 + 0.35 * Math.Min(1, t * 1.4), n - 1))), 0);
+        _horn = Add(Once("horn", () => Tone(3.2, t => 0.2 * Math.Min(1, t * 5) * Math.Min(1, (3.2 - t) * 2.5) * Enumerable.Range(1, 7).Sum(n => Math.Sin(Math.Tau * n * (110 * t - 6 * Math.Exp(-t * 6))) * Math.Pow(0.45 + 0.35 * Math.Min(1, t * 1.4), n - 1)))), 0);
         _inhale.Play();
         _exhale.Play();
         _drill.Play();
@@ -100,6 +101,12 @@ public partial class SynthAudio : Node
     public void Horn() => _horn.Play();
 
     public void PlayTool(string key) => (key switch { "glocke" => _bell, "schlafmittel" => _gulp, "feder" or "kissen" => _swish, _ => _box }).Play();
+
+    private static AudioStreamWav Swish()
+    {
+        var air = Noise01(0.9, 0.55, 0.12);
+        return Tone(0.9, t => air[Math.Min(air.Length - 1, (int)(t * Rate))] * Math.Pow(Math.Sin(Math.PI * t / 0.45), 2) * Math.Sin(Math.PI * t / 0.9));
+    }
 
     /// <summary>Kleine Schlafmelodie, zehn Sekunden wie die Wirkung der Spieluhr.</summary>
     private static double MusicBox(double t)
@@ -159,6 +166,17 @@ public partial class SynthAudio : Node
     {
         var stream = GD.Load<AudioStreamOggVorbis>($"res://assets/geraeusche/{file}.ogg");
         stream.Loop = loop;
+        return stream;
+    }
+
+    /// <summary>Berechnet einen Ton beim ersten Mal und merkt ihn sich. Jede weitere Nacht lädt dadurch schneller.</summary>
+    private static AudioStreamWav Once(string name, Func<AudioStreamWav> make)
+    {
+        if (!Made.TryGetValue(name, out var stream))
+        {
+            Made[name] = stream = make();
+        }
+
         return stream;
     }
 

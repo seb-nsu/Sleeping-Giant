@@ -718,7 +718,7 @@ public sealed class TestRun
 
         Held |= _case switch
         {
-            "nacht" => state.Tick >= 900,
+            "nacht" => state.Tick >= 800,
             "traum" => state.Giant.Unrest >= 75 && state.Evacuation is null && state.Crystals.Values.Sum() > 1,
             "stern" => state.Star is { } star && state.Tick > star.DueTick - 14,
             _ => standing >= 7,

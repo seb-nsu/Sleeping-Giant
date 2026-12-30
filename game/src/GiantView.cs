@@ -27,7 +27,7 @@ public partial class GiantView : Node3D
     private static readonly Vector3 Axis = new(0, 1.2f, -0.05f);
     private const float RollSeconds = 1.7f;
 
-    private readonly CpuParticles3D _dust = GiantRig.Crumbs(new Vector3(0.6f, 1.2f, 0.4f));
+    private CpuParticles3D? _dust;
     private bool _turned;
     private float _roll = 1, _brace, _braced;
 
@@ -106,6 +106,7 @@ public partial class GiantView : Node3D
         {
             var back = Look.Load($"{Kind}_ruecken");
             AddChild(back);
+            _dust = GiantRig.Crumbs(new Vector3(0.6f, 1.2f, 0.4f));
             AddChild(_dust);
             foreach (var name in new[] { "Rumpf", "Beine", "Brustkorb" })
             {
@@ -306,7 +307,7 @@ public partial class GiantView : Node3D
 
         _brace = Mathf.Max(0, _brace - delta);
         var tight = _brace > 0 ? 1 - _brace / _braced : 0;
-        _dust.Emitting = _roll is > 0.3f and < 0.8f;
+        _dust!.Emitting = _roll is > 0.3f and < 0.8f;
         var angle = Mathf.Pi * Mathf.SmoothStep(0, 1, _roll);
         var before = _roll < 1 && angle < Mathf.Pi / 2;
         ShowSide(_turned != before, _roll < 1 ? before ? angle : angle - Mathf.Pi : Mathf.Sin(_time * 5) * 0.09f * tight);

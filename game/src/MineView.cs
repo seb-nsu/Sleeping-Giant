@@ -108,8 +108,8 @@ public partial class MineView : Node3D
     /// <summary>Ein voller Kübel der Seilbahn ist am Lager.</summary>
     public event Action? BucketArrived;
 
-    /// <summary>Etwas fliegt im Bogen und verschwindet eine Sekunde nach der Landung.</summary>
-    private sealed record Flight(Node3D Node, Vector3 From, Vector3 To, float Height, float Start, float Seconds);
+    /// <summary>Etwas fliegt im Bogen und verschwindet eine Sekunde nach der Landung. Mit Free wird es dann auch gelöscht.</summary>
+    private sealed record Flight(Node3D Node, Vector3 From, Vector3 To, float Height, float Start, float Seconds, bool Free);
 
     /// <param name="hasHorn">Das Horn ist gekauft und wirkt auf diesem Riesen, er hat also eine Herzkammer.</param>
     public void Setup(GiantView giant, RunState state, bool hasHorn)
@@ -205,7 +205,7 @@ public partial class MineView : Node3D
             };
             AddChild(nugget);
             Fly(nugget, from + new Vector3(Roll("x") * 0.5f, 0.1f, 0), new Vector3(from.X + Roll("to") * 2.4f, 0.06f, 3.1f + Roll("z")),
-                0.5f + Roll("up") * 0.5f, 0.15f * (Roll("late") + 0.5f), 0.9f);
+                0.5f + Roll("up") * 0.5f, 0.15f * (Roll("late") + 0.5f), 0.9f, free: true);
         }
     }
 
@@ -218,7 +218,7 @@ public partial class MineView : Node3D
             if (_machines.Remove(machine.Id, out var node))
             {
                 _ropes.Remove(machine.Id);
-                Fly(node, node.Position, Storage + new Vector3(0, 0.3f, 0.3f), 1.6f, machine.Id % 8 * 0.06f, 1.1f);
+                Fly(node, node.Position, Storage + new Vector3(0, 0.3f, 0.3f), 1.6f, machine.Id % 8 * 0.06f, 1.1f, free: true);
             }
         }
     }
@@ -235,7 +235,7 @@ public partial class MineView : Node3D
     }
 
     /// <summary>Kissen vor seinem Bauch. Hat er sich darauf gedreht, liegt es platt unter ihm.</summary>
-    private void ShowPillow(RunState state)
+    private void ShowPillow(RunState state, float delta)
     {
         if (!state.Giant.Turn.Forced && _pillow is null)
         {
@@ -257,8 +257,9 @@ public partial class MineView : Node3D
         }
 
         var under = !state.Giant.Turn.Forced;
-        _pillow.Position = _pillow.Position.Lerp(new Vector3(1.0f, 0, under ? 1.5f : 2.35f), under ? 0.08f : 1);
-        _pillow.Scale = _pillow.Scale.Lerp(new Vector3(1, under ? 0.6f : 1, under ? 1.2f : 0.7f), under ? 0.08f : 1);
+        var follow = under ? 1 - Mathf.Exp(-5 * delta) : 1;
+        _pillow.Position = _pillow.Position.Lerp(new Vector3(1.0f, 0, under ? 1.5f : 2.35f), follow);
+        _pillow.Scale = _pillow.Scale.Lerp(new Vector3(1, under ? 0.6f : 1, under ? 1.2f : 0.7f), follow);
     }
 
     /// <summary>Ob man die Zone gerade sieht. Während er sich dreht, ist seine Mitte leer.</summary>
@@ -294,8 +295,8 @@ public partial class MineView : Node3D
     /// <summary>Boden unter einer Zone. Dorthin fällt das Gold beim Zucken, und dort steht der Sammler.</summary>
     private Vector3 Below(string zone) => new(_places[zone].Pile.X, 0, 3.15f);
 
-    private void Fly(Node3D node, Vector3 from, Vector3 to, float height, float delay, float seconds) =>
-        _flights.Add(new Flight(node, from, to, height, _time + delay, seconds));
+    private void Fly(Node3D node, Vector3 from, Vector3 to, float height, float delay, float seconds, bool free = false) =>
+        _flights.Add(new Flight(node, from, to, height, _time + delay, seconds, free));
 
     private void MoveFlights()
     {
@@ -307,6 +308,11 @@ public partial class MineView : Node3D
             if (_time > f.Start + f.Seconds + 1)
             {
                 f.Node.Visible = false;
+                if (f.Free)
+                {
+                    f.Node.QueueFree();
+                }
+
                 _flights.Remove(f);
             }
         }
@@ -346,7 +352,7 @@ public partial class MineView : Node3D
         }
 
         ShowVeins(state);
-        ShowPillow(state);
+        ShowPillow(state, delta);
         _works.Animate(delta, zone => state.Machines.Any(m => m.ZoneKey == zone && m.On), state.Evacuation is not null, state.IsOpen);
         foreach (var machine in state.Chamber is null ? state.Machines : [])
         {

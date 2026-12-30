@@ -15,7 +15,8 @@ const float BAYER[16] = float[16](
 	15.0 / 16.0, 7.0 / 16.0, 13.0 / 16.0, 5.0 / 16.0);
 
 void fragment() {
-	float size = max(1.0, round(1.0 / SCREEN_PIXEL_SIZE.y / target_height));
+	// Dieselbe Rechnung steht in PixelLayer.cs, danach richtet sich die Auflösung der 3D-Szene.
+	float size = max(1.0, roundEven(1.0 / SCREEN_PIXEL_SIZE.y / target_height));
 	vec2 dot_index = floor(SCREEN_UV / SCREEN_PIXEL_SIZE / size);
 	vec3 c = texture(screen, (dot_index + 0.5) * size * SCREEN_PIXEL_SIZE).rgb;
 	ivec2 p = ivec2(dot_index) % 4;

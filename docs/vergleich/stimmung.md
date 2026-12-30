@@ -13,6 +13,18 @@ Danach gemessen, Grafik im Prozessor, Mittelwert in Millisekunden:
 | 1920×1080 | 15,2 | 11,9 |
 | 1920×1080 mit Lichtschein | 19,1 | nicht gemessen |
 
+**Seit 30.12.2026** rechnet die 3D-Szene mit groben Bildpunkten nur noch in deren Auflösung (`PixelLayer.cs`), die Zeiten oben sind also überholt.
+Vollversion auf der Grafik im Prozessor des Spiele-PCs, 1920×1080, Grafikzeit in ms (Effekt `grobe-aufloesung` in `leistung.py`):
+
+| Szene | volle Auflösung | grobe Auflösung |
+| --- | --- | --- |
+| Nacht | 16,3 | 6,8 |
+| Nacht mit Lichtschein | 22,8 | 9,3 |
+| Traum | 12,4 | 5,3 |
+| Aufstehen | 8,6 | 4,1 |
+
+Damit liegt die Nacht unter dem Startwert von 12 ms, auch mit Lichtschein. Ein Steam Deck ist nicht gemessen.
+
 ## Vorschlag vor der Entscheidung
 
 | Probe | Was man sieht | Vorschlag |

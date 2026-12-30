@@ -41,6 +41,9 @@ public partial class Options : CanvasLayer
     {
     }
 
+    /// <summary>Wie stark die Kamera bei Stößen wackelt, 0 bis 1. Das Zittern der Zonen bleibt, denn es kündigt etwas an.</summary>
+    public static float Shake => Get("wackeln", 1f);
+
     public static bool CoarsePixels => Get("grobe_punkte", true);
 
     /// <summary>Legt den Bus für die Musik an und wendet die gespeicherten Einstellungen an. Beim Start einmal rufen.</summary>
@@ -86,8 +89,12 @@ public partial class Options : CanvasLayer
         AddSlider(box, "OPTION_VOLUME", "lautstaerke", 1);
         AddSlider(box, "OPTION_MUSIC", "musik", 0.7f);
         AddSlider(box, "OPTION_EFFECTS", "geraeusche", 1);
-        AddSwitch(box, "OPTION_FULLSCREEN", "vollbild", false);
-        AddSwitch(box, "OPTION_PIXELS", "grobe_punkte", true);
+        AddSlider(box, "OPTION_SHAKE", "wackeln", 1);
+        // Zwei Schalter in einer Zeile, sonst wird die Tafel höher als das Bild.
+        var switches = Style.Row<HBoxContainer>(12);
+        box.AddChild(switches);
+        AddSwitch(switches, "OPTION_FULLSCREEN", "vollbild", false);
+        AddSwitch(switches, "OPTION_PIXELS", "grobe_punkte", true);
         AddSwitch(box, "OPTION_GLOW", "schein", false);
         if (_inTitle)
         {
@@ -362,9 +369,9 @@ public partial class Options : CanvasLayer
         box.AddChild(Style.Row<HBoxContainer>(12, name, slider, percent));
     }
 
-    private void AddSwitch(VBoxContainer box, string text, string key, bool fallback)
+    private void AddSwitch(BoxContainer box, string text, string key, bool fallback)
     {
-        var button = new CheckButton { Text = text, ButtonPressed = Get(key, fallback) };
+        var button = new CheckButton { Text = text, ButtonPressed = Get(key, fallback), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         button.AddThemeFontSizeOverride("font_size", 20);
         button.Toggled += on => Change(key, on);
         box.AddChild(button);
