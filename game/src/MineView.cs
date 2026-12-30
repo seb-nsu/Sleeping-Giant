@@ -178,7 +178,8 @@ public partial class MineView : Node3D
     public Vector3 Stand(string zone, Vector2 at) => Shelves.TryGetValue(zone, out var shelf)
         ? new Vector3(at.X, shelf.Y, _shelves[zone] + at.Y) : new Vector3(at.X, _giant.HeightAt(zone, at.X, at.Y) - 0.01f, at.Y);
 
-    public Vector3 ZoneCenter(string zone) => zone == Chamber.Zone ? _chamber!.Center : _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, "herz" or "bart" or "augen" => 2, _ => 1 }]);
+    /// <summary>Mitte einer Zone. Die Demo kennt die Hand nicht als Zone, sie greift dort trotzdem zu.</summary>
+    public Vector3 ZoneCenter(string zone) => zone == Chamber.Zone ? _chamber!.Center : !_places.ContainsKey(zone) ? new Vector3(0, 0.6f, 2.6f) : _giant.Follow(zone, _places[zone].Slots[zone switch { "schulter" => 2, "hand" => 0, "herz" or "bart" or "augen" => 2, _ => 1 }]);
 
     /// <summary>Wo die Ader mit dieser Nummer liegt oder liegen würde.</summary>
     public Vector3 VeinPosition(string zone, int id) => _giant.Follow(zone, _places[zone].Veins[id % _places[zone].Veins.Length]);
@@ -190,21 +191,37 @@ public partial class MineView : Node3D
 
     public Vector3 CartPosition(int id) => _carts[id].GlobalPosition + Vector3.Up * 0.25f * Small;
 
+    /// <summary>Goldbrocken regnen auf den Haufen einer Zone: Die Elster lässt ihre Beute fallen.</summary>
+    public void Sprinkle(string zone, Vector3 from, double amount)
+    {
+        for (var i = Mathf.Clamp((int)(amount / 12), 5, 22); i > 0; i--)
+        {
+            Fly(Nugget(), from + new Vector3(Roll("x") * 0.4f, 0.2f, 0), _giant.Follow(zone, _places[zone].Pile) + new Vector3(Roll("to") * 0.5f, 0.05f, Roll("z") * 0.3f),
+                0.4f + Roll("up") * 0.3f, 0.25f * (Roll("late") + 0.5f), 0.7f, free: true);
+        }
+    }
+
+    private float Roll(string axis) => (float)StableHash.Unit(0, _nuggets, axis) - 0.5f;
+
+    private MeshInstance3D Nugget()
+    {
+        _nuggets++;
+        var nugget = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.045f, Height = 0.08f, RadialSegments = 5, Rings = 2 },
+            MaterialOverride = Look.Material("gold", new Color(1, 0.66f, 0.08f)),
+        };
+        AddChild(nugget);
+        return nugget;
+    }
+
     /// <summary>Goldbrocken fallen aus einer Zone auf den Boden.</summary>
     public void Spill(string zone, double amount)
     {
         var from = _giant.Follow(zone, _places[zone].Pile);
         for (var i = Mathf.Clamp((int)(amount / 8), 3, 18); i > 0; i--)
         {
-            float Roll(string axis) => (float)StableHash.Unit(0, _nuggets, axis) - 0.5f;
-            _nuggets++;
-            var nugget = new MeshInstance3D
-            {
-                Mesh = new SphereMesh { Radius = 0.045f, Height = 0.08f, RadialSegments = 5, Rings = 2 },
-                MaterialOverride = Look.Material("gold", new Color(1, 0.66f, 0.08f)),
-            };
-            AddChild(nugget);
-            Fly(nugget, from + new Vector3(Roll("x") * 0.5f, 0.1f, 0), new Vector3(from.X + Roll("to") * 2.4f, 0.06f, 3.1f + Roll("z")),
+            Fly(Nugget(), from + new Vector3(Roll("x") * 0.5f, 0.1f, 0), new Vector3(from.X + Roll("to") * 2.4f, 0.06f, 3.1f + Roll("z")),
                 0.5f + Roll("up") * 0.5f, 0.15f * (Roll("late") + 0.5f), 0.9f, free: true);
         }
     }
@@ -334,8 +351,10 @@ public partial class MineView : Node3D
 
     /// <param name="beat">Wie weit es bis zum nächsten Herzschlag ist, 0 bis 1.</param>
     /// <param name="pulse">Schein des Herzschlags, 1 beim Schlag.</param>
-    public void Show(RunState state, float tickFraction, float delta, float beat, float pulse)
+    /// <param name="choosing">Eine Maschine oder ein Wagen ist gewählt, dann treten die Wege hervor.</param>
+    public void Show(RunState state, float tickFraction, float delta, float beat, float pulse, bool choosing)
     {
+        _ropes.Fade(_works.Fade(choosing, delta));
         _time += delta;
         MoveFlights();
         _chamber?.Show(state, delta, pulse);
@@ -502,7 +521,7 @@ public partial class MineView : Node3D
 
     private Node3D Load(string model)
     {
-        var node = Look.Load(model);
+        var node = Look.Load(model, Session.Profile.Upgrades.Any(u => Session.Data.Upgrades.GetValueOrDefault(u)?.Stat is { } stat && stat == (model == "taktbohrer" ? "look.bohrer" : $"look.{model}")));
         node.Scale = Vector3.One * Small;
         AddChild(node);
         return node;

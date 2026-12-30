@@ -14,6 +14,10 @@ uniform vec3 grain_scale = vec3(9.0);
 uniform float grain : hint_range(0.0, 1.0) = 0.25;
 uniform float patches : hint_range(0.0, 1.0) = 0.2;
 uniform float snap_height = 540.0;
+/// Vergoldet das ganze Teil, für die gekaufte Pracht.
+uniform float gilt : hint_range(0.0, 1.0) = 0.0;
+/// Lässt Wege und Seile zurücktreten, solange man keinen braucht.
+instance uniform float pale : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 model_position;
 
@@ -46,6 +50,9 @@ void fragment() {
 	float fine = hash(cell + 100.0) - 0.5;
 	float broad = value_noise(cell * 0.13 + 50.0) - 0.5;
 	vec3 base = albedo.rgb * texture(painted, UV).rgb;
+	float light = dot(base, vec3(0.30, 0.59, 0.11));
+	base = mix(base, vec3(1.0, 0.70, 0.16) * (0.22 + 1.5 * light), gilt);
+	base = mix(base, vec3(0.085, 0.105, 0.15) + 0.22 * light, pale * 0.62);
 	ALBEDO = base * (1.0 + fine * grain + broad * 2.0 * patches);
 	ROUGHNESS = 1.0;
 	EMISSION = base * glow;

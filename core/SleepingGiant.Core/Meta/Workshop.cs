@@ -121,7 +121,6 @@ public enum Offer
 /// <param name="all">Alle Riesen nach Schlüssel. Fehlt es, gibt es nur den ersten.</param>
 public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData>? all = null)
 {
-    /// <summary>Spieldaten des Riesen für die nächste Nacht.</summary>
     /// <summary>Laune der nächsten Nacht auf dem gewählten Riesen, null ohne. Hat nur ein anderer Riese diese Laune, gilt hier die eigene, die letzte in der Liste.</summary>
     public Mood? MoodTonight(Profile profile)
     {
@@ -138,6 +137,7 @@ public sealed class Workshop(GameData data, IReadOnlyDictionary<string, GameData
     public static Profile Choose(Profile profile, int level) =>
         level >= 0 && level <= profile.Restless ? profile with { Level = level } : throw new InvalidOperationException($"Stufe {level} ist noch nicht gekauft.");
 
+    /// <summary>Spieldaten des Riesen für die nächste Nacht.</summary>
     public GameData Tonight(Profile profile) => profile.OpenGiants().Contains(profile.Giant) && all?.GetValueOrDefault(profile.Giant) is { } giant ? giant : data;
 
     /// <summary>Wählt den Riesen für die nächste Nacht. Der Weg zu ihm muss gekauft sein.</summary>

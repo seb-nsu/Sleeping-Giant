@@ -12,7 +12,7 @@ public partial class ToolSlot : Button
     private readonly float _left;
 
     /// <param name="side">Breite. Das Symbol bleibt gleich groß und sitzt mittig.</param>
-    public ToolSlot(string tool, string pad, float side)
+    public ToolSlot(string tool, float side)
     {
         // Was sofort wirkt, bleibt nicht gedrückt.
         // Kein Fokus: Sonst löst die Leertaste das zuletzt geklickte Fach aus statt den Rückzug.
@@ -31,13 +31,13 @@ public partial class ToolSlot : Button
         _count.HorizontalAlignment = HorizontalAlignment.Right;
         _count.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (_count.VerticalAlignment, _count.OffsetRight, _count.OffsetBottom) = (VerticalAlignment.Bottom, -7, -1);
-        var cap = new KeyCap(() => Keys.Label(tool), pad);
+        var cap = new KeyCap(() => Keys.Label(tool), () => Keys.PadLabel(tool));
         AddChild(cap);
         cap.Position = new Vector2(-4, -8);
     }
 
     public ToolSlot()
-        : this("hacke", "", 78)
+        : this("hacke", 78)
     {
     }
 

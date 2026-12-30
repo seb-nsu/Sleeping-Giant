@@ -46,7 +46,8 @@ public partial class WorksView : Node3D
     private readonly Dictionary<int, Node3D> _stages = [];
     private GiantView _giant = null!;
     private Func<string, bool> _open = _ => true;
-    private float _time;
+    private float _time, _pale = 1, _shownPale = -1;
+    private GeometryInstance3D[] _ways = [];
 
     private sealed record Route(Vector3 Foot, float Height, Vector3 Top, Node3D? Tower, Node3D Bridge);
 
@@ -80,6 +81,28 @@ public partial class WorksView : Node3D
             ((Node3D)climber.FindChild("Pickel", true, false)).Visible = false;
             _ladders.Add((zone, from, on, to, Chain("leiter", from.DistanceTo(to)), climber));
         }
+
+        _ways = [.. _routes.Values.SelectMany(r => new[] { r.Tower, r.Bridge }).OfType<Node3D>().Concat(_ladders.Select(l => l.Node)).SelectMany(Parts)];
+    }
+
+    internal static IEnumerable<GeometryInstance3D> Parts(Node3D node) =>
+        node.FindChildren("*", nameof(MeshInstance3D), true, false).Cast<GeometryInstance3D>();
+
+    /// <summary>Türme, Brücken und Leitern treten zurück, solange nichts gewählt ist. Dann sieht man den Riesen und was auf ihm geschieht.</summary>
+    /// <returns>Wie blass sie gerade sind, für die Seile.</returns>
+    public float Fade(bool choosing, float delta)
+    {
+        _pale = Mathf.MoveToward(_pale, choosing ? 0 : 1, delta * 3);
+        if (!Mathf.IsEqualApprox(_pale, _shownPale))
+        {
+            _shownPale = _pale;
+            foreach (var way in _ways)
+            {
+                way.SetInstanceShaderParameter("pale", _pale);
+            }
+        }
+
+        return _pale;
     }
 
     /// <param name="busy">Zonen, in denen gearbeitet wird. Nur dort klettert jemand.</param>

@@ -27,7 +27,10 @@ public partial class ChallengeScene : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         (Theme, MouseFilter) = (Style.Theme, MouseFilterEnum.Ignore);
         var challenges = Session.Data.Balance.Challenges;
-        _shown = last ?? challenges[0];
+        // Oben die Nacht des Tages, darunter die festen.
+        var daily = Session.Daily;
+        challenges = [daily, .. challenges];
+        _shown = challenges.FirstOrDefault(c => c.Key == last?.Key) ?? challenges[Session.Test is null ? 0 : 1];
         BuildView();
 
         var list = Style.Row<VBoxContainer>(8);
@@ -125,7 +128,9 @@ public partial class ChallengeScene : Control
         }
 
         _name.Text = Tr(NameOf(challenge));
-        _about.Text = Tr($"CHALLENGE_{challenge.Key.ToUpperInvariant()}_INFO");
+        _about.Text = IsDaily(challenge)
+            ? string.Format(Tr("CHALLENGE_DAILY_INFO"), Day(challenge.Key[DailyKit.Prefix.Length..]), Tr($"ITEM_{challenge.Giant.ToUpperInvariant()}"), Tr($"MOOD_{challenge.Mood?.ToUpperInvariant()}"))
+            : Tr($"CHALLENGE_{challenge.Key.ToUpperInvariant()}_INFO");
         (_all.Visible, _gear.Visible) = (challenge.Everything, !challenge.Everything);
         Clear(_gear, _medals, _board);
         foreach (var (key, count) in challenge.Machines.Append(new(Session.Data.Cart.Key, challenge.Carts)))
@@ -179,7 +184,9 @@ public partial class ChallengeScene : Control
         }
     }
 
-    private static string NameOf(Challenge challenge) => $"CHALLENGE_{challenge.Key.ToUpperInvariant()}";
+    private static bool IsDaily(Challenge challenge) => challenge.Key.StartsWith(DailyKit.Prefix, System.StringComparison.Ordinal);
+
+    private static string NameOf(Challenge challenge) => IsDaily(challenge) ? "CHALLENGE_DAILY" : $"CHALLENGE_{challenge.Key.ToUpperInvariant()}";
 
     /// <summary>Gold als Zahl, Fluchten als Zeit.</summary>
     public static string Written(Challenge challenge, double score) => challenge.Timed ? ResultPanel.Seconds(score) : ((int)score).ToString();

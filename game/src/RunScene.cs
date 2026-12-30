@@ -56,6 +56,10 @@ public partial class RunScene : Node3D
     private float _held, _hornHeld;
     private Layout? _setUp;
     private double _startled;
+    private NightTally _tally = new();
+
+    // Bei Einschlägen hält das Bild einen Augenblick an. Der Kern rechnet weiter.
+    private float _freeze, _heldBreath;
 
     public override void _Ready()
     {
@@ -72,6 +76,7 @@ public partial class RunScene : Node3D
         _mine.Setup(_giant, _state, _engine.CanBlow(_state));
         _night.Setup(_giant, _mine, _engine.Data.Balance.Night, _state.Unsecured.Keys);
         _mine.BucketArrived += _audio.Coin;
+        _audio.Heard += _hud.Caption;
         _hud.EyeCamera.Position = _giant.EyePosition + new Vector3(0, 1.2f, 5);
         _hud.EyeCamera.LookAt(_giant.EyePosition);
         _hud.ToolPressed += Select;
@@ -98,9 +103,15 @@ public partial class RunScene : Node3D
             Explain("horn");
         }
 
-        if (Session.Profile.Mood is { } mood && _engine.Data.Moods.Any(m => m.Key == mood))
+        if (Session.Workshop.MoodTonight(Session.Profile) is { } mood)
         {
-            _hud.Note($"laune_{mood}");
+            _hud.Note($"laune_{mood.Key}");
+        }
+
+        if (Session.Workshop.LevelTonight(Session.Profile) is { } level)
+        {
+            _hud.Say(string.Format(Tr("NOTE_STUFE"), Session.Profile.Level, level.Goal));
+            _hud.Goal = level.Goal;
         }
     }
 
@@ -138,13 +149,18 @@ public partial class RunScene : Node3D
         var fraction = Math.Min(1, _pending / SimTime.StepSeconds);
         var breath = (_breathBefore + (_state.Giant.Breath - _breathBefore + 1) % 1 * fraction) % 1;
         breath = _test?.Hold(_state, _standing, delta) ?? breath;
-        _giant.Animate((float)delta, unrest, (float)breath, awake);
-        _mine.Show(_state, (float)fraction, (float)delta, _audio.BeatShare, _audio.Pulse);
-        _night.Show(_state, (float)delta);
+        _freeze -= (float)delta;
+        var shown = _freeze > 0 ? 0 : (float)delta;
+        _heldBreath = _freeze > 0 ? _heldBreath : (float)breath;
+        _giant.Animate(shown, unrest, _heldBreath, awake);
+        _mine.Show(_state, (float)fraction, shown, _audio.BeatShare, _audio.Pulse, _state.Evacuation is null && (_cart is not null || _tool == "wagen" || (_tool is not null && _engine.Data.Machines.ContainsKey(_tool))));
+        _night.Show(_state, shown);
+        _scenery.Tint(_state.Result is null ? unrest : 0, _night.Dark, _test?.Held == true ? 0 : shown);
         Music.Play(this, _state.Result is not null ? null : awake ? "schwelle" : Music.LayerAt(SimTime.ToSeconds(_state.Tick) / _engine.Data.Balance.RunSeconds));
         StandUp(delta * (_test?.SpeedFor(_state) ?? 1));
         _audio.Update(delta, unrest, _giant.AirFlow,
             _state.Evacuation is null ? Running("bohrer") : 0, _state.Evacuation is null ? Running("taktbohrer") : 0, _state.Result is not null);
+        _audio.Around(delta, _state.Midge is not null, _state.Rains, _state.Giant.Hum.IsHumming && _state.Evacuation is null);
         _scenery.Flicker(_test?.Held == true ? 0.3f : _audio.Pulse, unrest); // Angehalten bleibt das Lampenlicht gleich, sonst lassen sich Bilder nicht vergleichen.
         _hud.ShowFace(_giant.EyesRoll || awake, SideOf("schulter") == 0, (float)delta);
         _hud.Show(_engine, _state, _tool, _cart is not null, Slid().Any());
@@ -152,6 +168,7 @@ public partial class RunScene : Node3D
         _hud.ShowPointer(Pad.Active && _state.Result is null ? _mouse : null);
         _hud.FaceAway = SideOf("kopf") != 0;
         _hud.ShowEdges(Edges());
+        _hud.ShowMarks(Options.Marks && _state.Result is null && _state.Chamber is null ? Marks() : []);
         _hud.ShowZone(zone, zone is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(zone)));
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
@@ -162,15 +179,39 @@ public partial class RunScene : Node3D
         _test?.HornInputs(this, _state, _state.Chamber is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(Chamber.Zone)), _hud.ResultVisible);
         _test?.ChallengeDone(_hud.ResultVisible);
         _test?.Clicks(this, _state, z => _camera.UnprojectPosition(_mine.ZoneCenter(z)), m => _camera.UnprojectPosition(_mine.MachinePosition(m)), _hud.EdgeCenter, _mouse,
-            () => _night.OwlPosition is { } owl ? _camera.UnprojectPosition(owl) : null);
+            () => (_state is { Owl: { } owl } && owl.HootsLeft < _engine.Data.Balance.Night.Owl.Hoots ? _night.OwlPosition
+                : _state.Magpie is { } magpie && _state.Tick > magpie.LandsTick ? _night.MagpiePosition : _state.Midge is { } midge && _state.Tick > midge.LandsTick ? _night.MidgePosition : null) is { } guest
+                ? _camera.UnprojectPosition(guest) : null);
+    }
+
+    /// <summary>Was sonst nur Farbe oder eine kleine Bewegung zeigt, bekommt mit der Einstellung ein eigenes Zeichen. Es sind nur Dinge, die man auch ohne sieht.</summary>
+    private IEnumerable<(MarkKind Kind, Vector2 At)> Marks()
+    {
+        foreach (var vein in _state.Veins.Where(v => _state.IsOpen(v.ZoneKey)))
+        {
+            yield return (vein.IsCrystal ? MarkKind.Crystal : MarkKind.Gold, _camera.UnprojectPosition(_mine.VeinPosition(vein.ZoneKey, vein.Id)));
+        }
+
+        foreach (var zone in _state.Giant.Omens.Where(o => o is { Kind: OmenKind.Twitch, ZoneKey: not null }).Select(o => o.ZoneKey!).Where(_state.IsOpen))
+        {
+            yield return (MarkKind.Danger, _camera.UnprojectPosition(_mine.ZoneCenter(zone) + Vector3.Up * 0.5f));
+        }
+
+        foreach (var guest in new[] { _night.OwlPosition, _night.MagpiePosition, _night.MidgePosition })
+        {
+            if (guest is { } seat)
+            {
+                yield return (MarkKind.Guest, _camera.UnprojectPosition(seat));
+            }
+        }
     }
 
     private int Running(string key) => _state.Machines.Count(m => m.Key == key && m.On && m.ZoneKey != _state.ClosedZone);
 
-    /// <summary>Leertaste, Y oder den Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
+    /// <summary>Taste oder Knopf halten, der Knopf füllt sich dabei. Danach muss man erst loslassen.</summary>
     private void HoldRetreat(float delta)
     {
-        var holds = (_state.Evacuation is null || _state.Chamber is { LeaveTick: null }) && (Keys.Holds(Keys.Retreat) || Pad.Holds(JoyButton.Y) || _hud.RetreatHeld);
+        var holds = (_state.Evacuation is null || _state.Chamber is { LeaveTick: null }) && (Keys.Holds(Keys.Retreat) || Pad.Holds(Keys.Retreat) || _hud.RetreatHeld);
         var before = _held;
         _held = holds ? Mathf.Min(_held + delta, HoldSeconds) : 0;
         if (_held >= HoldSeconds && before < HoldSeconds)
@@ -186,7 +227,7 @@ public partial class RunScene : Node3D
     {
         var can = _state.Result is null && _engine.CanBlow(_state);
         var before = _hornHeld;
-        _hornHeld = can && (Keys.Holds(Keys.Horn) || Pad.Holds(JoyButton.Back) || _hud.HornHeld) ? Mathf.Min(_hornHeld + delta, HornSeconds) : 0;
+        _hornHeld = can && (Keys.Holds(Keys.Horn) || Pad.Holds(Keys.Horn) || _hud.HornHeld) ? Mathf.Min(_hornHeld + delta, HornSeconds) : 0;
         if (_hornHeld >= HornSeconds && before < HornSeconds)
         {
             _commands.Add(new BlowHorn(_state.Tick));
@@ -332,7 +373,7 @@ public partial class RunScene : Node3D
         return x < 0.02f ? -1 : x > 0.98f ? 1 : 0;
     }
 
-    private bool Alert(string place) => _state.Veins.Any(v => v.ZoneKey == place) || _state.Owl?.ZoneKey == place || _state.Star?.ZoneKey == place
+    private bool Alert(string place) => _state.Veins.Any(v => v.ZoneKey == place) || _state.Owl?.ZoneKey == place || _state.Star?.ZoneKey == place || _state.Magpie?.ZoneKey == place || _state.Midge?.ZoneKey == place
         || _state.Giant.Omens.Any(o => o.Kind == OmenKind.Twitch && o.ZoneKey == place);
 
     /// <summary>Gamepad: Der Stick bewegt einen Zeiger, über Wagen und Maschinen läuft er langsamer.</summary>
@@ -378,6 +419,7 @@ public partial class RunScene : Node3D
         _state = step.State;
         foreach (var e in step.Events)
         {
+            _tally = _tally.With(e);
             React(e);
         }
     }
@@ -403,6 +445,40 @@ public partial class RunScene : Node3D
                 _audio.Star();
                 Explain("stern");
                 break;
+            case MagpieCame:
+                _audio.Chatter();
+                Explain("elster");
+                break;
+            case MagpieLeft left:
+                _audio.Chatter();
+                if (left.Dropped > 0)
+                {
+                    _mine.Sprinkle(left.ZoneKey, _night.MagpiePosition ?? _mine.ZoneCenter(left.ZoneKey), left.Dropped);
+                    _audio.Coin();
+                }
+
+                break;
+            case MidgeCame:
+                Explain("muecke");
+                break;
+            case MidgeLeft { Bit: false }:
+                _audio.Swat();
+                break;
+            case StormCame:
+                _audio.Wind();
+                Explain("gewitter");
+                break;
+            case Thundered:
+                _audio.Thunder();
+                _night.Strike();
+                _shake = Mathf.Max(_shake, 0.35f);
+                break;
+            case GiantDid { Event: HumStarted }:
+                Explain("summen");
+                break;
+            case GiantDid { Event: DreamPulse }:
+                _giant.Dream();
+                break;
             case SleepTalk talk:
                 _audio.Mumble();
                 Explain("rede");
@@ -410,9 +486,11 @@ public partial class RunScene : Node3D
                 break;
             case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.Dream } }:
                 _audio.Sigh();
+                _giant.Gasp();
                 break;
-            case GiantDid { Event: OmenStarted { Omen.Kind: OmenKind.HandClose } }:
+            case GiantDid { Event: OmenStarted { Omen: { Kind: OmenKind.HandClose } fist } clenched }:
                 _audio.Knuckles();
+                _giant.Clench((float)SimTime.ToSeconds(fist.DueTick - clenched.Tick));
                 break;
             case GiantDid { Event: OmenStarted { Omen: { Kind: OmenKind.TurnOver } roll } announced }:
                 _audio.Sigh();
@@ -437,8 +515,10 @@ public partial class RunScene : Node3D
                 }
 
                 break;
-            case GiantDid { Event: HandClosed }:
+            case GiantDid { Event: HandClosed closed }:
                 _audio.Grip();
+                _giant.Grab(_mine.ZoneCenter(closed.ZoneKey));
+                _shake = Mathf.Max(_shake, 0.4f);
                 break;
             case GoldDropped dropped:
                 _mine.Spill(dropped.ZoneKey, dropped.Amount);
@@ -461,16 +541,19 @@ public partial class RunScene : Node3D
                 break;
             case GiantDid { Event: OmenStarted { Omen: { ZoneKey: { } zone } omen } start }:
                 _audio.Rumble();
-                _giant.Tense(zone, (float)SimTime.ToSeconds(omen.DueTick - start.Tick));
+                _giant.Tense(zone, (float)SimTime.ToSeconds(omen.DueTick - start.Tick), _mine.ZoneCenter(zone));
                 break;
             case GiantDid { Event: Twitch twitch }:
-                _giant.Jerk(twitch.ZoneKey);
+                _giant.Jerk(twitch.ZoneKey, _mine.ZoneCenter(twitch.ZoneKey));
                 _audio.Crash();
-                _shake = 0.5f;
+                (_shake, _freeze) = (0.5f, 0.06f);
                 break;
             case GiantDid { Event: WakeStarted }:
                 _audio.Crash();
-                _shake = 1;
+                _audio.Birds();
+                _giant.Startle();
+                _scenery.Alarm();
+                (_shake, _freeze) = (1, 0.1f);
                 break;
             case ToolUsed used:
                 _audio.PlayTool(used.ToolKey);
@@ -510,16 +593,20 @@ public partial class RunScene : Node3D
     {
         if (Session.Challenge is { } challenge)
         {
+            var known = Session.Earned();
             var place = Session.Enter(result, _setUp);
             _hud.ClearNotes();
+            _hud.SetPrizes(null, Session.Earned().Except(known));
             _hud.SetResult(result, (int)(challenge.Timed ? 0 : Session.Board.For(challenge).FirstOrDefault()?.Value ?? 0), place == 1, false, place);
             Conclude(result);
             return;
         }
 
         var record = result.Secured > Session.Profile.Best;
-        Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed) with { LastNight = _setUp ?? Session.Profile.LastNight });
+        var (before, reached) = (Session.Earned(), Session.Workshop.Reaches(Session.Profile, result) ? Session.Workshop.LevelTonight(Session.Profile)!.Key : null);
+        Session.Update(Session.Workshop.AfterNight(Session.Profile, result, _state.Seed, _tally) with { LastNight = _setUp ?? Session.Profile.LastNight });
         _hud.ClearNotes();
+        _hud.SetPrizes(reached, Session.Earned().Except(before));
         var lesson = result.Reason == EndReason.Woke && !Session.Profile.Hints.Contains("erwacht");
         _hud.SetResult(result, (int)Session.Profile.Best, record, lesson);
         if (lesson)
@@ -643,32 +730,8 @@ public partial class RunScene : Node3D
             case JoyButton.Start:
                 _options.Toggle();
                 break;
-            case JoyButton.X:
-                Select("wagen");
-                break;
-            case JoyButton.RightStick:
-                SwitchDrills();
-                break;
-            case JoyButton.LeftStick:
-                Repeat();
-                break;
-            case JoyButton.DpadLeft:
-                Select("hacke");
-                break;
-            case JoyButton.DpadUp:
-                Select("bohrer");
-                break;
-            case JoyButton.DpadRight:
-                Select("daempfer");
-                break;
-            case JoyButton.DpadDown:
-                Select("seilbahn");
-                break;
-            case JoyButton.LeftShoulder:
-                Select("glocke");
-                break;
-            case JoyButton.RightShoulder:
-                Select("spieluhr");
+            default:
+                Act(Keys.PadActionFor(button));
                 break;
         }
     }
@@ -721,11 +784,25 @@ public partial class RunScene : Node3D
             return;
         }
 
-        if (_state.Owl is not null && _night.OwlPosition is { } owl && _camera.UnprojectPosition(owl).DistanceTo(at) < 34)
+        if (_state.Owl is not null && Hits(_night.OwlPosition))
         {
             _commands.Add(new ShooOwl(_state.Tick));
             return;
         }
+
+        if (_state.Magpie is not null && Hits(_night.MagpiePosition))
+        {
+            _commands.Add(new ShooMagpie(_state.Tick));
+            return;
+        }
+
+        if (_state.Midge is not null && Hits(_night.MidgePosition))
+        {
+            _commands.Add(new ShooMidge(_state.Tick));
+            return;
+        }
+
+        bool Hits(Vector3? guest) => guest is { } seat && _camera.UnprojectPosition(seat).DistanceTo(at) < 38;
 
         var zone = ZoneAt(at);
         if (_tool is null or "wagen" && NearestCart(at) is { } cart)

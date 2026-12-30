@@ -16,11 +16,11 @@ public partial class OfferCard : Button
     public OfferCard(string key)
     {
         _key = key;
-        CustomMinimumSize = new Vector2(0, 70);
+        CustomMinimumSize = new Vector2(0, Session.Full ? 65 : 70);
         ClipContents = false;
         _icon = Style.Icon($"symbol_{Picture(key)}", 72);
         AddChild(_icon);
-        _icon.Position = new Vector2(6, -4);
+        _icon.Position = new Vector2(6, Session.Full ? -7 : -4);
         _icon.PivotOffset = new Vector2(36, 36);
         _name.AddThemeFontOverride("font", Style.Display);
         var price = Style.Row<HBoxContainer>(4, _coin, _price);
@@ -59,8 +59,21 @@ public partial class OfferCard : Button
     public static int Owned(string key) =>
         key == Session.Data.Cart.Key ? Session.Profile.Carts : Session.Profile.Machines.GetValueOrDefault(key);
 
-    public static string Needs(Node node, string key) =>
-        string.Format(node.Tr("OFFER_LOCKED"), node.Tr($"ITEM_{Session.Workshop.Requires(key)!.ToUpperInvariant()}"));
+    /// <summary>Stufe der unruhigen Nächte ab 1, 0 für alles andere.</summary>
+    public static int LevelOf(string key) => Session.Data.Balance.Restless.TakeWhile(l => l.Key != key).Count() + 1 is var level && level <= Session.Data.Balance.Restless.Count ? level : 0;
+
+    /// <summary>Eine gekaufte Stufe lässt sich für die nächste Nacht wählen und wieder abwählen.</summary>
+    public static bool Choosable(string key) => LevelOf(key) is > 0 and var level && level <= Session.Profile.Restless;
+
+    /// <summary>Was zuerst da sein muss, damit das Schloss aufgeht.</summary>
+    private static string Missing(string key) => LevelOf(key) switch { 0 => Session.Workshop.Requires(key)!, 1 => "horn", var level => Session.Data.Balance.Restless[level - 2].Key };
+
+    public static string Needs(Node node, string key) => LevelOf(key) switch
+    {
+        0 => string.Format(node.Tr("OFFER_LOCKED"), node.Tr($"ITEM_{Missing(key).ToUpperInvariant()}")),
+        1 => node.Tr("LEVEL_NEEDS_HORN"),
+        var level => string.Format(node.Tr("LEVEL_NEEDS"), level - 1),
+    };
 
     public void Refresh()
     {
@@ -70,32 +83,35 @@ public partial class OfferCard : Button
         _name.AddThemeFontSizeOverride("font_size", !Session.Full ? 15 : _name.Text.Length > 14 ? 13 : 14); // Zwei Karten nebeneinander sind schmal.
         _count.Text = owned > 0 ? $"×{owned}" : "";
         var buyable = offer is Offer.Available or Offer.TooExpensive;
-        _coin.Visible = buyable;
+        // Hinter dem Schloss steht gleich, was es öffnet: kleines Bild und Name.
+        (_coin.Visible, _coin.Texture) = (buyable || offer == Offer.Locked, Style.Picture(offer == Offer.Locked ? $"symbol_{Picture(Missing(_key))}" : "symbol_muenze"));
         (_heart.Visible, _hearts.Text) = (buyable && shop.Hearts(_key) > 0, shop.Hearts(_key).ToString());
         _price.Text = offer switch
         {
             Offer.Available or Offer.TooExpensive => ((int)shop.Price(profile, _key)).ToString(),
-            Offer.Locked => "",
+            Offer.Locked => Tr($"ITEM_{Missing(_key).ToUpperInvariant()}"),
+            _ when Choosable(_key) => Tr(Session.Profile.Level == LevelOf(_key) ? "GIANT_TONIGHT" : Session.Profile.Trophies >= LevelOf(_key) ? "LEVEL_DONE" : "OFFER_OWNED"),
             _ when IsGiant(_key) => Tr(Visitable(_key) ? "GIANT_OPEN" : "GIANT_TONIGHT"),
             _ => Tr(owned > 0 ? "OFFER_FULL" : "OFFER_OWNED"),
         };
-        _price.AddThemeFontSizeOverride("font_size", buyable ? 22 : 16);
+        _price.AddThemeFontSizeOverride("font_size", buyable ? 22 : offer == Offer.Locked ? 12 : 16);
         _price.AddThemeColorOverride("font_color", offer switch
         {
             Offer.Available => Style.Gold,
             Offer.TooExpensive => Style.Warning,
+            Offer.Locked => Style.Faded,
             _ => new Color(0.72f, 0.86f, 0.52f),
         });
         _name.AddThemeColorOverride("font_color", offer is Offer.Locked or Offer.TooExpensive ? Style.Faded : Style.Paper);
         _badge.Visible = !buyable && !Visitable(_key);
-        _badge.Texture = Style.Picture(offer == Offer.Locked ? "symbol_schloss" : "symbol_haken");
+        _badge.Texture = Style.Picture(offer == Offer.Locked ? "symbol_schloss" : LevelOf(_key) > 0 && Session.Profile.Trophies >= LevelOf(_key) ? "symbol_medaille_gold" : "symbol_haken");
         _icon.Modulate = offer switch
         {
             Offer.Locked => new Color(0.30f, 0.29f, 0.33f),
             Offer.TooExpensive => new Color(0.72f, 0.70f, 0.72f),
             _ => Colors.White,
         };
-        Disabled = offer != Offer.Available && !Visitable(_key);
+        Disabled = offer != Offer.Available && !Visitable(_key) && !Choosable(_key);
         AddThemeStyleboxOverride("disabled", Style.ButtonFrame(offer is Offer.Locked or Offer.TooExpensive ? "knopf_aus" : "knopf_moos"));
     }
 

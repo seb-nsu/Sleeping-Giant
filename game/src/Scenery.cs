@@ -24,11 +24,20 @@ public partial class Scenery : Node3D
 
     private static readonly Vector2[] Lanterns = [new(-3.55f, 3.75f), new(-1.35f, 3.78f), new(1.3f, 3.78f), new(2.95f, 3.2f)];
     private readonly List<OmniLight3D> _lamps = [];
+    private readonly List<Node3D> _posts = [];
+    private readonly List<(Node3D Bird, Vector3 From, Vector3 Way, float Late)> _birds = [];
+    private Godot.Environment _world = null!;
+    private DirectionalLight3D _moon = null!;
     private int _roll;
+    private float _swing, _flight = -1;
+    private Color _mood = Calm;
+
+    // Das Licht der Nacht folgt seinem Schlaf: blau, solange er tief schläft, violett im Traum, rötlich kurz vor dem Erwachen.
+    private static readonly Color Calm = new(0.50f, 0.55f, 0.75f), Uneasy = new(0.55f, 0.54f, 0.70f), Dreaming = new(0.66f, 0.45f, 0.92f), Close = new(0.98f, 0.44f, 0.42f);
 
     public override void _Ready()
     {
-        AddChild(new DirectionalLight3D
+        AddChild(_moon = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-48, -32, 0), LightColor = new Color(0.80f, 0.86f, 1), LightEnergy = 1.25f, ShadowEnabled = true,
             ShadowBias = 0.12f, ShadowNormalBias = 3,
@@ -45,6 +54,7 @@ public partial class Scenery : Node3D
             AmbientLightColor = new Color(0.50f, 0.55f, 0.75f),
             AmbientLightEnergy = 0.55f,
         };
+        _world = world;
         Atmosphere.Bind(world);
         AddChild(new WorldEnvironment { Environment = world });
         // Unter dem gemalten Stück liegt einfarbige Wiese, falls die Kamera beim Aufstehen weiter hinaussieht.
@@ -89,7 +99,75 @@ public partial class Scenery : Node3D
         var lamp = new OmniLight3D { Position = new Vector3(0.22f, 0.72f, 0.12f), LightColor = new Color(1, 0.66f, 0.30f), LightEnergy = LampEnergy, OmniRange = LampRange };
         post.AddChild(lamp);
         _lamps.Add(lamp);
+        _posts.Add(post);
         AddChild(post);
+    }
+
+    /// <summary>Färbt das Umgebungslicht nach seinem Schlaf und dunkelt es bei Gewitter ab. Weich, damit nie ein Sprung als Zeichen gelesen wird.</summary>
+    public void Tint(float unrest, float dark, float delta)
+    {
+        var target = unrest >= Session.Threshold("schwelle") ? Close : unrest >= Session.Threshold("traum") ? Dreaming : unrest >= Session.Threshold("unruhig") ? Uneasy : Calm;
+        _mood = _mood.Lerp(target, 1 - Mathf.Exp(-0.9f * delta));
+        _world.AmbientLightColor = _mood;
+        _world.AmbientLightEnergy = 0.55f * (1 - 0.35f * dark);
+        // Das Mondlicht nimmt halb so viel davon an, damit Haut und Moos erkennbar bleiben.
+        _moon.LightColor = new Color(0.80f, 0.86f, 1).Lerp(new Color(_mood.R * 1.35f, _mood.G * 1.35f, _mood.B * 1.1f), 0.5f * Mathf.Min(1, Distance(_mood) * 4));
+        _moon.LightEnergy = 1.25f * (1 - 0.35f * dark);
+        _world.FogLightColor = new Color(0.15f, 0.19f, 0.33f).Lerp(new Color(_mood.R * 0.36f, _mood.G * 0.30f, _mood.B * 0.40f), 0.7f) * (1 - 0.4f * dark);
+        _swing = Mathf.MoveToward(_swing, 0, delta * 0.35f);
+        for (var i = 0; i < _posts.Count; i++)
+        {
+            _posts[i].Rotation = new Vector3(0, 0, 0.16f * _swing * Mathf.Sin(_swing * 26 + i));
+        }
+
+        FlyBirds(delta);
+    }
+
+    /// <summary>Er wacht auf: Vögel fliegen aus dem Wald auf, die Lampen schwingen.</summary>
+    public void Alarm()
+    {
+        (_swing, _flight) = (1, 0);
+        foreach (var i in System.Linq.Enumerable.Range(0, 16))
+        {
+            var bird = new Node3D { Visible = false };
+            foreach (var side in new[] { -1, 1 })
+            {
+                var wing = new Node3D();
+                Visitor.Box(wing, "schwarz", new Color(0.09f, 0.02f, 0.03f), new Vector3(0.20f, 0.02f, 0.09f), new Vector3(0.10f * side, 0, 0));
+                bird.AddChild(wing);
+            }
+
+            AddChild(bird);
+            _birds.Add((bird, new Vector3(-9 + 18 * Roll(), 0.7f, -4.6f - 2 * Roll()), new Vector3(-1.2f + 2.4f * Roll(), 2.1f + 1.1f * Roll(), 0), 0.5f * Roll()));
+        }
+    }
+
+    /// <summary>Wie weit das Licht vom ruhigen Blau entfernt ist.</summary>
+    private static float Distance(Color mood) => new Vector3(mood.R - Calm.R, mood.G - Calm.G, mood.B - Calm.B).Length();
+
+    private void FlyBirds(float delta)
+    {
+        if (_flight < 0)
+        {
+            return;
+        }
+
+        _flight += delta;
+        foreach (var (bird, from, way, late) in _birds)
+        {
+            var t = _flight - late;
+            bird.Visible = t is > 0 and < 5;
+            bird.Position = from + way * t;
+            var flap = 0.7f * Mathf.Sin(t * 24 + late * 40);
+            (((Node3D)bird.GetChild(0)).Rotation, ((Node3D)bird.GetChild(1)).Rotation) = (new Vector3(0, 0, -flap), new Vector3(0, 0, flap));
+        }
+
+        if (_flight > 6)
+        {
+            _flight = -1;
+            _birds.ForEach(b => b.Bird.QueueFree());
+            _birds.Clear();
+        }
     }
 
     /// <summary>Die Lampen zucken im Takt seines Herzens, im tiefen Schlaf kaum, vor dem Erwachen deutlich.</summary>

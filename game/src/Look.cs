@@ -9,6 +9,11 @@ public static class Look
     private static readonly Shader Surface = GD.Load<Shader>("res://shaders/spatial_welt_ps1.gdshader");
     private static readonly Dictionary<string, ShaderMaterial> Cache = [];
 
+    // Modelle bleiben geladen, samt Netzen und Materialien. Räumt .NET eines davon weg, während Godot es gerade wieder braucht,
+    // meldet Godot manchmal „Handle is not initialized“. Außerdem beginnt so jede weitere Nacht schneller.
+    private static readonly Dictionary<string, PackedScene> Scenes = [];
+    private static readonly List<Resource> Kept = [];
+
     /// <summary>Gruppe aller Ebenen mit groben Bildpunkten.</summary>
     public const string PixelGroup = "bildpunkte";
 
@@ -21,18 +26,31 @@ public static class Look
     public static readonly StandardMaterial3D Star = new() { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = StarColor };
 
     /// <summary>Lädt ein Modell mit fertigen Materialien.</summary>
-    public static Node3D Load(string model)
+    /// <param name="gilded">Ganz aus Gold, für die gekaufte Pracht.</param>
+    public static Node3D Load(string model, bool gilded = false)
     {
-        var node = GD.Load<PackedScene>($"res://assets/modelle/{model}.glb").Instantiate<Node3D>();
+        var first = !Scenes.TryGetValue(model, out var scene);
+        scene ??= Scenes[model] = GD.Load<PackedScene>($"res://assets/modelle/{model}.glb");
+        var node = scene.Instantiate<Node3D>();
         foreach (var child in node.FindChildren("*", nameof(MeshInstance3D), true, false))
         {
             var mesh = (MeshInstance3D)child;
+            if (first)
+            {
+                Kept.Add(mesh.Mesh);
+            }
+
             for (var i = 0; i < mesh.Mesh.GetSurfaceCount(); i++)
             {
                 if (mesh.Mesh.SurfaceGetMaterial(i) is StandardMaterial3D flat)
                 {
+                    if (first)
+                    {
+                        Kept.Add(flat);
+                    }
+
                     mesh.SetSurfaceOverrideMaterial(i, flat.AlbedoTexture is { } painted
-                        ? Painted(painted, Glow(child.Name))
+                        ? Painted(painted, gilded ? Mathf.Max(0.12f, Glow(child.Name)) : Glow(child.Name), gilded)
                         : Material(flat.ResourceName, flat.AlbedoColor));
                 }
             }
@@ -74,9 +92,9 @@ public static class Look
     }
 
     /// <summary>Material mit gemalter Textur aus Blockbench.</summary>
-    public static ShaderMaterial Painted(Texture2D texture, float glow = 0)
+    public static ShaderMaterial Painted(Texture2D texture, float glow = 0, bool gilded = false)
     {
-        var key = $"{texture.GetInstanceId()} {glow}";
+        var key = $"{texture.GetInstanceId()} {glow} {gilded}";
         if (Cache.TryGetValue(key, out var known))
         {
             return known;
@@ -84,6 +102,7 @@ public static class Look
 
         var material = new ShaderMaterial { Shader = Surface };
         material.SetShaderParameter("painted", texture);
+        material.SetShaderParameter("gilt", gilded ? 0.85f : 0f);
         material.SetShaderParameter("grain", 0f);
         material.SetShaderParameter("patches", 0f);
         SetGlow(material, glow);
@@ -108,6 +127,8 @@ public static class Look
             "gold" => (new Vector3(16, 16, 16), 0.3f, 0.1f, 0.22f),
             "glut" => (new Vector3(16, 16, 16), 0.2f, 0f, 0.8f),
             "eulenauge" => (Vector3.One, 0f, 0f, 0.7f),
+            "note" => (Vector3.One, 0f, 0f, 0.6f),
+            "wolke" => (new Vector3(5, 5, 5), 0.12f, 0.25f, 0f),
             "kristall" => (new Vector3(9, 9, 9), 0.35f, 0.1f, 0.9f),
             _ => (new Vector3(16, 16, 16), 0.22f, 0.15f, 0f),
         };

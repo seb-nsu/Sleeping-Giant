@@ -134,7 +134,14 @@ public partial class TextsFit : Spieltest
             _pages.Enqueue((language, "Herausforderungen", Boot.ChallengeScene, _ => { }));
             _pages.Enqueue((language, "Werkstatt", Boot.WorkshopScene, _ => Session.Test!.ShowsUpgrades = false));
             _pages.Enqueue((language, "Verbesserungen", Boot.WorkshopScene, _ => Session.Test!.ShowsUpgrades = true));
-            _pages.Enqueue((language, "Nacht", Boot.RunScene, _ => { }));
+            _pages.Enqueue((language, "Gamepad", Boot.TitleScene, t => { t.Settings().Toggle(); t.Settings().ShowKeys(true); t.Settings().ShowDevice(true); }));
+            if (Session.Full)
+            {
+                _pages.Enqueue((language, "Ruhm", Boot.WorkshopScene, _ => (Session.Test!.ShowsUpgrades, Session.Test.ShowsFame) = (false, true)));
+            }
+
+            _pages.Enqueue((language, "Zahlen", Boot.TitleScene, t => ((TitleScene)t.GetTree().CurrentScene).ShowRecords(true)));
+            _pages.Enqueue((language, "Nacht", Boot.RunScene, _ => Session.Test!.ShowsFame = false));
             _pages.Enqueue((language, "Pause", Boot.RunScene, t => t.Settings().Toggle()));
         }
     }

@@ -7,12 +7,12 @@ namespace SleepingGiant;
 public partial class KeyCap : PanelContainer
 {
     private readonly Func<string> _key;
-    private readonly string _pad;
+    private readonly Func<string> _pad;
     private readonly Label _label = Style.Text("", 16, Style.Ink);
 
     /// <param name="key">Beschriftung oder Textschlüssel für die Tastatur. Als Funktion, weil sich die Belegung ändern kann.</param>
-    /// <param name="pad">Dasselbe für das Gamepad.</param>
-    public KeyCap(Func<string> key, string pad)
+    /// <param name="pad">Dasselbe für das Gamepad. Leer blendet die Taste aus.</param>
+    public KeyCap(Func<string> key, Func<string> pad)
     {
         (_key, _pad, MouseFilter) = (key, pad, MouseFilterEnum.Ignore);
         (SizeFlagsHorizontal, SizeFlagsVertical) = (SizeFlags.ShrinkCenter, SizeFlags.ShrinkCenter);
@@ -25,10 +25,20 @@ public partial class KeyCap : PanelContainer
         AddChild(_label);
     }
 
+    public KeyCap(Func<string> key, string pad)
+        : this(key, () => pad)
+    {
+    }
+
     public KeyCap()
         : this(() => "", "")
     {
     }
 
-    public override void _Process(double delta) => _label.Text = Pad.Active ? _pad : _key();
+    public override void _Process(double delta)
+    {
+        _label.Text = Pad.Active ? _pad() : _key();
+        // Durchsichtig statt unsichtbar, sonst rückt daneben alles hin und her.
+        SelfModulate = _label.Text.Length == 0 ? Colors.Transparent : Colors.White;
+    }
 }

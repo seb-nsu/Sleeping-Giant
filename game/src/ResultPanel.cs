@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using SleepingGiant.Core.Meta;
 using SleepingGiant.Core.Run;
@@ -16,6 +18,7 @@ public partial class ResultPanel : ColorRect
     private readonly Label _lesson = Style.Text(Session.Words("NOTE_ERWACHT"), 18, Style.Ink);
     private Control _lessonNote = null!, _bestLine = null!;
     private Control _panel = null!, _placeLine = null!, _recordTag = null!, _chamberLine = null!, _flightLine = null!, _crystalLine = null!, _heartLine = null!, _bonusLine = null!;
+    private readonly HBoxContainer _prizes = Style.Row<HBoxContainer>(8);
     private int _gold;
     private CenterContainer _center = null!;
     private double _open;
@@ -54,7 +57,7 @@ public partial class ResultPanel : ColorRect
         _lessonNote = Style.Panel("pergament", 16, 11, _lesson);
         var left = Line(Session.Words("RESULT_LEFT"), _left);
         left.Modulate = new Color(1, 1, 1, 0.62f); // Klein und blass: Der Blick gehört dem, was man geschafft hat.
-        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _placeLine, _recordTag,
+        var page = Style.Row<VBoxContainer>(10, new Control { CustomMinimumSize = new Vector2(0, 30) }, _title, _lessonNote, Style.Row<VBoxContainer>(-4, secured, loot), _placeLine, _recordTag, _prizes,
             _chamberLine, _flightLine, _heartLine, _crystalLine, _bonusLine, _bestLine, left, new Control { CustomMinimumSize = new Vector2(0, 4) }, next);
         _panel = Style.Panel("tafel", 24, 30, page);
         var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -69,6 +72,28 @@ public partial class ResultPanel : ColorRect
         _panel.AddChild(holder);
         holder.AddChild(_picture);
         (_picture.AnchorLeft, _picture.AnchorRight, _picture.OffsetLeft, _picture.OffsetRight, _picture.OffsetTop, _picture.OffsetBottom) = (0.5f, 0.5f, -72, 72, -110, 34);
+    }
+
+    /// <summary>Was diese Nacht außer Gold gebracht hat: eine geschaffte Stufe und neue Erfolge.</summary>
+    public void SetPrizes(string? level, IEnumerable<string> achievements)
+    {
+        var names = achievements.Select(a => (Picture: RecordsPanel.Picture(a), Text: $"ACH_{a.ToUpperInvariant()}")).ToList();
+        if (level is not null)
+        {
+            names.Insert(0, ($"symbol_{level}", "LEVEL_DONE"));
+        }
+
+        _prizes.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        _prizes.Visible = names.Count > 0;
+        foreach (var (picture, text) in names.Take(2))
+        {
+            _prizes.AddChild(Style.Panel("pergament", 16, 8, Style.Row<HBoxContainer>(6, Style.Icon(picture, 40), Style.Text(text, 16, Style.Ink))));
+        }
+
+        if (names.Count > 2)
+        {
+            _prizes.AddChild(Style.Title($"+{names.Count - 2}", 22, Style.Paper));
+        }
     }
 
     public void Fill(RunResult result, int best, bool record, bool lesson, int? place)

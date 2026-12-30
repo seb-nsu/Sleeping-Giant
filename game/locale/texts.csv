@@ -2,7 +2,7 @@ keys,de,en
 RUN_TIMER,Morgen in {0},Morning in {0}
 EVACUATION_TIMER,Noch {0},{0} left
 REPEAT_NIGHT,Wie letzte Nacht,Same as last night
-NOTE_START,"Brom schläft. Auf ihm liegt viel Gold. Bring es ins Lager, bevor er aufwacht.","Brom is asleep. There is plenty of gold on him. Get it into storage before he wakes up."
+NOTE_START,"Brom schläft. Auf ihm liegt viel Gold. Bring es ins Lager, bevor er aufwacht.",Brom is asleep. There is plenty of gold on him. Get it into storage before he wakes up.
 NOTE_BOHRER,Lärm macht ihn unruhig. Aber: Der unruhige Schlaf bringt mehr Gold.,Noise makes him restless. But restless sleep yields more gold.
 NOTE_TRAUM,"Seine Augen rollen nun, das heißt, er träumt. Jetzt findest du wertvolle Kristalle.","His eyes are rolling, which means he is dreaming. Now you will find precious crystals."
 NOTE_ERWACHT,"Du warst zu laut. Erst raste sein Herz, dann flatterte das Lid. Beim nächsten Mal gehst du lieber vorher.","You were too loud. First his heart raced, then his eyelid fluttered. Next time, better leave before that."
@@ -49,7 +49,7 @@ INFO_WAGEN,Bringt Gold vom Riesen ins Lager.,Brings gold from the giant to stora
 ITEM_GLOCKE,Glocke,Bell
 INFO_GLOCKE,Macht ihn sofort unruhiger und öffnet kurz eine Kristallader. Zweimal je Lauf.,Makes him restless at once and opens a crystal vein for a while. Twice per run.
 ITEM_SPIELUHR,Spieluhr,Music box
-INFO_SPIELUHR,"Rettung, wenn es eng wird. Danach schläft er länger tief, ehe der Morgen kommt.","A rescue when things get tight. He also sleeps deeply for longer before morning."
+INFO_SPIELUHR,"Rettung, wenn es eng wird. Danach schläft er länger tief, ehe der Morgen kommt.",A rescue when things get tight. He also sleeps deeply for longer before morning.
 ITEM_BOHRKOPF,Harter Bohrkopf,Hard drill bit
 INFO_BOHRKOPF,Bohrer bringen ein Viertel mehr.,Drills yield a quarter more.
 ITEM_OEL,Bohreröl,Drill oil
@@ -71,11 +71,11 @@ INFO_SEUFZER,Du hörst den Seufzer vor einem Traum früher.,You hear the sigh be
 ITEM_ZWEITE_SPIELUHR,Zweite Feder,Second spring
 INFO_ZWEITE_SPIELUHR,Die Spieluhr spielt zweimal je Lauf.,The music box plays twice per run.
 HINT_DIG,"Auf dem Riesen Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\n{0} schaltet alle Bohrer. Mit {1} und {2} fährst du an ihm entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\n{0} toggles all drills. {1} and {2} move along him, the mouse wheel zooms. Only gold in storage counts."
-HINT_DIG_PAD,"Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along him. Only gold in storage counts."
+HINT_DIG_PAD,Auf dem Riesen A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\n{0} drücken: alle Bohrer an oder aus. Der rechte Stick fährt an ihm entlang. Nur Gold im Lager zählt.,Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress {0} to toggle all drills. The right stick moves along him. Only gold in storage counts.
 HINT_PLACE,Zone anklicken. Rechtsklick bricht ab.,Click a zone. Right click cancels.
 HINT_PLACE_PAD,Mit A eine Zone wählen. B bricht ab.,Choose a zone with A. B cancels.
-HINT_CART,"Zone anklicken. Rechtsklick bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.","Click a zone. Right click cancels.\nCarts to the chest are faster when they leave as he breathes out."
-HINT_CART_PAD,"Mit A eine Zone wählen. B bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.","Choose a zone with A. B cancels.\nCarts to the chest are faster when they leave as he breathes out."
+HINT_CART,"Zone anklicken. Rechtsklick bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.",Click a zone. Right click cancels.\nCarts to the chest are faster when they leave as he breathes out.
+HINT_CART_PAD,"Mit A eine Zone wählen. B bricht ab.\nZum Brustkorb fahren Wagen schneller, wenn sie beim Ausatmen starten.",Choose a zone with A. B cancels.\nCarts to the chest are faster when they leave as he breathes out.
 HINT_EVACUATE,Wagen anklicken und dann eine Zone: Er holt noch eine Ladung.,Click a cart and then a zone to fetch one more load.
 HINT_EVACUATE_PAD,Mit A einen Wagen wählen und dann eine Zone: Er holt noch eine Ladung.,Choose a cart with A and then a zone to fetch one more load.
 TOOLS_AND_ZONES,Werkzeuge und Zonen,Tools and zones
@@ -99,16 +99,16 @@ LOG_READY,"Der Ordner mit protokoll.zip geht auf. Schick die Datei selbst weiter
 LOG_NONE,Es gibt noch keine Nacht zum Protokollieren.,There is no night on record yet.
 ITEM_KLETTERSEIL,Kletterseil,Climbing rope
 INFO_KLETTERSEIL,"Damit kommst du hinauf zu seinen Augen, wo die meisten Kristalle wachsen.","It takes you up to his eyes, where most of the crystals grow."
-FINALE_CLIMB,"Das Seil hält. Weiter oben war noch keiner.","The rope holds. Nobody has ever been higher."
+FINALE_CLIMB,Das Seil hält. Weiter oben war noch keiner.,The rope holds. Nobody has ever been higher.
 FINALE_CRYSTALS,Rund um seine Augen glitzert mehr als auf dem ganzen Rest von ihm.,There is more glitter around his eyes than on all the rest of him.
 FINALE_EYE,Dann geht eines davon auf.,Then one of them opens.
 FINALE_TITLE,Ende der Demo,End of the demo
-FINALE_TEXT,"Er hat dich gesehen. Wie es an seinen Augen weitergeht, erzählt das fertige Spiel.","He has seen you. The full game tells what happens next at his eyes."
+FINALE_TEXT,"Er hat dich gesehen. Wie es an seinen Augen weitergeht, erzählt das fertige Spiel.",He has seen you. The full game tells what happens next at his eyes.
 FINALE_NIGHTS,Nächte auf dem Riesen,Nights on the giant
 FINALE_MORE,Weiterspielen,Keep playing
 TITLE_CONTINUE,Weiterspielen,Continue
 TITLE_NEW,Neues Spiel,New game
-TITLE_NEW_ASK,"Von vorn beginnen? Dein Gold und deine Käufe sind dann weg.",Start over? Your gold and purchases will be gone.
+TITLE_NEW_ASK,Von vorn beginnen? Dein Gold und deine Käufe sind dann weg.,Start over? Your gold and purchases will be gone.
 TITLE_NEW_YES,Von vorn beginnen,Start over
 TITLE_NEW_NO,Doch nicht,Never mind
 OPTION_SHAKE,Bildwackeln,Screen shake
@@ -162,20 +162,20 @@ KEYNAME_UP,↑,↑
 KEYNAME_DOWN,↓,↓
 UPGRADES,Verbesserungen,Upgrades
 NOTE_HERZSTEIN,"Ein Herzstein! Es gibt sie nur, wenn du kurz vor dem Erwachen weiter abbaust.",A heartstone! They only appear if you keep mining when he is about to wake.
-NOTE_SAMMLER,"Beim Zucken fällt Gold herunter. Die Hälfte bleibt unten liegen, ein Sammler liest sie auf.","Twitches shake gold off him. Half of it stays on the ground, and a gatherer can pick it up."
-NOTE_KEIL,"Der Keil hat gehalten, solange die Hand zu war. Jetzt ist er zerbrochen.",The wedge held for as long as the hand was closing. Now it is broken.
+NOTE_SAMMLER,"Beim Zucken fällt Gold herunter. Ein Teil bleibt unten liegen, ein Sammler liest es auf.","Twitches shake gold off him. Some of it stays on the ground, and a gatherer can pick it up."
+NOTE_KEIL,Der Keil hat zum dritten Mal gehalten. Jetzt ist er zerbrochen.,The wedge held for the third time. Now it is broken.
 RESULT_HEARTS,Herzsteine,Heartstones
 OFFER_MISSING_HEARTS,"Herzsteine, die noch fehlen: {0}",Heartstones still needed: {0}
 HINT_USE,Klick benutzt es. Rechtsklick bricht ab.,Click to use it. Right click cancels.
 HINT_USE_PAD,Mit A benutzen. B bricht ab.,Use it with A. B cancels.
 FINALE_TITLE_FULL,Du bist oben,You made it
-FINALE_TEXT_FULL,"Er hat dich gesehen und ist wieder eingeschlafen. Ab jetzt kannst du auch an seinen Augen abbauen.","He has seen you and fallen asleep again. From now on you can mine around his eyes, too."
+FINALE_TEXT_FULL,Er hat dich gesehen und ist wieder eingeschlafen. Ab jetzt kannst du auch an seinen Augen abbauen.,"He has seen you and fallen asleep again. From now on you can mine around his eyes, too."
 ITEM_SAMMLER,Sammler,Gatherer
 INFO_SAMMLER,"Steht unter seiner Zone und liest auf, was beim Zucken herunterfällt. Einer je Zone.",Stands below its zone and picks up what twitches shake off. One per zone.
 ITEM_TAKTBOHRER,Taktbohrer,Beat drill
 INFO_TAKTBOHRER,"Schlägt mit seinem Herzen. Je unruhiger er schläft, desto mehr bringt er.","Strikes with his heartbeat. The more restless his sleep, the more it yields."
 ITEM_KLEMMKEIL,Klemmkeil,Wedge
-INFO_KLEMMKEIL,Hält die Hand einmal offen und legt dabei Kristalle frei. Danach ist er für diese Nacht zerbrochen.,Holds the hand open once and lays bare crystals. After that it is broken for the night.
+INFO_KLEMMKEIL,Hält die Hand dreimal offen und legt dabei Kristalle frei. Danach ist er für diese Nacht zerbrochen.,Holds the hand open three times and lays bare crystals. After that it is broken for the night.
 ITEM_SCHLAFMITTEL,Schlafmittel,Sleeping draught
 INFO_SCHLAFMITTEL,"Er schläft anderthalb Minuten lang ruhiger, auch bei Lärm. Einmal je Nacht.","He sleeps more calmly for a minute and a half, even with noise. Once per night."
 ITEM_FEDER,Feder,Feather
@@ -227,19 +227,19 @@ ZONE_AUGEN,Augen,Eyes
 ITEM_BART,Zone Bart,Beard zone
 INFO_BART,"Die Haare schlucken den Lärm, aber Wagen brauchen lange. Eine Seilbahn hilft.","The hair swallows the noise, but carts take long. A cable car helps."
 ITEM_HERZ,Zone Herz,Heart zone
-INFO_HERZ,"Über seinem Herzen bringt der Taktbohrer mehr als doppelt so viel.","Above his heart the beat drill brings more than twice as much."
+INFO_HERZ,Über seinem Herzen bringt der Taktbohrer mehr als doppelt so viel.,Above his heart the beat drill brings more than twice as much.
 ITEM_OHR,Zone Ohr,Ear zone
 INFO_OHR,"Hier findest du immer Kristalle. Aber er hört jeden Schlag, also nimm nur wenige Hacken.","You always find crystals here. But he hears every blow, so bring only a few pickaxes."
 ZONE_ZOPF,Zopf,Braid
 ITEM_BROM,Brom,Brom
-INFO_BROM,"Schläft ruhig und lange. Nur bei ihm kommst du zum Bart und zu den Augen.","Sleeps long and calmly. Only on him can you reach the beard and the eyes."
+INFO_BROM,Schläft ruhig und lange. Nur bei ihm kommst du zum Bart und zu den Augen.,Sleeps long and calmly. Only on him can you reach the beard and the eyes.
 ITEM_ILSE,Ilse,Ilse
 INFO_ILSE,"Auf ihr liegt mehr Gold als auf Brom. Aber ihr Schlaf wechselt schnell, und sie zuckt oft.","There is more gold on her than on Brom. But her sleep changes quickly, and she twitches often."
 GIANT_TONIGHT,heute Nacht,tonight
 GIANT_OPEN,Weg ist offen,way is open
 GIANT_VISIT,Klicken: Die nächste Nacht spielt hier,Click to spend the next night here
 GIANT_VISIT_PAD,A: Die nächste Nacht spielt hier,A to spend the next night here
-NOTE_ILSE,"Das ist Ilse. Ihr Schlaf wechselt doppelt so schnell wie der von Brom. Auf ihrem Zopf kannst du gleich abbauen.","This is Ilse. Her sleep changes twice as fast as Brom's. You can mine on her braid right away."
+NOTE_ILSE,Das ist Ilse. Ihr Schlaf wechselt doppelt so schnell wie der von Brom. Auf ihrem Zopf kannst du gleich abbauen.,This is Ilse. Her sleep changes twice as fast as Brom's. You can mine on her braid right away.
 NOTE_BOHRER_ILSE,Lärm macht sie unruhig. Aber: Der unruhige Schlaf bringt mehr Gold.,Noise makes her restless. But restless sleep yields more gold.
 NOTE_TRAUM_ILSE,"Ihre Augen rollen nun, das heißt, sie träumt. Jetzt findest du wertvolle Kristalle.","Her eyes are rolling, which means she is dreaming. Now you will find precious crystals."
 NOTE_ERWACHT_ILSE,"Du warst zu laut. Erst raste ihr Herz, dann flatterte das Lid. Beim nächsten Mal gehst du lieber vorher.","You were too loud. First her heart raced, then her eyelid fluttered. Next time, better leave before that."
@@ -249,12 +249,12 @@ NOTE_LAUNE_ERKAELTET_ILSE,"Ilse ist erkältet. Ihr Atem stockt, achte auf ihr He
 NOTE_EULE_ILSE,"Eine Eule! Verscheuche sie, ihr Ruf macht Ilse unruhig.","An owl! Shoo it away, its call makes Ilse restless."
 NOTE_REDE_ILSE,"Sie redet im Schlaf und verrät, wie es weitergeht.",She talks in her sleep and gives away what comes next.
 NOTE_HERZSTEIN_ILSE,"Ein Herzstein! Es gibt sie nur, wenn du kurz vor dem Erwachen weiter abbaust.",A heartstone! They only appear if you keep mining when she is about to wake.
-NOTE_SAMMLER_ILSE,"Beim Zucken fällt Gold herunter. Die Hälfte bleibt unten liegen, ein Sammler liest sie auf.","Twitches shake gold off her. Half of it stays on the ground, and a gatherer can pick it up."
+NOTE_SAMMLER_ILSE,"Beim Zucken fällt Gold herunter. Ein Teil bleibt unten liegen, ein Sammler liest es auf.","Twitches shake gold off her. Some of it stays on the ground, and a gatherer can pick it up."
 HINT_QUIET_ILSE,"Leise, sie schläft noch! Bleibt es dabei, gibt es {0:0} % Bonus auf das Lager.\n","Quiet, she is still asleep! If she stays that way, storage earns a {0:0} % bonus.\n"
 WOKE_TITLE_ILSE,Sie ist aufgewacht!,She woke up!
 RESULT_LEFT_ILSE,Blieb auf ihr liegen,Left on her
 INFO_GLOCKE_ILSE,Macht sie sofort unruhiger und öffnet kurz eine Kristallader. Zweimal je Lauf.,Makes her restless at once and opens a crystal vein for a while. Twice per run.
-INFO_SPIELUHR_ILSE,"Rettung, wenn es eng wird. Danach schläft sie länger tief, ehe der Morgen kommt.","A rescue when things get tight. She also sleeps deeply for longer before morning."
+INFO_SPIELUHR_ILSE,"Rettung, wenn es eng wird. Danach schläft sie länger tief, ehe der Morgen kommt.",A rescue when things get tight. She also sleeps deeply for longer before morning.
 INFO_SEILBAHN_ILSE,"Bringt von selbst und fast lautlos Gold ins Lager, auch wenn sie aufwacht. Eine je Zone.","Brings gold to the storehouse on its own and almost silently, even when she wakes. One per zone."
 INFO_BEIN_ILSE,"Weiter Weg, dafür mehr Kristalle, und sie zuckt dort selten.","A long trip, but more crystals, and she rarely twitches there."
 INFO_TAKTBOHRER_ILSE,"Schlägt mit ihrem Herzen. Je unruhiger sie schläft, desto mehr bringt er.","Strikes with her heartbeat. The more restless her sleep, the more it yields."
@@ -262,12 +262,12 @@ INFO_SCHLAFMITTEL_ILSE,"Sie schläft anderthalb Minuten lang ruhiger, auch bei L
 INFO_FEDER_ILSE,"Kitzelt eine Zone. Dort zuckt sie gleich, und eine Ader platzt auf. Zweimal je Nacht.","Tickles a zone. She twitches there at once, and a vein bursts open. Twice per night."
 INFO_VORHAENGE_ILSE,Der Morgen macht sie erst später unruhig.,Morning makes her restless only later.
 INFO_TRAUMFAENGER_ILSE,Träume regen sie weniger auf.,Dreams stir her less.
-INFO_HERZ_ILSE,"Über ihrem Herzen bringt der Taktbohrer mehr als doppelt so viel.","Above her heart the beat drill brings more than twice as much."
+INFO_HERZ_ILSE,Über ihrem Herzen bringt der Taktbohrer mehr als doppelt so viel.,Above her heart the beat drill brings more than twice as much.
 INFO_OHR_ILSE,"Hier findest du immer Kristalle. Aber sie hört jeden Schlag, also nimm nur wenige Hacken.","You always find crystals here. But she hears every blow, so bring only a few pickaxes."
 INFO_BART_ILSE,"Den gibt es nur bei Brom. Die Haare schlucken den Lärm, aber Wagen brauchen lange.","Only Brom has one. The hair swallows the noise, but carts take long."
 INFO_KLETTERSEIL_ILSE,"Damit kommst du bei Brom hinauf zu den Augen, wo die meisten Kristalle wachsen.","On Brom it takes you up to the eyes, where most of the crystals grow."
 HINT_DIG_ILSE,"Auf der Riesin Maustaste halten: hacken. Klick auf einen Bohrer: an oder aus. Rechtsklick auf eine Maschine: aufnehmen.\n{0} schaltet alle Bohrer. Mit {1} und {2} fährst du an ihr entlang, das Mausrad zoomt. Nur Gold im Lager zählt.","Hold the mouse button on the giant to dig. Click a drill to toggle it. Right click a machine to pick it up.\n{0} toggles all drills. {1} and {2} move along her, the mouse wheel zooms. Only gold in storage counts."
-HINT_DIG_PAD_ILSE,"Auf der Riesin A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\nRechter Stick gedrückt: alle Bohrer an oder aus. Der rechte Stick fährt an ihr entlang. Nur Gold im Lager zählt.","Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress the right stick to toggle all drills. The right stick moves along her. Only gold in storage counts."
+HINT_DIG_PAD_ILSE,Auf der Riesin A halten: hacken. A auf einem Bohrer: an oder aus. B auf einer Maschine: aufnehmen.\n{0} drücken: alle Bohrer an oder aus. Der rechte Stick fährt an ihr entlang. Nur Gold im Lager zählt.,Hold A on the giant to dig. A on a drill toggles it. B on a machine picks it up.\nPress {0} to toggle all drills. The right stick moves along her. Only gold in storage counts.
 PLACE_AGAIN,Wieder aufstellen,Set up again
 ZONE_RUECKEN,Rücken,Back
 ITEM_ORM,Orm,Orm
@@ -275,7 +275,7 @@ INFO_ORM,"Der reichste von allen. Aber er wälzt sich im Traum herum, dann rutsc
 ITEM_KISSEN,Kissen,Pillow
 INFO_KISSEN,"Nur für Orm. Im nächsten Traum rollt er sich darauf, und alles bleibt oben. Einmal je Nacht.","Only for Orm. In his next dream he rolls onto it, and everything stays on top. Once per night."
 ITEM_WACHPOSTEN,Wachposten,Lookout
-INFO_WACHPOSTEN,"Du merkst drei Sekunden früher, dass Orm sich umdrehen will.","You notice three seconds sooner that Orm is about to roll over."
+INFO_WACHPOSTEN,"Du merkst drei Sekunden früher, dass Orm sich umdrehen will.",You notice three seconds sooner that Orm is about to roll over.
 NOTE_ORM,"Das ist Orm. Wenn er träumt, dreht er sich manchmal um. Dann liegt sein Rücken oben.","This is Orm. When he dreams, he sometimes rolls over. Then his back is on top."
 NOTE_UMDREHEN,"Er holt tief Luft und schaukelt, gleich dreht er sich um. Bring das Gold noch weg!","He takes a deep breath and rocks. He is about to roll over, so get the gold away!"
 NOTE_UMGEDREHT,"Deine Maschinen sind heil im Lager. Stell sie auf der neuen Seite wieder auf, dort ist eine Kristallader offen.","Your machines are safe in storage. Set them up on the new side, where a crystal vein is open."
@@ -290,12 +290,12 @@ ACTION_HORN,Horn blasen (halten),Blow the horn (hold)
 KEY_HOLD_BACK,Ansicht halten,Hold View
 FLEE,Flucht,Flee
 ZONE_HERZKAMMER,Herzkammer,Heart chamber
-CHAMBER_GOAL,"aus der Herzkammer geholt","brought out of the heart chamber"
+CHAMBER_GOAL,aus der Herzkammer geholt,brought out of the heart chamber
 CHAMBER_ENOUGH,"Das reicht! Raus hier, oder noch mehr?","That is enough! Get out, or grab more?"
 CHAMBER_FLEES,Alle rennen los!,Everybody runs!
 NOTE_HORN,"Du hast das Horn. Halte es, wenn du bereit bist: Orm wacht davon auf, und die Nacht ist vorbei. Loses Gold auf ihm ist dann verloren.","You have the horn. Hold it when you are ready: it wakes Orm, and the night is over. Loose gold on him is lost."
 NOTE_HERZKAMMER,"Er wacht auf, und seine Herzkammer geht auf! Halte darauf, solange sie offen ist. Flieh, bevor er steht.","He is waking up, and his heart chamber opens! Hold on it while it is open. Flee before he stands."
-NOTE_AUFGESCHRECKT,"Die Rippen sind zu! Jeder Schlag darauf macht ihn schneller wach.","The ribs are closed! Every blow on them wakes him faster."
+NOTE_AUFGESCHRECKT,Die Rippen sind zu! Jeder Schlag darauf macht ihn schneller wach.,The ribs are closed! Every blow on them wakes him faster.
 HORN_WON,Geschafft!,You did it!
 HORN_CAUGHT,Er stand zu früh,He was up too soon
 HORN_LITTLE,Entkommen,Escaped
@@ -303,7 +303,7 @@ RESULT_CHAMBER,Aus der Herzkammer,From the heart chamber
 RESULT_FLIGHT,Zeit bis zur Flucht,Time to escape
 RESULT_FLIGHT_BEST,Schnellste Flucht,Fastest escape
 SECONDS,"{0},{1} s",{0}.{1} s
-CREDITS_SLEEPS,"Orm hat eine Weile gesucht und nichts gefunden. Dann hat er sich wieder hingelegt.","Orm looked around for a while and found nothing. Then he lay down again."
+CREDITS_SLEEPS,Orm hat eine Weile gesucht und nichts gefunden. Dann hat er sich wieder hingelegt.,Orm looked around for a while and found nothing. Then he lay down again.
 CREDITS_GAME,Ein Spiel über Gier und Schlaf,A game about greed and sleep
 CREDITS_GAME_TEXT,"Idee, Regeln, Bilder und Programm","Idea, rules, art and code"
 CREDITS_GIANTS,Es schliefen,Asleep
@@ -311,17 +311,17 @@ CREDITS_GIANTS_TEXT,"Brom, Ilse und Orm","Brom, Ilse and Orm"
 CREDITS_TOOLS,Gebaut mit,Made with
 CREDITS_TOOLS_TEXT,"Godot Engine, .NET und Blockbench","Godot Engine, .NET and Blockbench"
 CREDITS_SOUND,Ton,Sound
-CREDITS_THANKS,"Danke fürs Spielen. Und jetzt leise.","Thank you for playing. Now, quietly."
+CREDITS_THANKS,Danke fürs Spielen. Und jetzt leise.,"Thank you for playing. Now, quietly."
 CREDITS_END,Gute Nacht,Good night
 CREDITS_AGAIN,"Orm schläft wieder. Mit dem Horn kannst du es noch einmal versuchen, schneller oder mit mehr Gold. Im Titelmenü warten jetzt Herausforderungen.","Orm is asleep again. With the horn you can try once more, faster or with more gold. Challenges now await in the title menu."
 CHALLENGES,Herausforderungen,Challenges
 CHALLENGE_START,Nacht beginnen,Begin the night
 CHALLENGE_OPEN,noch nicht versucht,not tried yet
-CHALLENGE_EMPTY,"Noch kein Eintrag. Die besten fünf Nächte stehen hier.","No entry yet. Your best five nights will be listed here."
-CHALLENGE_ALL,"Alles, was die Werkstatt zu bieten hat","Everything the workshop has to offer"
+CHALLENGE_EMPTY,Noch kein Eintrag. Die besten fünf Nächte stehen hier.,No entry yet. Your best five nights will be listed here.
+CHALLENGE_ALL,"Alles, was die Werkstatt zu bieten hat",Everything the workshop has to offer
 CHALLENGE_MEDALS,Medaillen,Medals
 CHALLENGE_BOARD,Bestenliste auf diesem Rechner,Best results on this computer
-CHALLENGE_PLACE,"Platz {0}","Place {0}"
+CHALLENGE_PLACE,Platz {0},Place {0}
 CHALLENGE_MISSED,Kein Platz auf der Bestenliste,No place on the list
 CHALLENGE_KLEINE_TRUPPE,Kleine Truppe,Small crew
 CHALLENGE_KLEINE_TRUPPE_INFO,"Brom, fünf Maschinen und eine Glocke. Hier zählt nur, wie gut du zuhörst.","Brom, five machines and one bell. All that counts is how well you listen."
@@ -330,10 +330,154 @@ CHALLENGE_NUR_BOHRER_INFO,"Acht Bohrer, kein Dämpfer, kein Werkzeug. Und es ist
 CHALLENGE_OHNE_ATEM,Stockender Atem,Faltering breath
 CHALLENGE_OHNE_ATEM_INFO,"Ilse ist erkältet. Ihr Atem verrät nichts, achte auf ihr Herz.","Ilse has a cold. Her breath tells you nothing, so listen to her heart."
 CHALLENGE_UNRUHIGER_ORM,Kissen für Orm,A pillow for Orm
-CHALLENGE_UNRUHIGER_ORM_INFO,"Orm dreht sich im Traum um. Du hast ein einziges Kissen.","Orm turns over when he dreams. You have a single pillow."
+CHALLENGE_UNRUHIGER_ORM_INFO,Orm dreht sich im Traum um. Du hast ein einziges Kissen.,Orm turns over when he dreams. You have a single pillow.
 CHALLENGE_ALLES_DABEI,Alles dabei,Everything at once
-CHALLENGE_ALLES_DABEI_INFO,"Brom mit der ganzen Werkstatt und allen Zonen. Wie viel geht in einer Nacht?","Brom with the whole workshop and every zone. How much can one night hold?"
+CHALLENGE_ALLES_DABEI_INFO,Brom mit der ganzen Werkstatt und allen Zonen. Wie viel geht in einer Nacht?,Brom with the whole workshop and every zone. How much can one night hold?
 CHALLENGE_SCHNELLE_FLUCHT,Schnelle Flucht,Quick escape
-CHALLENGE_SCHNELLE_FLUCHT_INFO,"Blase das Horn und hol genug Gold aus der Herzkammer. Es zählt die Zeit bis zur Flucht.","Blow the horn and bring enough gold out of the heart chamber. Your time to escape counts."
+CHALLENGE_SCHNELLE_FLUCHT_INFO,Blase das Horn und hol genug Gold aus der Herzkammer. Es zählt die Zeit bis zur Flucht.,Blow the horn and bring enough gold out of the heart chamber. Your time to escape counts.
 TO_CHALLENGES,Zur Bestenliste,To the best results
 DATE,{2}.{1}.{0},{0}-{1}-{2}
+NOTE_LAUNE_FRUEHWACH,"Brom schläft flach. Der Morgen kommt zwei Minuten früher, dafür gibt es mehr Kristalle.","Brom is a light sleeper tonight. Morning comes two minutes early, but there are more crystals."
+NOTE_LAUNE_VERSPANNT,"Brom ist verspannt. Es gibt mehr Gold, aber er beruhigt sich nur langsam.","Brom is tense. There is more gold, but he calms down slowly."
+NOTE_LAUNE_FRUEHWACH_ILSE,"Ilse schläft flach. Der Morgen kommt zwei Minuten früher, dafür gibt es mehr Kristalle.","Ilse is a light sleeper tonight. Morning comes two minutes early, but there are more crystals."
+NOTE_LAUNE_VERSPANNT_ILSE,"Ilse ist verspannt. Es gibt mehr Gold, aber sie beruhigt sich nur langsam.","Ilse is tense. There is more gold, but she calms down slowly."
+NOTE_LAUNE_FRUEHWACH_ORM,"Orm schläft flach. Der Morgen kommt zwei Minuten früher, dafür gibt es mehr Kristalle.","Orm is a light sleeper tonight. Morning comes two minutes early, but there are more crystals."
+NOTE_LAUNE_VERSPANNT_ORM,"Orm ist verspannt. Es gibt mehr Gold, aber er beruhigt sich nur langsam.","Orm is tense. There is more gold, but he calms down slowly."
+NOTE_LAUNE_KITZLIG,"Brom ist kitzlig. Er zuckt öfter, und dabei brechen mehr Adern auf.","Brom is ticklish. He twitches more often, and that opens more veins."
+NOTE_LAUNE_SINGLAUNE_ILSE,"Ilse summt heute viel. Solange sie summt, hört sie dich kaum. Mach keinen Krach, dann summt sie weiter.","Ilse hums a lot tonight. While she hums, she can barely hear you. Keep the noise down and she will go on."
+NOTE_LAUNE_WAELZT_SICH_ORM,Orm wälzt sich heute oft herum. Halte Kissen bereit und bau nicht alles auf eine Seite.,Orm tosses and turns tonight. Keep pillows ready and do not build everything on one side.
+MOOD_SATT,satt,full
+MOOD_VOLLMOND,Vollmond,full moon
+MOOD_ERKAELTET,erkältet,has a cold
+MOOD_FRUEHWACH,schläft flach,light sleeper
+MOOD_VERSPANNT,verspannt,tense
+MOOD_KITZLIG,kitzlig,ticklish
+MOOD_SINGLAUNE,in Singlaune,in the mood to hum
+MOOD_WAELZT_SICH,wälzt sich,tossing and turning
+NOTE_ELSTER,"Eine Elster stiehlt Gold vom Haufen. Klick sie weg, dann lässt sie alles fallen.",A magpie is stealing gold from the pile. Click it away and it drops everything.
+NOTE_MUECKE,"Eine Mücke sitzt auf seiner Haut. Klick sie weg, bevor sie sticht, sonst zuckt er.","A midge sits on his skin. Click it away before it bites, or he will twitch."
+NOTE_MUECKE_ILSE,"Eine Mücke sitzt auf ihrer Haut. Klick sie weg, bevor sie sticht, sonst zuckt sie.","A midge sits on her skin. Click it away before it bites, or she will twitch."
+NOTE_GEWITTER,"Ein Gewitter zieht auf. Gleich donnert es, und das hört er. Im Regen danach hört er dich schlechter.","A storm is coming. He will hear the thunder. In the rain that follows, he hears you less."
+NOTE_GEWITTER_ILSE,"Ein Gewitter zieht auf. Gleich donnert es, und das hört sie. Im Regen danach hört sie dich schlechter.","A storm is coming. She will hear the thunder. In the rain that follows, she hears you less."
+NOTE_SUMMEN,"Er summt im Schlaf und hört dich kaum. Bleib leise genug, dann summt er zu Ende.",He hums in his sleep and can barely hear you. Stay quiet enough and he will finish his tune.
+NOTE_SUMMEN_ILSE,"Sie summt im Schlaf und hört dich kaum. Bleib leise genug, dann summt sie zu Ende.",She hums in her sleep and can barely hear you. Stay quiet enough and she will finish her tune.
+NOTE_STUFE,"Unruhige Nacht, Stufe {0}. Bring {1} Gold ins Lager, dann ist sie geschafft.","Restless night, level {0}. Bring {1} gold into storage to clear it."
+LEVEL_GOAL,Ziel {0},Goal {0}
+LEVEL_DONE,geschafft,cleared
+LEVEL_TONIGHT,"Unruhige Nacht, Stufe {0}: Ziel {1} Gold","Restless night, level {0}: goal {1} gold"
+LEVEL_INFO,"Deine Maschinen klingen {0} % lauter, dafür gibt es {1} % mehr Gold. Geschafft ist die Stufe mit {2} Gold in einer Nacht.","Your machines sound {0}% louder, but there is {1}% more gold. Clear it with {2} gold in one night."
+LEVEL_CHOOSE,Klicken: nächste Nacht auf dieser Stufe,Click to play the next night at this level
+LEVEL_LEAVE,Gewählt. Noch einmal klicken: wieder eine gewöhnliche Nacht,Chosen. Click again for an ordinary night
+LEVEL_NEEDS,Bring zuerst in Stufe {0} das Ziel ins Lager,Reach the goal of level {0} first
+LEVEL_NEEDS_HORN,Schaff zuerst die Flucht mit dem Horn,Escape with the horn first
+ITEM_UNRUHE_1,Unruhige Nacht 1,Restless night 1
+ITEM_UNRUHE_2,Unruhige Nacht 2,Restless night 2
+ITEM_UNRUHE_3,Unruhige Nacht 3,Restless night 3
+ITEM_UNRUHE_4,Unruhige Nacht 4,Restless night 4
+ITEM_UNRUHE_5,Unruhige Nacht 5,Restless night 5
+RESTLESS_NIGHTS,Unruhige Nächte,Restless nights
+BRANCH_SCHMUCK,Pracht,Splendour
+FAME,Ruhm,Fame
+ITEM_GOLDENE_WAGEN,Goldene Wagen,Golden carts
+INFO_GOLDENE_WAGEN,"Alle Wagen glänzen in Gold. Das bringt nichts ein, sieht aber großartig aus.","Every cart shines with gold. It earns you nothing, but looks splendid."
+ITEM_GOLDENE_BOHRER,Goldene Bohrer,Golden drills
+INFO_GOLDENE_BOHRER,Alle Bohrer glänzen in Gold. Sie sind so laut wie vorher.,Every drill shines with gold. They are as loud as before.
+ITEM_GOLDENES_LAGER,Goldenes Lager,Golden storage
+INFO_GOLDENES_LAGER,Ein Lager aus Gold für dein Gold. Mehr kann man nicht kaufen.,A golden storage for your gold. There is nothing left to buy.
+RECORDS,Alle Nächte zusammen,All nights together
+RECORDS_AND_FAME,Zahlen und Erfolge,Numbers and achievements
+ACHIEVEMENTS,Erfolge {0} von {1},Achievements {0} of {1}
+ACH_DONE,geschafft,done
+ACH_OPEN,noch offen,still open
+ACH_HOVER,"Zeig auf ein Bild, um mehr zu lesen.",Point at a picture to read more.
+RECORD_TIME,Zeit auf dem Riesen,Time on the giant
+RECORD_GOLD,Gold ins Lager gebracht,Gold brought to storage
+RECORD_CRYSTALS,Kristalle gehackt,Crystals dug
+RECORD_QUIET,Beste Nacht ohne Wecken,Best night without waking
+RECORD_WOKE,Riesen aufgeweckt,Giants woken
+RECORD_RETREATS,Rechtzeitig zurückgezogen,Retreats in time
+RECORD_TWITCHES,Zuckungen überstanden,Twitches survived
+RECORD_GUESTS,Tiere verscheucht,Animals chased off
+RECORD_STORMS,Gewitter erlebt,Storms weathered
+RECORD_TURNS,Umgedreht,Times turned over
+RECORD_HOURS,{0} h {1} min,{0} h {1} min
+CHALLENGE_DAILY,Nacht des Tages,Night of the day
+CHALLENGE_DAILY_INFO,"{0}: {1}, {2}. Morgen gibt es eine neue Nacht.","{0}: {1}, {2}. There is a new night tomorrow."
+OPTION_GIANT,Der Riese,The giant
+OPTION_CAPTIONS,Geräusche als Text,Sounds as text
+OPTION_BIG_TEXT,Große Schrift,Large text
+OPTION_MARKS,Zeichen über Adern und Gefahren,Symbols on veins and dangers
+OPTION_WINDOW,Fenster: {0} × {1},Window: {0} × {1}
+KEYS_SHOW_PAD,Gamepad zeigen,Show gamepad
+KEYS_SHOW_KEYBOARD,Tastatur zeigen,Show keyboard
+PAD_HELP,"Wähl eine Aktion und drück dann einen Knopf. A, B und Menü sind fest.","Choose an action, then press a button. A, B and Menu are fixed."
+PAD_PRESS,"Drück jetzt einen Knopf am Gamepad. Escape lässt alles, wie es war.",Now press a gamepad button. Escape leaves things as they were.
+PAD_NONE,kein Knopf,no button
+PAD_STICK,Stick,stick
+KEY_VIEW,Ansicht,View
+LINK_WISHLIST,Auf die Wunschliste,Add to wishlist
+LINK_FEEDBACK,Rückmeldung geben,Give feedback
+SOUND_HERZ_0,Herz schlägt ruhig,Heart beats calmly
+SOUND_HERZ_1,Herz schlägt schneller,Heart beats faster
+SOUND_HERZ_2,"Herz schlägt schnell, er träumt","Heart beats fast, he is dreaming"
+SOUND_HERZ_2_ILSE,"Herz schlägt schnell, sie träumt","Heart beats fast, she is dreaming"
+SOUND_HERZ_3,"Herz rast, er wacht gleich auf","Heart is racing, he is about to wake"
+SOUND_HERZ_3_ILSE,"Herz rast, sie wacht gleich auf","Heart is racing, she is about to wake"
+SOUND_SEUFZER,Er seufzt,He sighs
+SOUND_SEUFZER_ILSE,Sie seufzt,She sighs
+SOUND_GROLLEN,Ein Muskel spannt sich,A muscle tenses
+SOUND_KNOECHEL,"Knöchel knacken, die Hand schließt sich","Knuckles crack, the hand is closing"
+SOUND_KNARREN,Knarren,Creaking
+SOUND_MURMELN,Er murmelt,He mumbles
+SOUND_MURMELN_ILSE,Sie murmelt,She mumbles
+SOUND_GEBRUELL,Gebrüll,Roar
+SOUND_SUMMEN,Er summt,He hums
+SOUND_SUMMEN_ILSE,Sie summt,She hums
+SOUND_ADER,Eine Ader glitzert,A vein glints
+SOUND_EULE,Eine Eule ruft,An owl hoots
+SOUND_ELSTER,Eine Elster schackert,A magpie chatters
+SOUND_MUECKE,Eine Mücke sirrt,A midge whines
+SOUND_STERN,Eine Sternschnuppe,A shooting star
+SOUND_WIND,Wind kommt auf,The wind is rising
+SOUND_DONNER,Donner,Thunder
+SOUND_REGEN,Regen,Rain
+ACH_ERSTE_NACHT,Erste Nacht,First night
+ACH_ERSTE_NACHT_INFO,Spiel eine Nacht zu Ende.,Finish a night.
+ACH_AUFGEWECKT,Aufgeweckt,Rude awakening
+ACH_AUFGEWECKT_INFO,Weck einen Riesen und entkomm.,Wake a giant and get away.
+ACH_AUF_LEISEN_SOHLEN,Auf leisen Sohlen,Light on your feet
+ACH_AUF_LEISEN_SOHLEN_INFO,"Zieh dich fünfmal zurück, bevor er aufwacht.",Retreat five times before he wakes.
+ACH_VOLLE_WAGEN,Volle Wagen,Full carts
+ACH_VOLLE_WAGEN_INFO,Bring in einer Nacht 10 000 Gold ins Lager.,"Bring 10,000 gold into storage in one night."
+ACH_EULENSCHRECK,Eulenschreck,Owl scarer
+ACH_EULENSCHRECK_INFO,Verscheuch zehn Eulen.,Chase off ten owls.
+ACH_STERNENFAENGER,Sternenfänger,Star catcher
+ACH_STERNENFAENGER_INFO,Erleb fünf Sternschnuppen.,See five shooting stars.
+ACH_RUHIGE_HAND,Ruhige Hand,Steady hand
+ACH_RUHIGE_HAND_INFO,"Bring 5 000 Gold ins Lager, ohne ihn zu wecken.","Bring 5,000 gold into storage without waking him."
+ACH_ELSTERNJAGD,Elsternjagd,Magpie hunt
+ACH_ELSTERNJAGD_INFO,Verscheuch fünf Elstern.,Chase off five magpies.
+ACH_HERZSTEIN,Herzstein,Heartstone
+ACH_HERZSTEIN_INFO,Hol den ersten Herzstein.,Take your first heartstone.
+ACH_ILSE,Ilses Lied,Ilse's song
+ACH_ILSE_INFO,Öffne den Weg zu Ilse.,Open the way to Ilse.
+ACH_WIEGENLIED,Wiegenlied,Lullaby
+ACH_WIEGENLIED_INFO,Lass zehnmal einen Riesen zu Ende summen.,Let a giant finish humming ten times.
+ACH_GOLDRAUSCH,Goldrausch,Gold rush
+ACH_GOLDRAUSCH_INFO,Bring in einer Nacht 100 000 Gold ins Lager.,"Bring 100,000 gold into storage in one night."
+ACH_ORM,Orms Rücken,Orm's back
+ACH_ORM_INFO,Öffne den Weg zu Orm.,Open the way to Orm.
+ACH_KLETTERSEIL,Ganz nach oben,All the way up
+ACH_KLETTERSEIL_INFO,Kauf das Kletterseil.,Buy the climbing rope.
+ACH_HORN,Das Horn,The horn
+ACH_HORN_INFO,Blas das Horn und entkomm.,Blow the horn and escape.
+ACH_MEDAILLE,Goldmedaille,Gold medal
+ACH_MEDAILLE_INFO,Hol in einer Herausforderung Gold.,Win gold in a challenge.
+ACH_UNRUHIGE_NACHT,Unruhige Nacht,Restless night
+ACH_UNRUHIGE_NACHT_INFO,Schaff die erste Stufe der unruhigen Nächte.,Clear the first level of the restless nights.
+ACH_MEISTER_DER_NACHT,Meister der Nacht,Master of the night
+ACH_MEISTER_DER_NACHT_INFO,Schaff alle fünf Stufen der unruhigen Nächte.,Clear all five levels of the restless nights.
+PAD_LEFT,Kreuz links,D-pad left
+PAD_UP,Kreuz oben,D-pad up
+PAD_RIGHT,Kreuz rechts,D-pad right
+PAD_DOWN,Kreuz unten,D-pad down

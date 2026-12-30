@@ -17,7 +17,7 @@ namespace SleepingGiant;
 /// --protokoll (schreibt das Protokoll der Nacht und packt es, sonst schreiben Prüfläufe keins),
 /// --rueckzug=600 (leiser Rückzug in dieser Sekunde), --letzte-nacht (stellt nichts auf, die letzte Aufstellung ist gemerkt),
 /// --laune=vollmond (Laune der Nacht), --demo (Demo statt fertigem Spiel), --klick-test (spielt mit echten Tasten- und Mausereignissen, Rückgabe 1 bei einem Fehler),
-/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|herzkammer|herzkammer-zu|evakuierung|aufstehen|umdrehen|umgedreht|ende|pause|eule|stern|herzstein|kristallader|tief|traum|schwelle,
+/// --bild=pfad.png (speichert und beendet), --bild-nach=sekunden, --bild-bei=verbesserungen (zweite Seite der Werkstatt)|herzkammer|herzkammer-zu|evakuierung|aufstehen|umdrehen|umgedreht|ende|pause|eule|elster|muecke|gewitter|summen|spannung|ruhm (dritte Seite der Werkstatt)|zahlen (Titelmenü)|stern|herzstein|kristallader|tief|traum|schwelle,
 /// --bild-atem=0.5 (wartet auf diese Stelle im Atemzug)
 /// (bei aufstehen zählt --bild-nach ab dem Aufstehen, --serie=0.5 macht bis dahin alle 0,5 Sekunden ein Bild pfad.png.01.png), --ansicht=x,höhe (Kamera), --ohne-leiste, --gamepad (Beschriftung und Zeiger wie mit Gamepad).
 /// </summary>
@@ -26,6 +26,7 @@ public sealed class TestRun
     private readonly string? _picture;
     private readonly string? _view;
     private readonly string? _pictureAt;
+    private readonly string[] _forced = [];
     private readonly double _pictureAfter;
     private readonly double _filmStep;
     private int _film;
@@ -70,6 +71,12 @@ public sealed class TestRun
     /// <summary>Textprüfung: Die Werkstatt zeigt die Seite mit den Verbesserungen.</summary>
     public bool ShowsUpgrades { get; set; }
 
+    /// <summary>Dieselbe Werkstatt auf der Seite mit unruhigen Nächten und Erfolgen (--bild-bei=ruhm).</summary>
+    public bool ShowsFame { get; set; }
+
+    /// <summary>--grosse-schrift, --zeichen und --untertitel schalten Einstellungen für einen Prüflauf ein.</summary>
+    public bool Forces(string option) => _forced.Contains(option);
+
     /// <summary>Stelle im Atemzug, solange die Nacht angehalten ist.</summary>
     public float HeldBreath { get; private set; }
 
@@ -97,6 +104,7 @@ public sealed class TestRun
         StartsInWorkshop = _finaleTest || args.Contains("--werkstatt");
         _full = args.Contains("--voll");
         _pad = args.Contains("--gamepad");
+        _forced = [.. args.Select(a => a.TrimStart('-').Replace('-', '_'))];
         _lastNight = args.Contains("--letzte-nacht");
         _breath = Number("bild-atem", -1);
         _mood = Value("laune");
@@ -112,7 +120,7 @@ public sealed class TestRun
 
     /// <summary>Für ein Bild der Evakuierung läuft sie fast in Echtzeit, sonst käme das Auge nicht mit.</summary>
     public double SpeedFor(RunState state) => Held ? 0 :
-        _clicks ? state.Evacuation is null && !(_owlWait && state.Owl is null) ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
+        _clicks ? state.Evacuation is null && !(_owlWait && state is { Owl: null, Magpie: null, Midge: null }) ? 1 : 20 : _pictureAt is "evakuierung" or "aufstehen" && state.Evacuation is not null ? state.Result is null ? 2 : 1 : _speed;
 
     /// <summary>Bildmitte und Bildhöhe in Metern für Fotos, z. B. --ansicht=-5,5.2. Ohne Angabe null.</summary>
     public (float X, float Size)? View => _view?.Split(',') is [var x, var size]
@@ -320,6 +328,9 @@ public sealed class TestRun
 
         switch (++_titleFrame)
         {
+            case 10 when _pictureAt == "zahlen":
+                ((TitleScene)scene).ShowRecords(true);
+                break;
             case 10 when _clicks || _pictureAt is "pause" or "tasten":
                 Mouse(scene, settings, true);
                 Mouse(scene, settings, false);
@@ -458,7 +469,11 @@ public sealed class TestRun
     {
         if (_case is not null)
         {
-            if (ShowsUpgrades)
+            if (ShowsFame)
+            {
+                offer("unruhe_1");
+            }
+            else if (ShowsUpgrades)
             {
                 offer("handschuhe"); // Schlägt die Seite auf.
             }
@@ -479,6 +494,9 @@ public sealed class TestRun
 
         switch (++_workshopFrame)
         {
+            case 5 when _pictureAt == "ruhm":
+                offer("unruhe_1");
+                break;
             case 5 when _clicks || _finaleTest || _pictureAt == "verbesserungen":
                 offer(_finaleTest ? "kletterseil" : "handschuhe"); // Schlägt die richtige Seite auf.
                 break;
@@ -564,13 +582,13 @@ public sealed class TestRun
                 var bought = Session.Profile is { Runs: 1 } p && p.Upgrades.Contains("handschuhe");
                 var repeated = state.Machines is [{ Key: "bohrer", ZoneKey: "brustkorb", On: true }];
                 _repeatTick = long.MaxValue;
-                _owlWait = true; // Im Schnelllauf bis zur ersten Eule, die ein Klick verscheuchen muss.
+                _owlWait = true; // Im Schnelllauf bis zum ersten Gast (Eule, Elster oder Mücke), den ein Klick verscheuchen muss.
                 if (!bought || !repeated)
                 {
                     End(!bought ? "Kauf in der Werkstatt" : "T wiederholt die letzte Nacht nicht");
                 }
             }
-            else if (_owlWait && _shooTick == 0 && state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots && owl() is { } perch)
+            else if (_owlWait && _shooTick == 0 && owl() is { } perch)
             {
                 _shooTick = state.Tick + 5;
                 Mouse(scene, perch, true);
@@ -578,11 +596,11 @@ public sealed class TestRun
             }
             else if (_owlWait && _shooTick > 0 && state.Tick >= _shooTick)
             {
-                End(state.Owl is null ? null : "Klick verscheucht die Eule nicht");
+                End(owl() is null ? null : "Klick verscheucht den Gast nicht");
             }
             else if (_owlWait && state.Evacuation is not null)
             {
-                End("keine Eule in der ganzen Nacht");
+                End("kein Gast in der ganzen Nacht");
             }
 
             return;
@@ -743,9 +761,14 @@ public sealed class TestRun
             "herzkammer-zu" => state.Chamber is { Open: false, Carried: > 2000, Left: < 1.5 },
             "umgedreht" => state.Giant.Turn.Turned && ++_since > _pictureAfter * 60,
             "tief" => state.Giant.Unrest < 40 && state.Tick > 30 && Inhales(state),
-            "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state),
-            "schwelle" => state.Giant.Unrest >= 85 && Inhales(state),
+            "traum" => state.Giant.Unrest is >= 66 and < 85 && Inhales(state) && ++_since > _pictureAfter * 60,
+            "schwelle" => state.Giant.Unrest >= 85 && Inhales(state) && ++_since > _pictureAfter * 60,
             "eule" => state.Owl is { } o && o.HootsLeft < Session.Data.Balance.Night.Owl.Hoots,
+            "elster" => state.Magpie is { } m && state.Tick > m.LandsTick + 40,
+            "muecke" => state.Midge is { } bug && state.Tick > bug.LandsTick + 20,
+            "gewitter" => state.Rains && state.Tick > state.Storm!.ThunderTick + 150,
+            "summen" => state.Giant.Hum.IsHumming && ++_since > 90,
+            "spannung" => state.Giant.Omens.Any(o => o.Kind == GiantCore.Motion.OmenKind.Twitch && o.DueTick - state.Tick is < 14 and > 6),
             "herzstein" => state.Hearts.Values.Any(h => h > 0),
             "stern" => state.Star is { } s && state.Tick > s.DueTick - 14,
             "kristallader" => state.Veins.Any(v => v.IsCrystal && v.EndTick - state.Tick < 270),

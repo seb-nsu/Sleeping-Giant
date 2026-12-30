@@ -16,8 +16,8 @@ import numpy as np
 
 RATE = 44100
 NAHT = 5 * RATE
-SCHICHTEN = {"tief": -27, "unruhig": -25, "traum": -25, "schwelle": -23, "werkstatt": -22}  # Lautheit in LUFS
-WAHL: dict[str, str] = {}
+SCHICHTEN = {"tief": -25, "unruhig": -25, "traum": -25, "schwelle": -23, "werkstatt": -24}  # Lautheit in LUFS
+WAHL = {"traum": "traum-33"}
 ZIEL = Path(__file__).resolve().parents[2] / "game" / "assets" / "musik"
 
 
@@ -48,6 +48,19 @@ def schleife(ton: np.ndarray) -> np.ndarray:
     return aus
 
 
+def glaetten(ton: np.ndarray) -> np.ndarray:
+    """Zieht laute und leise Stellen langsam aufeinander zu. Ein Anschwellen der Musik klänge sonst wie ein Zeichen vom Riesen."""
+    n = RATE // 10
+    kreis = np.concatenate([ton, ton, ton])  # Dreimal hintereinander, dann passt auch die Regelung an der Naht.
+    leistung = (kreis[: len(kreis) // n * n].reshape(-1, n * 2) ** 2).mean(axis=1)
+    fenster = np.hanning(31) / np.hanning(31).sum()  # rund anderthalb Sekunden
+    pegel_db = 10 * np.log10(np.convolve(leistung, fenster, "same") + 1e-9)
+    ziel = np.median(pegel_db)
+    regel_db = np.clip((ziel - pegel_db) * 0.75, -12, 14)
+    faktor = np.interp(np.arange(len(kreis)), (np.arange(len(regel_db)) + 0.5) * n, 10 ** (regel_db / 20)).astype(np.float32)
+    return (kreis * faktor[:, None])[len(ton):2 * len(ton)]
+
+
 def schreiben(ton: np.ndarray, ziel: Path, lufs: float) -> None:
     eingang = ["ffmpeg", "-hide_banner", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-"]
     daten = ton.astype("<f4").tobytes()
@@ -70,10 +83,10 @@ def main() -> None:
             print(f"{pfad.stem}: {len(ton) / RATE:.0f} s, Unruhe {fassungen[pfad.stem][0]:.1f}, leiseste Stelle {p.min() - np.median(p):.0f} dB")
         if not fassungen:
             continue
-        name = WAHL.get(schicht) or min(fassungen, key=lambda f: fassungen[f][0])
+        name = WAHL[schicht] if WAHL.get(schicht) in fassungen else min(fassungen, key=lambda f: fassungen[f][0])
         print(f"  -> {name}")
         if "--nur-messen" not in sys.argv:
-            schreiben(schleife(fassungen[name][1]), ZIEL / f"{schicht}.ogg", lufs)
+            schreiben(glaetten(schleife(fassungen[name][1])), ZIEL / f"{schicht}.ogg", lufs)
 
 
 if __name__ == "__main__":

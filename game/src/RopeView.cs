@@ -16,6 +16,7 @@ public partial class RopeView : Node3D
 
     private readonly Dictionary<int, Line> _lines = [];
     private Node3D _valley = null!;
+    private float _pale;
 
     /// <summary>Ein voller Kübel kommt am Lager an.</summary>
     public event Action? Arrived;
@@ -36,6 +37,21 @@ public partial class RopeView : Node3D
         AddChild(_valley);
     }
 
+    /// <inheritdoc cref="WorksView.Fade"/>
+    public void Fade(float pale)
+    {
+        if (Mathf.IsEqualApprox(pale, _pale))
+        {
+            return;
+        }
+
+        _pale = pale;
+        foreach (var piece in _lines.Values.SelectMany(l => l.Rope))
+        {
+            piece.SetInstanceShaderParameter("pale", pale);
+        }
+    }
+
     /// <param name="mast">Mast auf Brom, dessen Rad sich mitdreht.</param>
     /// <param name="running">Es gibt etwas zu holen und die Zone ist offen.</param>
     public void Show(int id, Node3D mast, bool running, float delta)
@@ -46,6 +62,7 @@ public partial class RopeView : Node3D
         if (!_lines.TryGetValue(id, out var line))
         {
             line = _lines[id] = Build(Math.Max(2, Mathf.RoundToInt(2 * length / Gap)));
+            _pale = -1; // Das neue Seil bekommt im nächsten Bild dieselbe Blässe.
         }
 
         _valley.Visible = true;
