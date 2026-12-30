@@ -203,7 +203,7 @@ public partial class Hud : CanvasLayer
     private static Control Corner(string trigger, float x)
     {
         var place = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        place.AddChild(new KeyCap(() => "", () => trigger) { Position = new Vector2(x, 42) });
+        place.AddChild(new KeyCap(() => "", () => trigger) { Position = new Vector2(x, 42), ZIndex = 1 });
         return place;
     }
 

@@ -521,7 +521,7 @@ public partial class MineView : Node3D
 
     private Node3D Load(string model)
     {
-        var node = Look.Load(model, Session.Profile.Upgrades.Any(u => Session.Data.Upgrades.GetValueOrDefault(u)?.Stat is { } stat && stat == (model == "taktbohrer" ? "look.bohrer" : $"look.{model}")));
+        var node = Look.Load(model, Session.Own.Upgrades.Any(u => Session.Data.Upgrades.GetValueOrDefault(u)?.Stat is { } stat && stat == (model == "taktbohrer" ? "look.bohrer" : $"look.{model}")));
         node.Scale = Vector3.One * Small;
         AddChild(node);
         return node;

@@ -216,18 +216,18 @@ public partial class SynthAudio : Node
     public void Update(double delta, float unrest, float airFlow, int drills, int hammers, bool ended)
     {
         var quiet = ended ? 0f : 1f;
-        _inhale.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, Mathf.Max(0, airFlow) * 0.55f * quiet));
-        _exhale.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, Mathf.Max(0, -airFlow) * 0.9f * quiet));
+        _inhale.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, Mathf.Max(0, airFlow) * 0.42f * quiet));
+        _exhale.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, Mathf.Max(0, -airFlow) * 0.68f * quiet));
         // Drei Maschinen klingen verschieden. Zehn sind lauter als eine, aber nicht zehnmal so laut.
         for (var i = 0; i < _drills.Length; i++)
         {
-            _drills[i].VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, 0.11f * Mathf.Sqrt((drills + _drills.Length - 1 - i) / _drills.Length) * quiet));
+            _drills[i].VolumeDb = Mathf.LinearToDb(Mathf.Max(0.0001f, 0.17f * Mathf.Sqrt((drills + _drills.Length - 1 - i) / _drills.Length) * quiet));
         }
 
         // Je unruhiger er schläft, desto weiter treten Maschinen und Musik zurück.
         _hush = Mathf.MoveToward(_hush, ended ? 0 : Mathf.Clamp((unrest - 35) / 45, 0, 1), (float)delta * 0.5f);
-        AudioServer.SetBusVolumeDb(_machines, -9 * _hush);
-        AudioServer.SetBusVolumeDb(_others, -8 * _hush);
+        AudioServer.SetBusVolumeDb(_machines, -6 * _hush);
+        AudioServer.SetBusVolumeDb(_others, -5 * _hush);
 
         _untilBeat -= delta;
         _sinceBeat += delta;
@@ -237,7 +237,7 @@ public partial class SynthAudio : Node
             _untilBeat = _beatSeconds = 60.0 / (40 + unrest);
             // Lauter und heller mit jeder Phase: Tempo allein unterscheidet zwei benachbarte Phasen zu wenig.
             var phase = unrest >= Session.Threshold("schwelle") ? 3 : unrest >= Session.Threshold("traum") ? 2 : unrest >= Session.Threshold("unruhig") ? 1 : 0;
-            _heart.VolumeDb = Mathf.Lerp(-6, 3, unrest / 100);
+            _heart.VolumeDb = Mathf.Lerp(-8, 2, unrest / 100);
             _heart.PitchScale = 1 + 0.13f * phase;
             if (phase != _phase)
             {

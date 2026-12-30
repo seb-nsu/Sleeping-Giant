@@ -109,8 +109,8 @@ public partial class Options : CanvasLayer
         box.AddChild(Style.Row<HBoxContainer>(36, left, right));
         AddSlider(left, "OPTION_VOLUME", "lautstaerke", 1);
         AddSlider(left, "OPTION_GIANT", "riese", 1);
-        AddSlider(left, "OPTION_EFFECTS", "geraeusche", 0.8f);
-        AddSlider(left, "OPTION_MUSIC", "musik", 0.6f);
+        AddSlider(left, "OPTION_EFFECTS", "geraeusche", 0.9f);
+        AddSlider(left, "OPTION_MUSIC", "musik", 0.7f);
         AddSwitch(left, "OPTION_CAPTIONS", "untertitel", false);
         AddSwitch(left, "OPTION_BIG_TEXT", "grosse_schrift", false);
         AddLanguage(left);
@@ -463,8 +463,8 @@ public partial class Options : CanvasLayer
     {
         // Reserve, damit Herz, Atem, Grollen und Musik zusammen nicht übersteuern.
         AudioServer.SetBusVolumeLinear(0, Get("lautstaerke", 1f) * Mathf.DbToLinear(-7));
-        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.6f));
-        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 0.8f));
+        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(MusicBus), Get("musik", 0.7f));
+        AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(EffectsBus), Get("geraeusche", 0.9f));
         AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex(GiantBus), Get("riese", 1f));
         Atmosphere.SetGlow(Get("schein", Session.Test?.Glows == true));
         var rate = Session.Test?.Measures == true ? -1 : Get("bildrate", 0); // Gemessen wird ohne Bremse.
@@ -499,5 +499,5 @@ public partial class Options : CanvasLayer
         s_window = WindowSize;
     }
 
-    private static T Get<[MustBeVariant] T>(string key, T fallback) => Session.Test?.Forces(key) == true ? Variant.From(true).As<T>() : Saved.GetValue(Section, key, Variant.From(fallback)).As<T>();
+    private static T Get<[MustBeVariant] T>(string key, T fallback) => Session.Test?.Forces(key) == true ? Variant.From(true).As<T>() : Session.Test?.Forces($"ohne_{key}") == true ? Variant.From(0f).As<T>() : Saved.GetValue(Section, key, Variant.From(fallback)).As<T>();
 }

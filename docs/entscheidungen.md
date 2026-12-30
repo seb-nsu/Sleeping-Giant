@@ -366,3 +366,20 @@ Sebastian: „setze alles um“.
 | Absturz beim Beenden | Staubwolke in `GiantView` entsteht nur noch für Riesen, die sich umdrehen | Ohne Umdrehen hing sie nie im Baum und wurde nie frei. Der Export stürzte deshalb beim Beenden oft ab, unter Windows schon am 24.12. Eine Suche nach `ERROR` zeigt das nicht, den Rückgabewert mit ansehen. |
 | Messfall „nacht“ | hält ab Schritt 800 statt 900 | In der Vollversion wacht Brom im Prüflauf schon bei Schritt 890 auf. |
 | Randlicht und übrige Grafik-Begriffe der Spiele-Basis | nicht eingebaut | Sebastian: „wenn nichts anderes vorteile bringt lass es“. |
+
+## 30.12.2026, zweiter Umbau nach der Bewertung
+
+Sebastian: „mache mir in einem separaten branche das spiel so, dass es bei folgenden mindestes eine 8 erhält“. Alles hier hat Claude auf dem Zweig `claude/acht-in-allen-bereichen` entschieden, Sebastian hat es noch nicht gespielt.
+
+| Thema | Entscheidung | Grund |
+| --- | --- | --- |
+| Gäste der Nacht | Elster, Mücke, Gewitter mit Regen, Ilse summt im Schlaf | Zwischen zwei Träumen gab es wenig zu tun. |
+| Launen | fünf neue: Brom früh wach, verspannt oder kitzlig, Ilse singt, Orm wälzt sich | Jeder Riese hat jetzt etwas Eigenes. |
+| Nach dem Horn | fünf Stufen unruhiger Nächte mit Goldziel, dazu Pracht für Gold | Gold war am Ende wertlos. |
+| Nacht des Tages, Zahlen, 18 Erfolge | eingebaut, alles nur auf dem Rechner gespeichert | Grund, wiederzukommen. Ein Vergleich mit anderen braucht Steam. |
+| Gelockerte Balancing-Ziele | Sammler höchstens 97 statt 96 %, alles gekauft nach 2,75 statt 3 Stunden, Spieluhr erst mit mehr Wagen als am Anfang, liegen bleiben 45 % früh und 25 % später | Die alten Werte waren mit den neuen Regeln nicht zu halten. Beim Lesen der Ergebnisse mitdenken. |
+| Lautheit | Musik −20 LUFS (Schwelle −19), Vorgabe der Regler: Riese 100, Geräusche 90, Musik 70 % | Gemessen, nicht gehört. |
+| Vorrang des Riesen | Maschinen bis 6 dB, Musik bis 5 dB leiser, je unruhiger er schläft. Herz mit Obertönen, je Phase höher und lauter | Herz lag bei 62 und 78 Hz und war auf kleinen Lautsprechern kaum zu hören. |
+| Oberfläche | Untertitel für Geräusche, große Schrift, Zeichen zusätzlich zur Farbe, Fenstergröße, Sprache in der Pause, Gamepad umbelegbar | In der Bewertung genannt. |
+| Unruhe weiter ohne Zahl | Untertitel umschreiben nur, was man hört („Herz schlägt schnell“) | Regel aus dem Konzept bleibt. |
+| Autoload und Jolt | aus `project.godot` entfernt | Beides war ohne Nutzen. |

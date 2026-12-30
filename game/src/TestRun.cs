@@ -74,7 +74,7 @@ public sealed class TestRun
     /// <summary>Dieselbe Werkstatt auf der Seite mit unruhigen Nächten und Erfolgen (--bild-bei=ruhm).</summary>
     public bool ShowsFame { get; set; }
 
-    /// <summary>--grosse-schrift, --zeichen und --untertitel schalten Einstellungen für einen Prüflauf ein.</summary>
+    /// <summary>--grosse-schrift, --zeichen und --untertitel schalten Einstellungen für einen Prüflauf ein, --ohne-musik, --ohne-geraeusche und --ohne-riese für Tonmessungen einzelne Regler ab.</summary>
     public bool Forces(string option) => _forced.Contains(option);
 
     /// <summary>Stelle im Atemzug, solange die Nacht angehalten ist.</summary>

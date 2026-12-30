@@ -16,7 +16,7 @@ import numpy as np
 
 RATE = 44100
 NAHT = 5 * RATE
-SCHICHTEN = {"tief": -25, "unruhig": -25, "traum": -25, "schwelle": -23, "werkstatt": -24}  # Lautheit in LUFS
+SCHICHTEN = {"tief": -20, "unruhig": -20, "traum": -20, "schwelle": -19, "werkstatt": -20}  # Lautheit in LUFS
 WAHL = {"traum": "traum-33"}
 ZIEL = Path(__file__).resolve().parents[2] / "game" / "assets" / "musik"
 

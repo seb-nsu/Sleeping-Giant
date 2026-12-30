@@ -1,5 +1,7 @@
 # Plan: Bewegungen des Riesen in drei Schritten (29.12.2026)
 
+Umgesetzt am 30.12.2026 in `game/src/GiantView.cs`, `Scenery.cs` und `RunScene.cs`. Ob es sich richtig anfühlt, muss Sebastian beim Spielen beurteilen.
+
 Nur ein Plan, nichts davon ist eingebaut. Maßstab ist die Art-Bible-Vorlage der Spiele-Basis, Abschnitt 8: **Ankündigung** (was kommt, wo, wie groß,
 mindestens 0,3 s), **Einschlag** (1 bis 3 Bilder, größte Form, Ton und kurzes Anhalten), **Nachwirkung** (leiser, langsamer, verdeckt nichts).
 
