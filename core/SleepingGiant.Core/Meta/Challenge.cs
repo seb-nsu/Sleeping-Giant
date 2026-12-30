@@ -62,6 +62,12 @@ public sealed record Score(double Value, string Day);
 /// <summary>Die besten Ergebnisse je Herausforderung auf diesem Rechner. Unveränderlich, unabhängig vom Spielstand.</summary>
 public sealed record Leaderboard(int Version, IReadOnlyDictionary<string, IReadOnlyList<Score>> Scores)
 {
+    /// <summary>So viele Nächte des Tages bleiben stehen, ältere fallen heraus.</summary>
+    public const int DaysKept = 30;
+
+    /// <summary>Herausforderungen und Tage mit einer Goldmedaille.</summary>
+    public IReadOnlyList<string> Golds { get; init; } = [];
+
     /// <summary>So viele Plätze hat jede Liste.</summary>
     public const int Places = 5;
 
@@ -84,8 +90,19 @@ public sealed record Leaderboard(int Version, IReadOnlyDictionary<string, IReadO
     {
         var old = For(challenge);
         var place = old.Count(s => !challenge.Beats(score.Value, s.Value));
-        return place >= Places ? (this, null)
-            : (this with { Scores = new Dictionary<string, IReadOnlyList<Score>>(Scores) { [challenge.Key] = [.. old.Take(place), score, .. old.Skip(place).Take(Places - place - 1)] } }, place + 1);
+        if (place >= Places)
+        {
+            return (this, null);
+        }
+
+        var scores = new Dictionary<string, IReadOnlyList<Score>>(Scores) { [challenge.Key] = [.. old.Take(place), score, .. old.Skip(place).Take(Places - place - 1)] };
+        foreach (var gone in scores.Keys.Where(k => k.StartsWith(DailyKit.Prefix, StringComparison.Ordinal)).OrderDescending(StringComparer.Ordinal).Skip(DaysKept).ToArray())
+        {
+            scores.Remove(gone);
+        }
+
+        var golds = challenge.MedalFor(score.Value) == Medal.Gold && !Golds.Contains(challenge.Key) ? [.. Golds, challenge.Key] : Golds;
+        return (this with { Scores = scores, Golds = golds }, place + 1);
     }
 
     public string Save() => JsonSerializer.Serialize(this, Json);

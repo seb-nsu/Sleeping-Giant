@@ -45,6 +45,7 @@ public static class Giant
         var dreamReady = state.DreamReadyTick;
         var hand = state.Hand;
         var turn = state.Turn;
+        var hum = state.Hum;
         if (hand.ClosedZone is { } closed && tick >= hand.OpenTick)
         {
             OpenHand(closed);
@@ -105,8 +106,9 @@ public static class Giant
                 OpenHand(held);
             }
 
+            StopHumming(true);
             return new GiantStep(
-                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false), hand, state.Breath, turn), events);
+                new SleepState(unrest, phase, [], dreamReady, spent, new WakeSequence(standUp, false), hand, state.Breath, turn, hum), events);
         }
 
         foreach (var threshold in spent.Except(state.SpentTwitches))
@@ -128,13 +130,19 @@ public static class Giant
         if (def.TurnOver is { } roll)
         {
             var from = def.Phases.First(p => p.Key == roll.PhaseKey).From;
-            var enters = !turn.Spent && unrest >= from;
+            // Wer lange laut genug ist, hält ihn in derselben Phase. Auch dort bleibt er nicht ewig liegen.
+            var again = roll.AgainSeconds > 0 && turn.Spent && tick >= turn.AgainTick;
+            var enters = unrest >= from && (!turn.Spent || again);
             if (unrest >= from && omens.All(o => o.Kind != OmenKind.TurnOver) && (turn.Forced || (enters && roll.Starts(seed, tick))))
             {
                 Announce(new Omen(OmenKind.TurnOver, tick + SimTime.ToTicks(roll.OmenSeconds), null));
             }
 
-            turn = turn with { Spent = unrest >= from || (turn.Spent && unrest >= from - roll.RearmBelow) };
+            turn = turn with
+            {
+                Spent = unrest >= from || (turn.Spent && unrest >= from - roll.RearmBelow),
+                AgainTick = enters ? tick + SimTime.ToTicks(roll.AgainSeconds) : turn.AgainTick,
+            };
         }
 
         if (tick >= dreamReady && omens.All(o => o.Kind != OmenKind.Dream) && def.Dream.Starts(seed, tick))
@@ -142,7 +150,30 @@ public static class Giant
             Announce(new Omen(OmenKind.Dream, tick + SimTime.ToTicks(def.Dream.OmenSeconds), null));
         }
 
-        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null, hand, state.Breath, turn), events);
+        if (def.Hum is { } song)
+        {
+            if (hum.IsHumming && (tick >= hum.EndTick || unrest >= song.Below))
+            {
+                StopHumming(unrest >= song.Below);
+            }
+            else if (!hum.IsHumming && tick >= hum.ReadyTick && unrest < song.Below && song.Starts(seed, tick))
+            {
+                hum = new HumState(tick + SimTime.ToTicks(song.Seconds), 0);
+                events.Add(new HumStarted(tick, hum.EndTick));
+            }
+        }
+
+        return new GiantStep(new SleepState(unrest, phase, omens, dreamReady, spent, null, hand, state.Breath, turn, hum), events);
+
+        void StopHumming(bool disturbed)
+        {
+            if (hum.IsHumming)
+            {
+                hum = new HumState(0, tick + SimTime.ToTicks(def.Hum!.RestSeconds));
+                events.Add(new HumEnded(tick, disturbed));
+            }
+        }
+
 
         void OpenHand(string zone)
         {

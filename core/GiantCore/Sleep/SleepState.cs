@@ -15,6 +15,7 @@ namespace GiantCore.Sleep;
 /// <param name="Hand">Ob die Hand gerade geschlossen ist.</param>
 /// <param name="Breath">Stelle im Atemzug von 0 bis unter 1: bis 0,5 atmet er ein, danach aus.</param>
 /// <param name="Turn">Auf welcher Seite der Riese liegt.</param>
+/// <param name="Hum">Ob er gerade summt. Nur bei Riesen, die das tun.</param>
 public sealed record SleepState(
     double Unrest,
     string PhaseKey,
@@ -24,7 +25,8 @@ public sealed record SleepState(
     WakeSequence? Wake,
     HandState Hand,
     double Breath,
-    TurnState Turn)
+    TurnState Turn,
+    HumState Hum)
 {
     public bool IsExhaling => Breath >= 0.5;
 
@@ -37,5 +39,6 @@ public sealed record SleepState(
         null,
         HandState.Open,
         0,
-        TurnState.Start);
+        TurnState.Start,
+        HumState.Silent);
 }

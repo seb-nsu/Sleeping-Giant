@@ -120,19 +120,19 @@ public class RunEngineTests
     public void Cart_Sent_SecuresOnlyAfterTheFullRoundTrip()
     {
         var engine = Calm();
-        var start = engine.Start(1, false) with { Unsecured = new Dictionary<string, double> { ["brustkorb"] = 50, ["schulter"] = 0 } };
+        var start = engine.Start(1, false) with { Unsecured = new Dictionary<string, double> { ["brustkorb"] = 60, ["schulter"] = 0 } };
         IEnumerable<Command> Player(RunState s) => s.Tick == 0 ? [new SendCart(0, 1, "brustkorb")] : [];
 
         var (before, _) = Play(engine, start, 80, Player);
-        Assert.Equal((0, 24, 26), (before.Secured, before.Carts[0].Load, before.Unsecured["brustkorb"]));
+        Assert.Equal((0, 28, 32), (before.Secured, before.Carts[0].Load, before.Unsecured["brustkorb"]));
 
         var (after, events) = Play(engine, start, 81, Player);
-        Assert.Equal(24, after.Secured);
+        Assert.Equal(28, after.Secured);
         Assert.Equal(80, Assert.Single(events.OfType<GoldSecured>()).Tick);
-        Assert.Equal(CartPhase.Outbound, after.Carts[0].Phase); // 26 übrig: fährt von selbst wieder
+        Assert.Equal(CartPhase.Outbound, after.Carts[0].Phase); // 32 übrig: fährt von selbst wieder
 
         var (later, _) = Play(engine, start, 600, Player);
-        Assert.Equal((48, 2, CartPhase.Parked), (later.Secured, later.Unsecured["brustkorb"], later.Carts[0].Phase));
+        Assert.Equal((56, 4, CartPhase.Parked), (later.Secured, later.Unsecured["brustkorb"], later.Carts[0].Phase));
     }
 
     [Fact]
@@ -276,9 +276,9 @@ public class RunEngineTests
             Unsecured = start.Unsecured.ToDictionary(z => z.Key, _ => 50.0), Crystals = start.Crystals.ToDictionary(z => z.Key, z => z.Key == "brustkorb" ? 10.0 : 0),
         };
         var (state, events) = Play(engine, start, 81, s => s.Tick == 0 ? [new SendCart(0, 1, "brustkorb")] : []);
-        Assert.Equal((64, 10), (state.Secured, state.SecuredCrystals)); // 10 Kristalle zu 5 und 14 Gold
-        Assert.Equal((0, 36), (state.Crystals["brustkorb"], state.Unsecured["brustkorb"]));
-        Assert.Equal((64, 10), (Assert.Single(events.OfType<GoldSecured>()).Amount, events.OfType<GoldSecured>().Single().Crystals));
+        Assert.Equal((68, 10), (state.Secured, state.SecuredCrystals)); // 10 Kristalle zu 5 und 18 Gold
+        Assert.Equal((0, 32), (state.Crystals["brustkorb"], state.Unsecured["brustkorb"]));
+        Assert.Equal((68, 10), (Assert.Single(events.OfType<GoldSecured>()).Amount, events.OfType<GoldSecured>().Single().Crystals));
     }
 
     [Fact]
@@ -336,8 +336,8 @@ public class RunEngineTests
         start = start with { Giant = start.Giant with { Unrest = 60, SpentTwitches = [60] } };
         var (after, _) = Play(engine, start, 100, s => s.Tick == 0 ? [new UseTool(0, "spieluhr")] : []);
         Assert.Empty(after.Effects);
-        // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 25 nur rund 18 an.
-        Assert.InRange(after.Giant.Unrest, 40.5, 43);
+        // Der Zug zur Ruhe wirkt dagegen, deshalb kommen von den 35 nur rund 25 an.
+        Assert.InRange(after.Giant.Unrest, 33.5, 36);
     }
 
     /// <summary>Bohrer auf der Schulter, damit klar ist, wo am meisten gearbeitet wird. Der Riese schläft tief.</summary>
@@ -363,8 +363,8 @@ public class RunEngineTests
             return Play(engine, engine.Start(1, false), 6200, s => box && s.Tick == 3000 ? [new UseTool(3000, "spieluhr")] : []).State.Giant.Unrest;
         }
 
-        // 45 Sekunden später sind bei 40 Punkten in 240 Sekunden 7,5 Punkte weniger.
-        Assert.Equal(7.5, UnrestAt620(false) - UnrestAt620(true), 1);
+        // 60 Sekunden später sind bei 40 Punkten in 240 Sekunden 10 Punkte weniger.
+        Assert.Equal(10, UnrestAt620(false) - UnrestAt620(true), 1);
     }
 
     [Theory]
@@ -517,7 +517,7 @@ public class RunEngineTests
         };
         var (_, events) = Play(engine, start, 300, s => s.Tick == 0 ? [new SendCart(0, 1, "hand")] : []);
         Assert.Equal(101, events.OfType<CartLoaded>().First().Tick);
-        Assert.Equal(24, events.OfType<GoldSecured>().First().Amount);
+        Assert.Equal(28, events.OfType<GoldSecured>().First().Amount);
     }
 
     [Fact]

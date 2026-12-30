@@ -151,7 +151,7 @@ public class WorkshopTests
         var engine = Shop.Prepare(Rich with { Upgrades = Data.Upgrades.Keys.ToArray(), Tools = ["spieluhr"] });
         var d = engine.Data;
         Assert.Equal((5, 1.02), (d.Machines["bohrer"].Yield, Math.Round(d.Machines["bohrer"].Noise, 6)));
-        Assert.Equal((34, 0.15, 6.8), (d.Cart.Capacity, d.Cart.Noise, Math.Round(d.CartSeconds["brustkorb"], 6)));
+        Assert.Equal((38, 0.15, 6.8), (d.Cart.Capacity, d.Cart.Noise, Math.Round(d.CartSeconds["brustkorb"], 6)));
         Assert.Equal((2, 0.35), (d.Balance.HandYield, Math.Round(d.Balance.TwitchLoss, 6)));
         Assert.Equal((5, 3), (d.Giant.Twitch.OmenSeconds, d.Giant.Dream.OmenSeconds));
         Assert.Equal((2, 0), (engine.UsesLeft(engine.Start(1, false), "spieluhr"), engine.UsesLeft(engine.Start(1, false), "glocke")));
