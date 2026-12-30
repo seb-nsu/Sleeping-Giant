@@ -13,6 +13,10 @@ Danach gemessen, Grafik im Prozessor, Mittelwert in Millisekunden:
 | 1920×1080 | 15,2 | 11,9 |
 | 1920×1080 mit Lichtschein | 19,1 | nicht gemessen |
 
+**Seit 30.12.2026** rechnet die 3D-Szene mit groben Bildpunkten nur noch in deren Auflösung (`PixelLayer.cs`), die Zeiten oben sind also überholt.
+In der Cloud, mit Grafik auf dem Prozessor (llvmpipe), sank die Nacht bei 1920×1080 von 159 auf 95 bis 103 ms. Auf der Grafik im Prozessor des
+Spiele-PCs ist das noch zu messen, der Effekt `grobe-aufloesung` in `leistung.py` zeigt den Unterschied.
+
 ## Vorschlag vor der Entscheidung
 
 | Probe | Was man sieht | Vorschlag |

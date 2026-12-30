@@ -33,9 +33,14 @@ public static class GameTests
 
     private static List<Leistungsmessung.Effekt> Own(SceneTree tree)
     {
-        return [new("bildpunkte", () => Pixels().Any(p => p.Visible), () => Show(false), () => Show(true))];
+        return
+        [
+            new("bildpunkte", () => Pixels().Any(p => p.Visible), () => Show(false), () => Show(true)),
+            // Wie bildpunkte, nur die 3D-Szene rechnet wieder in voller Auflösung.
+            new("grobe-aufloesung", () => tree.Root.Scaling3DScale < 1, () => tree.Root.Scaling3DScale = 1, () => Pixels().First().Fit()),
+        ];
 
-        IEnumerable<CanvasLayer> Pixels() => tree.GetNodesInGroup(Look.PixelGroup).OfType<CanvasLayer>();
+        IEnumerable<PixelLayer> Pixels() => tree.GetNodesInGroup(Look.PixelGroup).OfType<PixelLayer>();
         void Show(bool on)
         {
             foreach (var layer in Pixels())

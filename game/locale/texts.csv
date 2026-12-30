@@ -111,6 +111,7 @@ TITLE_NEW,Neues Spiel,New game
 TITLE_NEW_ASK,"Von vorn beginnen? Dein Gold und deine Käufe sind dann weg.",Start over? Your gold and purchases will be gone.
 TITLE_NEW_YES,Von vorn beginnen,Start over
 TITLE_NEW_NO,Doch nicht,Never mind
+OPTION_SHAKE,Bildwackeln,Screen shake
 OPTION_FULLSCREEN,Vollbild,Fullscreen
 OPTION_PIXELS,Grobe Bildpunkte,Coarse pixels
 OPTION_GLOW,Lichtschein (kostet Bildrate),Glow (lowers frame rate)

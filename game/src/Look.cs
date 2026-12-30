@@ -145,7 +145,7 @@ public static class Look
     }
 
     /// <summary>Ebene mit groben Bildpunkten. Liegt unter der Oberfläche, damit Schrift scharf bleibt.</summary>
-    public static CanvasLayer Pixels()
+    public static PixelLayer Pixels()
     {
         var rect = new ColorRect
         {
@@ -153,7 +153,7 @@ public static class Look
             Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/canvas_fx_ps1.gdshader") },
         };
         rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var layer = new CanvasLayer { Layer = 0 };
+        var layer = new PixelLayer { Layer = 0 };
         layer.AddChild(rect);
         layer.AddToGroup(PixelGroup);
         return layer;

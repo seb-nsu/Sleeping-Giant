@@ -32,7 +32,7 @@ public partial class RunScene : Node3D
     private readonly SynthAudio _audio = new();
     private readonly Hud _hud = new();
     private readonly Scenery _scenery = new();
-    private readonly CanvasLayer _pixels = Look.Pixels();
+    private readonly PixelLayer _pixels = Look.Pixels();
     private Options _options = null!;
     private readonly Camera3D _camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = NormalSize };
     private readonly List<Command> _commands = [];
@@ -156,7 +156,8 @@ public partial class RunScene : Node3D
 
         _shake = Mathf.MoveToward(_shake, 0, (float)delta * 0.6f);
         var t = Time.GetTicksMsec() / 1000f;
-        (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * _shake * 0.18f, Mathf.Sin(t * 67) * _shake * 0.25f);
+        var shake = _shake * Options.Shake;
+        (_camera.HOffset, _camera.VOffset) = (Mathf.Sin(t * 53) * shake * 0.18f, Mathf.Sin(t * 67) * shake * 0.25f);
         _test?.AfterFrame(this, _state, _standing, _hud.ResultVisible);
         _test?.HornInputs(this, _state, _state.Chamber is null ? default : _camera.UnprojectPosition(_mine.ZoneCenter(Chamber.Zone)), _hud.ResultVisible);
         _test?.ChallengeDone(_hud.ResultVisible);
