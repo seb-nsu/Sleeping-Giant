@@ -363,4 +363,6 @@ Sebastian: „setze alles um“.
 | Bildwackeln | Regler von 0 bis 100 %, Vorgabe 100 % | Manchen wird davon schlecht. Das Zittern der Zonen bleibt, denn es kündigt ein Zucken an. |
 | Berechnete Töne | einmal je Spielstart statt vor jeder Nacht | Spart jeder weiteren Nacht rund 0,2 Sekunden beim Laden. |
 | Goldbrocken und Kissen | gelandete Brocken werden gelöscht, das Kissen rutscht bei jeder Bildrate gleich schnell | Vorher blieben die Brocken unsichtbar bis zum Morgen. |
+| Absturz beim Beenden | Staubwolke in `GiantView` entsteht nur noch für Riesen, die sich umdrehen | Ohne Umdrehen hing sie nie im Baum und wurde nie frei. Der Export stürzte deshalb beim Beenden oft ab, unter Windows schon am 24.12. Eine Suche nach `ERROR` zeigt das nicht, den Rückgabewert mit ansehen. |
+| Messfall „nacht“ | hält ab Schritt 800 statt 900 | In der Vollversion wacht Brom im Prüflauf schon bei Schritt 890 auf. |
 | Randlicht und übrige Grafik-Begriffe der Spiele-Basis | nicht eingebaut | Sebastian: „wenn nichts anderes vorteile bringt lass es“. |
